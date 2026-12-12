@@ -1,0 +1,13 @@
+name = "jlreq"
+version = "0.1.0"
+defaultTargets = ["Jlreq", "App", "vectors"]
+
+[[lean_lib]]
+name = "Jlreq"
+
+[[lean_lib]]
+name = "App"
+
+[[lean_exe]]
+name = "vectors"
+root = "Main"
