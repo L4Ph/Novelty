@@ -53,6 +53,8 @@ jobs:
 
   build:
     name: Build Android APK
+    # feature ブランチの push では重いので main と手動実行だけ
+    if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
