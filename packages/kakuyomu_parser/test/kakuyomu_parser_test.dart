@@ -166,5 +166,43 @@ void main() {
       // 空の結果ではない
       expect(result.length, greaterThan(20));
     });
+
+    test('<rb> が無いルビでも親文字を欠落させない', () {
+      const html = '<p>a<ruby>猫<rt>ねこ</rt></ruby>z</p>';
+
+      final result = parseKakuyomuEpisodeBody(html);
+
+      expect(
+        result.whereType<RubyText>().single,
+        isA<RubyText>()
+            .having((e) => e.base, 'base', '猫')
+            .having((e) => e.ruby, 'ruby', 'ねこ'),
+      );
+    });
+
+    test('<rt> が無い場合は親文字を本文として残す', () {
+      const html = '<p>a<ruby>猫</ruby>z</p>';
+
+      final result = parseKakuyomuEpisodeBody(html);
+
+      expect(result.whereType<RubyText>(), isEmpty);
+      expect(
+        result.whereType<PlainText>().map((e) => e.text).join(),
+        'a猫z',
+      );
+    });
+
+    test('親文字が空でもルビを欠落させない', () {
+      const html = '<p><ruby><rt>ねこ</rt></ruby></p>';
+
+      final result = parseKakuyomuEpisodeBody(html);
+
+      expect(
+        result.whereType<RubyText>().single,
+        isA<RubyText>()
+            .having((e) => e.base, 'base', '')
+            .having((e) => e.ruby, 'ruby', 'ねこ'),
+      );
+    });
   });
 }

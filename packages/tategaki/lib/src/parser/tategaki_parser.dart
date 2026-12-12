@@ -34,6 +34,19 @@ class TategakiParser {
         continue;
       }
 
+      // ルビ記法（｜親文字《ルビ》）。明示的な ｜ のときだけルビにする。
+      // 空の親文字・空のルビ・未終端はリテラルとして扱う（入力は捨てない）。
+      if (char == '｜') {
+        final ruby = _tryRubyMarkup(runes, i);
+        if (ruby != null) {
+          elements.add(
+            TategakiElement.ruby(base: ruby.$1, ruby: ruby.$2),
+          );
+          i = ruby.$3;
+          continue;
+        }
+      }
+
       // 半角数字トークン
       if (_isHalfWidthDigit(char)) {
         final start = i;
@@ -92,6 +105,27 @@ class TategakiParser {
     }
 
     return elements;
+  }
+
+  /// `｜親文字《ルビ》` を読み取る。成立しなければ null（リテラル扱い）。
+  static (String, String, int)? _tryRubyMarkup(List<int> runes, int start) {
+    final open = _indexOfRune(runes, 0x300A, start + 1); // 《
+    if (open == -1 || open == start + 1) return null;
+    final close = _indexOfRune(runes, 0x300B, open + 1); // 》
+    if (close == -1 || close == open + 1) return null;
+    return (
+      String.fromCharCodes(runes.sublist(start + 1, open)),
+      String.fromCharCodes(runes.sublist(open + 1, close)),
+      close + 1,
+    );
+  }
+
+  /// [from] 以降で最初に現れる [rune] の位置。無ければ -1。
+  static int _indexOfRune(List<int> runes, int rune, int from) {
+    for (var i = from; i < runes.length; i++) {
+      if (runes[i] == rune) return i;
+    }
+    return -1;
   }
 
   /// 数字トークンを向きのラダーに従って要素化する

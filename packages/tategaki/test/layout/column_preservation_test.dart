@@ -1,7 +1,7 @@
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tategaki/tategaki.dart';
 import 'package:tategaki/src/layout/tategaki_layout.dart';
+import 'package:tategaki/tategaki.dart';
 
 String _text(TategakiElement e) => switch (e) {
   TategakiChar(:final char) => char,

@@ -143,6 +143,41 @@ void main() {
       });
     });
 
+    group('ルビ記法（｜親文字《ルビ》）', () {
+      test('明示的な ｜ はルビになる', () {
+        final result = TategakiParser.parse('吾輩は｜猫《ねこ》である。');
+        expect(result.length, 8);
+        expect((result[0] as TategakiChar).char, '吾');
+        expect(result[3], isA<TategakiRuby>());
+        expect((result[3] as TategakiRuby).base, '猫');
+        expect((result[3] as TategakiRuby).ruby, 'ねこ');
+      });
+
+      test('複数のルビを処理する', () {
+        final result = TategakiParser.parse('｜a《b》｜c《d》');
+        expect(result.length, 2);
+        expect((result[0] as TategakiRuby).base, 'a');
+        expect((result[1] as TategakiRuby).base, 'c');
+      });
+
+      test('空の親文字・空のルビ・未終端はリテラルとして残す', () {
+        for (final text in ['｜《x》', '｜x《》', '｜x《y', 'a｜b']) {
+          final result = TategakiParser.parse(text);
+          expect(result.whereType<TategakiRuby>(), isEmpty, reason: text);
+          expect(
+            result.map((e) => e is TategakiChar ? e.char : '').join().length,
+            text.runes.length,
+            reason: text,
+          );
+        }
+      });
+
+      test('｜ の無い 《》 はリテラル', () {
+        final result = TategakiParser.parse('『銀河鉄道の夜』と《注記》');
+        expect(result.whereType<TategakiRuby>(), isEmpty);
+      });
+    });
+
     group('複合パターン', () {
       test('複合的なテキストを正しくパースする', () {
         final result = TategakiParser.parse('「12時だ」\n次へ');

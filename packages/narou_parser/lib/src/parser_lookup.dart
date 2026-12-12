@@ -119,26 +119,52 @@ void _processRubyContent(String inner, List<NovelContentElement> elements) {
 
   final rtStart = inner.indexOf(rtStartTag);
 
-  if (rtStart != -1) {
-    final baseTextPart = inner.substring(0, rtStart);
-    final rtContentStart = rtStart + rtStartTag.length;
-    final rtEnd = inner.indexOf(rtEndTag, rtContentStart);
-
-    if (rtEnd != -1) {
-      final rubyText = inner.substring(rtContentStart, rtEnd);
-      final baseText = _cleanRubyBase(baseTextPart);
-      final decodedBase = _decodeEntity(baseText);
-      final decodedRuby = _decodeEntity(rubyText);
-
-      // 傍点: ルビ文字が点のみで、親文字数と点数が一致する場合は Kenten にする
-      final mark = _kentenMark(decodedBase, decodedRuby);
-      if (mark != null) {
-        elements.add(NovelContentElement.kenten(decodedBase, mark));
-      } else {
-        elements.add(NovelContentElement.rubyText(decodedBase, decodedRuby));
-      }
+  // <rt> が無い: タグを除いた全体を本文として残す（内容を欠落させない）。
+  if (rtStart == -1) {
+    final text = _decodeEntity(_cleanRubyBase(inner));
+    if (text.isNotEmpty) {
+      elements.add(NovelContentElement.plainText(text));
     }
+    return;
   }
+
+  final baseTextPart = inner.substring(0, rtStart);
+  final rtContentStart = rtStart + rtStartTag.length;
+  final rtEnd = inner.indexOf(rtEndTag, rtContentStart);
+  // </rt> が無い: 残り全部をルビとして扱う（内容を欠落させない）。
+  final rubyText = rtEnd == -1
+      ? inner.substring(rtContentStart)
+      : inner.substring(rtContentStart, rtEnd);
+  final decodedBase = _decodeEntity(_cleanRubyBase(baseTextPart));
+  final decodedRuby = _decodeEntity(_stripTags(rubyText));
+
+  // 傍点: ルビ文字が点のみで、親文字数と点数が一致する場合は Kenten にする
+  final mark = _kentenMark(decodedBase, decodedRuby);
+  if (mark != null) {
+    elements.add(NovelContentElement.kenten(decodedBase, mark));
+  } else {
+    elements.add(NovelContentElement.rubyText(decodedBase, decodedRuby));
+  }
+}
+
+/// タグだけを取り除く（中身は残す）。
+String _stripTags(String raw) {
+  if (!raw.contains('<')) return raw;
+  final sb = StringBuffer();
+  var i = 0;
+  while (i < raw.length) {
+    final lt = raw.indexOf('<', i);
+    if (lt == -1) {
+      sb.write(raw.substring(i));
+      break;
+    }
+    if (lt > i) {
+      sb.write(raw.substring(i, lt));
+    }
+    final gt = raw.indexOf('>', lt);
+    i = gt == -1 ? raw.length : gt + 1;
+  }
+  return sb.toString();
 }
 
 /// 傍点として扱える点文字の集合

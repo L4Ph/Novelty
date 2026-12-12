@@ -36,14 +36,23 @@ void _parseInline(dom.Node node, List<NovelContentElement> elements) {
     if (child is dom.Element) {
       switch (child.localName) {
         case 'ruby':
-          final base = child.querySelector('rb')?.text;
-          final ruby = child.querySelector('rt')?.text;
-          if (base != null && base.isNotEmpty && ruby != null) {
-            elements.add(
-              NovelContentElement.rubyText(base.trim(), ruby.trim()),
-            );
-          } else if (base != null && base.isNotEmpty) {
-            _addPlainText(elements, base);
+          // <rb> が無い場合は <rt> より前のテキストを親文字にする。
+          final rb = child.querySelector('rb')?.text;
+          final rt = child.querySelector('rt')?.text;
+          final base = (rb != null && rb.trim().isNotEmpty)
+              ? rb
+              : _textBeforeRt(child);
+          if (base != null && base.trim().isNotEmpty) {
+            if (rt != null) {
+              elements.add(
+                NovelContentElement.rubyText(base.trim(), rt.trim()),
+              );
+            } else {
+              _addPlainText(elements, base);
+            }
+          } else if (rt != null) {
+            // 親文字なし: ルビを落とさず、空の親文字として保持する。
+            elements.add(NovelContentElement.rubyText('', rt.trim()));
           }
         case 'em':
           // カクヨムの傍点は <em class="emphasisDots"><span>字</span>…</em>
@@ -65,6 +74,22 @@ void _parseInline(dom.Node node, List<NovelContentElement> elements) {
       _addPlainText(elements, child.text);
     }
   }
+}
+
+/// `<rt>` より前のテキストを連結する（`<rp>` は読み上げ用なので除く）。
+String? _textBeforeRt(dom.Element ruby) {
+  final sb = StringBuffer();
+  for (final node in ruby.nodes) {
+    if (node is dom.Element) {
+      if (node.localName == 'rt') break;
+      if (node.localName == 'rp') continue;
+      sb.write(node.text);
+    } else if (node is dom.Text) {
+      sb.write(node.text);
+    }
+  }
+  final text = sb.toString().trim();
+  return text.isEmpty ? null : text;
 }
 
 /// テキストをトリムして非空なら [PlainText] として追加する。
