@@ -1,0 +1,41 @@
+amends "hk:/Config.pkl"
+
+hooks {
+  ["pre-commit"] {
+    fix = true
+    stash = "git"
+    steps {
+      ["dart-format"] {
+        glob = List("*.dart")
+        exclude = List("*.g.dart", "*.mocks.dart")
+        fix = "mise exec -- dart format {{files}}"
+      }
+      ["dart-analyze"] {
+        glob = List("*.dart")
+        exclude = List("*.g.dart", "*.mocks.dart")
+        check = "mise exec -- dart analyze {{files}}"
+        depends = List("dart-format")
+      }
+    }
+  }
+
+  ["pre-push"] {
+    steps {
+      ["codegen"] {
+        check = "mise run codegen-check"
+      }
+      ["check"] {
+        check = "mise run check-all"
+        depends = List("codegen")
+      }
+      ["test"] {
+        check = "mise run test-all"
+        depends = List("check")
+      }
+      ["lean"] {
+        check = "cd lean && lake build"
+        depends = List("check")
+      }
+    }
+  }
+}

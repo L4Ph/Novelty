@@ -44,55 +44,6 @@ url = "https://dl.google.com/android/cli/1.1.16919734/windows_x86_64/android.exe
 checksum = "sha256:a236aa879f63ee7f2e4267047b2fcdc2fa09cd56024803e3844df67ff1789636"
 url = "https://dl.google.com/android/cli/1.1.16919734/windows_x86_64/android.exe"
 
-[[tools."aqua:evilmartians/lefthook"]]
-version = "2.1.1"
-backend = "aqua:evilmartians/lefthook"
-
-[tools."aqua:evilmartians/lefthook"."platforms.linux-arm64"]
-checksum = "sha256:46907f78fa64de6d47e4f4c6b80f9ad246a09c67262c00ba5a32c74217d7f5ea"
-url = "https://github.com/evilmartians/lefthook/releases/download/v2.1.1/lefthook_2.1.1_Linux_aarch64.gz"
-
-[tools."aqua:evilmartians/lefthook"."platforms.linux-arm64-musl"]
-checksum = "sha256:46907f78fa64de6d47e4f4c6b80f9ad246a09c67262c00ba5a32c74217d7f5ea"
-url = "https://github.com/evilmartians/lefthook/releases/download/v2.1.1/lefthook_2.1.1_Linux_aarch64.gz"
-
-[tools."aqua:evilmartians/lefthook"."platforms.linux-x64"]
-checksum = "sha256:5d29942bb5954c59d67d8c37184411034e576ed2829e22b0a6d88bba934e4fbb"
-url = "https://github.com/evilmartians/lefthook/releases/download/v2.1.1/lefthook_2.1.1_Linux_x86_64.gz"
-provenance = "github-attestations"
-
-[tools."aqua:evilmartians/lefthook"."platforms.linux-x64-baseline"]
-checksum = "sha256:5d29942bb5954c59d67d8c37184411034e576ed2829e22b0a6d88bba934e4fbb"
-url = "https://github.com/evilmartians/lefthook/releases/download/v2.1.1/lefthook_2.1.1_Linux_x86_64.gz"
-
-[tools."aqua:evilmartians/lefthook"."platforms.linux-x64-musl"]
-checksum = "sha256:5d29942bb5954c59d67d8c37184411034e576ed2829e22b0a6d88bba934e4fbb"
-url = "https://github.com/evilmartians/lefthook/releases/download/v2.1.1/lefthook_2.1.1_Linux_x86_64.gz"
-
-[tools."aqua:evilmartians/lefthook"."platforms.linux-x64-musl-baseline"]
-checksum = "sha256:5d29942bb5954c59d67d8c37184411034e576ed2829e22b0a6d88bba934e4fbb"
-url = "https://github.com/evilmartians/lefthook/releases/download/v2.1.1/lefthook_2.1.1_Linux_x86_64.gz"
-
-[tools."aqua:evilmartians/lefthook"."platforms.macos-arm64"]
-checksum = "sha256:efe16a83824d2fc0f95719102045263b0f6d61d3c998442a12763c285f8b49bc"
-url = "https://github.com/evilmartians/lefthook/releases/download/v2.1.1/lefthook_2.1.1_MacOS_arm64.gz"
-
-[tools."aqua:evilmartians/lefthook"."platforms.macos-x64"]
-checksum = "sha256:a73e790b9e7b7bc13810cb9f7d7945462f899165c25d14f39bc31d9a70427638"
-url = "https://github.com/evilmartians/lefthook/releases/download/v2.1.1/lefthook_2.1.1_MacOS_x86_64.gz"
-
-[tools."aqua:evilmartians/lefthook"."platforms.macos-x64-baseline"]
-checksum = "sha256:a73e790b9e7b7bc13810cb9f7d7945462f899165c25d14f39bc31d9a70427638"
-url = "https://github.com/evilmartians/lefthook/releases/download/v2.1.1/lefthook_2.1.1_MacOS_x86_64.gz"
-
-[tools."aqua:evilmartians/lefthook"."platforms.windows-x64"]
-checksum = "sha256:ac26892266ce98066c469d2db7feafe067009b9cff85786dae7605cf3be0db50"
-url = "https://github.com/evilmartians/lefthook/releases/download/v2.1.1/lefthook_2.1.1_Windows_x86_64.gz"
-
-[tools."aqua:evilmartians/lefthook"."platforms.windows-x64-baseline"]
-checksum = "sha256:ac26892266ce98066c469d2db7feafe067009b9cff85786dae7605cf3be0db50"
-url = "https://github.com/evilmartians/lefthook/releases/download/v2.1.1/lefthook_2.1.1_Windows_x86_64.gz"
-
 [[tools.flutter]]
 version = "3.44.8-stable"
 backend = "http:flutter"
@@ -136,6 +87,59 @@ url = "https://storage.googleapis.com/flutter_infra_release/releases/stable/wind
 [tools.flutter."platforms.windows-x64-baseline"]
 checksum = "sha256:095c108a08e0377d8a6501fed65aeb288908a070ed3f135e525dc6431c7686e4"
 url = "https://storage.googleapis.com/flutter_infra_release/releases/stable/windows/flutter_windows_3.44.8-stable.zip"
+
+[[tools.hk]]
+version = "2.16.0"
+backend = "packslip:github.com/jdx/hk"
+unsupported_platforms = [
+    "macos-x64",
+    "macos-x64-baseline",
+]
+
+[tools.hk."platforms.linux-arm64"]
+checksum = "sha256:9085cf9a8eaaf9b29044490c61f496042fda8d154520c738e169d98b1f04bdd1"
+url = "https://github.com/jdx/hk/releases/download/v2.16.0/hk-aarch64-unknown-linux-gnu.tar.gz"
+signer = "sigstore-oidc:https://github.com/jdx/hk/.github/workflows/release.yml"
+
+[tools.hk."platforms.linux-arm64-musl"]
+checksum = "sha256:70d743e389f82e235af8a82ce6713fd476df2cf1e87f3f9205e3766bc916e2c2"
+url = "https://github.com/jdx/hk/releases/download/v2.16.0/hk-aarch64-unknown-linux-musl.tar.gz"
+signer = "sigstore-oidc:https://github.com/jdx/hk/.github/workflows/release.yml"
+
+[tools.hk."platforms.linux-x64"]
+checksum = "sha256:d6c0cc24138dadf16ac63f815316db3a7d596868f49b6ac11cde2f7c9add1a33"
+url = "https://github.com/jdx/hk/releases/download/v2.16.0/hk-x86_64-unknown-linux-gnu.tar.gz"
+signer = "sigstore-oidc:https://github.com/jdx/hk/.github/workflows/release.yml"
+
+[tools.hk."platforms.linux-x64-baseline"]
+checksum = "sha256:d6c0cc24138dadf16ac63f815316db3a7d596868f49b6ac11cde2f7c9add1a33"
+url = "https://github.com/jdx/hk/releases/download/v2.16.0/hk-x86_64-unknown-linux-gnu.tar.gz"
+signer = "sigstore-oidc:https://github.com/jdx/hk/.github/workflows/release.yml"
+
+[tools.hk."platforms.linux-x64-musl"]
+checksum = "sha256:07c6788856b0edac082560da781104e12352521b3d020e5cde52cf40306ccd43"
+url = "https://github.com/jdx/hk/releases/download/v2.16.0/hk-x86_64-unknown-linux-musl.tar.gz"
+signer = "sigstore-oidc:https://github.com/jdx/hk/.github/workflows/release.yml"
+
+[tools.hk."platforms.linux-x64-musl-baseline"]
+checksum = "sha256:07c6788856b0edac082560da781104e12352521b3d020e5cde52cf40306ccd43"
+url = "https://github.com/jdx/hk/releases/download/v2.16.0/hk-x86_64-unknown-linux-musl.tar.gz"
+signer = "sigstore-oidc:https://github.com/jdx/hk/.github/workflows/release.yml"
+
+[tools.hk."platforms.macos-arm64"]
+checksum = "sha256:490bf2fe9746f50843066825d7b3e0d0cd66b7d9f84d3bcba74fb3d66e271aaf"
+url = "https://github.com/jdx/hk/releases/download/v2.16.0/hk-aarch64-apple-darwin.tar.gz"
+signer = "sigstore-oidc:https://github.com/jdx/hk/.github/workflows/release.yml"
+
+[tools.hk."platforms.windows-x64"]
+checksum = "sha256:5b2f5ec85f960d9c25ee066a54b18351fa92e46cb6ed46f4fad21d68caa10bd0"
+url = "https://github.com/jdx/hk/releases/download/v2.16.0/hk-x86_64-pc-windows-msvc.zip"
+signer = "sigstore-oidc:https://github.com/jdx/hk/.github/workflows/release.yml"
+
+[tools.hk."platforms.windows-x64-baseline"]
+checksum = "sha256:5b2f5ec85f960d9c25ee066a54b18351fa92e46cb6ed46f4fad21d68caa10bd0"
+url = "https://github.com/jdx/hk/releases/download/v2.16.0/hk-x86_64-pc-windows-msvc.zip"
+signer = "sigstore-oidc:https://github.com/jdx/hk/.github/workflows/release.yml"
 
 [[tools.java]]
 version = "temurin-21.0.9+10.0.LTS"

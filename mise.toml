@@ -2,7 +2,7 @@
 android-cli = "latest"
 flutter = "3.44.8"
 java = "temurin-21"
-"aqua:evilmartians/lefthook" = "latest"
+hk = "latest"
 pinact = "latest"
 
 [env]
@@ -39,7 +39,36 @@ run = "flutter run"
 
 [tasks.check]
 description = "コードの静的解析とフォーマットをチェックします"
-run = "dart analyze && dart format --dry-run ."
+run = "dart analyze && dart format --output=none --set-exit-if-changed ."
+
+[tasks.check-all]
+description = "全パッケージの静的解析とフォーマットをチェックします"
+run = """
+dart analyze
+dart format --output=none --set-exit-if-changed .
+for package in tategaki tiny_router tiny_state; do
+  (cd "packages/$package" && mise exec -- flutter analyze)
+done
+for package in narou_parser kakuyomu_parser novel_parser_core tiny_http; do
+  (cd "packages/$package" && mise exec -- dart analyze)
+done
+"""
+
+[tasks.test-all]
+description = "全パッケージのテストを実行します"
+run = """
+flutter test
+for package in tategaki tiny_router tiny_state; do
+  (cd "packages/$package" && mise exec -- flutter test)
+done
+for package in narou_parser kakuyomu_parser novel_parser_core tiny_http; do
+  (cd "packages/$package" && mise exec -- dart test)
+done
+"""
+
+[tasks.codegen-check]
+description = "生成コードが最新か確認します（差分があれば失敗）"
+run = "mise run codegen && git diff --exit-code -- '*.g.dart' '*.mocks.dart'"
 
 [tasks.build]
 description = "リリース用APK (分割) と App Bundleをビルドします"

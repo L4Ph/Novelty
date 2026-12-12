@@ -1,0 +1,58 @@
+name: Dependency check
+
+# 依存関係の更新を自分で行う運用のためのリマインダー。
+# dependabot の代わりに週次で pub outdated を集め、deps ラベルの
+# issue に追記する（PRは作らない）。
+on:
+  schedule:
+    - cron: "0 0 * * 1" # 毎週月曜 00:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  outdated:
+    name: Report outdated packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: Setup mise
+        uses: jdx/mise-action@1648a7812b9aeae629881980618f079932869151 # v4.0.1
+        with:
+          cache: true
+
+      - name: Get Flutter packages
+        run: mise run get
+
+      - name: Collect outdated packages
+        run: |
+          {
+            echo "## $(date +%F)"
+            echo '```'
+            mise exec -- flutter pub outdated || true
+            echo '```'
+          } > /tmp/outdated.md
+
+      - name: Create or update the dependency issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh label create deps --color 0e8a16 \
+            --description "Dependency updates" 2>/dev/null || true
+          existing=$(gh issue list --label deps --state open --limit 1 \
+            --json number --jq '.[0].number')
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body-file /tmp/outdated.md
+          else
+            gh issue create \
+              --title "依存関係チェック" \
+              --body-file /tmp/outdated.md \
+              --label deps
+          fi
