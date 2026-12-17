@@ -82,3 +82,4 @@ novelty_backup*.db
 # Rust workspace
 crates/target/
 crates/tategaki-android/build/
+android/app/src/main/jniLibs/

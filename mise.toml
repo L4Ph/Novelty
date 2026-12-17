@@ -71,44 +71,30 @@ done
 description = "生成コードが最新か確認します（差分があれば失敗）"
 run = "mise run codegen && git diff --exit-code -- '*.g.dart' '*.mocks.dart'"
 
-[tasks.android-apk]
-description = "wgpu レンダラの Android APK をビルドします (x86_64 エミュレータ向け)"
+[tasks.android-lib]
+description = "wgpu レンダラの Android ライブラリ (libtategaki.so) をビルドして jniLibs に置きます"
 run = """
 set -euo pipefail
 TARGET=x86_64-linux-android
 ABI=x86_64
-TRIPLE=x86_64-linux-android
 NDK="$ANDROID_HOME/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64"
-BT="$ANDROID_HOME/build-tools/36.0.0"
-export CC_x86_64_linux_android="$NDK/bin/${TRIPLE}26-clang"
+export CC_x86_64_linux_android="$NDK/bin/${TARGET}26-clang"
 export AR_x86_64_linux_android="$NDK/bin/llvm-ar"
-export CARGO_TARGET_X86_64_LINUX_ANDROID_LINKER="$NDK/bin/${TRIPLE}26-clang"
-cd crates
-cargo build --release -p tategaki-android --target "$TARGET"
-OUT=tategaki-android/build/$ABI
-rm -rf "$OUT"
-mkdir -p "$OUT/root/lib/$ABI"
-"$BT/aapt2" link -o "$OUT/unsigned.apk" \
-  -I "$ANDROID_HOME/platforms/android-36/android.jar" \
-  --manifest tategaki-android/android/AndroidManifest.xml \
-  --min-sdk-version 26 --target-sdk-version 35
-cp "target/$TARGET/release/libmain.so" "$OUT/root/lib/$ABI/libmain.so"
-(cd "$OUT/root" && zip -q -0 -r "../unsigned.apk" "lib/$ABI/libmain.so")
-"$BT/zipalign" -f -P 16 4 "$OUT/unsigned.apk" "$OUT/aligned.apk"
-"$BT/apksigner" sign \
-  --ks "$HOME/.android/debug.keystore" \
-  --ks-pass pass:android --key-pass pass:android --ks-key-alias androiddebugkey \
-  --out "$OUT/tategaki-$ABI.apk" "$OUT/aligned.apk"
+export CARGO_TARGET_X86_64_LINUX_ANDROID_LINKER="$NDK/bin/${TARGET}26-clang"
+(cd crates && cargo build --release -p tategaki-android --target "$TARGET")
+mkdir -p "android/app/src/main/jniLibs/$ABI"
+cp "crates/target/$TARGET/release/libtategaki.so" "android/app/src/main/jniLibs/$ABI/libtategaki.so"
 """
 
 [tasks.android-run]
-description = "tategaki の APK をビルドしてエミュレータで起動します"
-depends = ["android-apk"]
+description = "Novelty のデバッグ APK をビルドしてエミュレータで起動します"
+depends = ["android-lib"]
 run = """
 set -euo pipefail
+flutter build apk --debug
 ADB="$ANDROID_HOME/platform-tools/adb"
-"$ADB" install -r crates/tategaki-android/build/x86_64/tategaki-x86_64.apk
-"$ADB" shell am start -n moe.l4ph.tategaki/android.app.NativeActivity
+"$ADB" install -r build/app/outputs/flutter-apk/app-debug.apk
+"$ADB" shell am start -n moe.l4ph.novelty/.MainActivity
 """
 
 [tasks.rust-test]

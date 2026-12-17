@@ -53,7 +53,7 @@ struct GlyphSlot {
     atlas_y: u32,
 }
 
-/// Build a scene from the first page of `layout`.
+/// Build a scene from the first page of `layout`, sized to the layout.
 ///
 /// # Errors
 ///
@@ -72,6 +72,32 @@ pub fn build_scene(
 ) -> Result<Scene, String> {
     let width = (libm::ceilf(layout.width) as u32).max(1);
     let height = (libm::ceilf(layout.height) as u32).max(1);
+    build_scene_canvas(font, layout, width, height, ink, paper, background)
+}
+
+/// Build a scene from the first page of `layout` on a `width` x `height`
+/// canvas; columns are flush to the right edge as vertical text expects.
+///
+/// # Errors
+///
+/// Returns an error when the font is invalid or the glyph atlas is full.
+#[allow(
+    clippy::cast_precision_loss,
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss
+)] // Page pixel geometry is non-negative and well under 2^24.
+pub fn build_scene_canvas(
+    font: &Font,
+    layout: &Layout,
+    canvas_width: u32,
+    canvas_height: u32,
+    ink: [f32; 4],
+    paper: [f32; 4],
+    background: [f32; 4],
+) -> Result<Scene, String> {
+    let width = canvas_width.max(1);
+    let height = canvas_height.max(1);
+    let x_offset = libm::floorf(width as f32 - layout.width);
     let mut atlas = Atlas::new(ATLAS_SIZE, ATLAS_SIZE);
     let mut glyphs = Vec::new();
     let rects = vec![RectInstance {
@@ -129,7 +155,7 @@ pub fn build_scene(
         } else {
             size
         };
-        let pen_x = placement.center_x - advance / 2.0;
+        let pen_x = placement.center_x + x_offset - advance / 2.0;
         let baseline = libm::fmaf(ascent_em, size, placement.top_y);
         let x = libm::roundf(pen_x + slot.left as f32);
         let y = libm::roundf(baseline - slot.top as f32);

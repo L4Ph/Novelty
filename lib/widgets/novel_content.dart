@@ -10,6 +10,7 @@ import 'package:novelty/utils/font_family.dart';
 import 'package:novelty/utils/settings_provider.dart';
 import 'package:novelty/utils/tategaki_converter.dart';
 import 'package:novelty/widgets/novel_content_view.dart';
+import 'package:novelty/widgets/tategaki_platform_view.dart';
 import 'package:tategaki/tategaki.dart';
 import 'package:tiny_state/tiny_state.dart';
 
@@ -220,6 +221,30 @@ class _NovelContentBodyState extends State<NovelContentBody> {
 
             if (settingsData.isVertical) {
               final elements = tategakiElements!;
+              if (isTategakiPlatformViewAvailable) {
+                final isDark = Theme.of(context).brightness == Brightness.dark;
+                return Padding(
+                  padding: verticalModePadding,
+                  child: TategakiPlatformView(
+                    key: ValueKey<String>(
+                      'novel_rust_${widget.workId}_${widget.episode}_'
+                      '${settingsData.fontSize}_${settingsData.lineHeight}_'
+                      '${settingsData.isRubyEnabled}',
+                    ),
+                    elements: contentData,
+                    fontSize: settingsData.fontSize,
+                    lineHeight: settingsData.lineHeight,
+                    isRubyEnabled: settingsData.isRubyEnabled,
+                    ink: textColor,
+                    paper: isDark
+                        ? const Color(0xFF15171A)
+                        : const Color(0xFFFFFAF2),
+                    background: isDark
+                        ? const Color(0xFF000000)
+                        : const Color(0xFFD8D2C8),
+                  ),
+                );
+              }
 
               if (settingsData.isPageFlip) {
                 return LayoutBuilder(

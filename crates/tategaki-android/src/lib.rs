@@ -1,11 +1,15 @@
-//! Android host: a `NativeActivity` that draws one vertical text page through
-//! the wgpu renderer. This is the only crate in the workspace that needs the
-//! standard library and platform handles.
+//! JNI bridge for Novelty's `TategakiView` (a `SurfaceView` in the Flutter
+//! Android app). Renders the episode markup through the wgpu renderer.
+
+#![cfg(target_os = "android")]
 
 use core::future::Future;
 use core::pin::pin;
 use core::task::{Context, Poll, Waker};
-use android_activity::{AndroidApp, MainEvent, PollEvent};
+
+use jni::JNIEnv;
+use jni::objects::{JObject, JString};
+use jni::sys::{jfloat, jint, jlong};
 use log::{error, info};
 use raw_window_handle::{
     DisplayHandle, HandleError, HasDisplayHandle, HasWindowHandle, WindowHandle,
@@ -14,20 +18,9 @@ use tategaki_core::inline::parse_inline;
 use tategaki_core::layout::{LayoutParams, layout_vertical};
 use tategaki_render::font::Font;
 use tategaki_render::gpu::Renderer;
-use tategaki_render::scene::{Scene, build_scene};
+use tategaki_render::scene::{Scene, build_scene_canvas};
 
 const FONT_PATH: &str = "/system/fonts/NotoSerifCJK-Regular.ttc";
-const SAMPLE: &str = "吾輩は｜猫《ねこ》である。名前はまだ無い。\
-どこで生れたかとんと見当がつかぬ。\
-何でも薄暗いじめじめした所でニャーニャー泣いていた事だけは記憶している。\
-吾輩はここで始めて人間というものを見た。しかもあとで聞くとそれは書生という\
-人間中で一番獰悪な種族であったそうだ。この書生というのは時々我々を捕えて煮て食うという話である。\
-しかしその当時は何という考もなかったから別段恐しいとも思わなかった。\
-ただ彼の掌に載せられてスーと持ち上げられた時何だかフワフワした感じがあったばかりである。";
-
-const INK: [f32; 4] = [0.08, 0.08, 0.09, 1.0];
-const PAPER: [f32; 4] = [1.0, 0.99, 0.96, 1.0];
-const BACKGROUND: [f32; 4] = [0.86, 0.84, 0.80, 1.0];
 
 /// `ndk::NativeWindow` plus the Android display handle `wgpu` asks for.
 struct WindowTarget {
@@ -58,46 +51,60 @@ fn block_on<F: Future>(future: F) -> F::Output {
     }
 }
 
-fn load_font() -> Result<Font, String> {
-    let data = std::fs::read(FONT_PATH).map_err(|e| format!("read {FONT_PATH}: {e}"))?;
-    Ok(Font::new(data, 0))
-}
-
-fn build_page(font: &Font, width: u32, height: u32) -> Result<Scene, String> {
-    // Aim for ~96px column pitch, then solve the em so the layout width is
-    // exactly the window width (no surface stretch).
-    let width_f = width as f32;
-    let height_f = height as f32;
-    let line_height = 1.8_f32;
-    let columns = (width_f / 96.0).round().max(1.0) as usize;
-    let columns_f = columns as f32;
-    let em = width_f / (columns_f * line_height);
-    let params = LayoutParams {
-        em,
-        line_height,
-        column_height: height_f,
-        columns_per_page: columns,
-        ruby_scale: 0.5,
-    };
-    let layout = layout_vertical(&parse_inline(SAMPLE), &params);
-    build_scene(font, &layout, INK, PAPER, BACKGROUND)
-}
-
-struct App {
+struct Gpu {
     surface: wgpu::Surface<'static>,
     renderer: Renderer,
     config: wgpu::SurfaceConfiguration,
-    font: Font,
-    scene: Scene,
 }
 
-impl App {
-    fn new(app: &AndroidApp) -> Result<Self, String> {
-        let window = app.native_window().ok_or("no native window")?;
+#[derive(Default)]
+struct View {
+    window: Option<ndk::native_window::NativeWindow>,
+    gpu: Option<Gpu>,
+    font: Option<Font>,
+    text: String,
+    font_size: f32,
+    line_height: f32,
+    ink: [f32; 4],
+    paper: [f32; 4],
+    background: [f32; 4],
+    width: u32,
+    height: u32,
+}
+
+impl View {
+    fn new() -> Self {
+        let font = std::fs::read(FONT_PATH)
+            .map_err(|e| format!("read {FONT_PATH}: {e}"))
+            .inspect_err(|e| error!("font: {e}"))
+            .ok()
+            .map(|data| Font::new(data, 0));
+        Self {
+            font,
+            font_size: 36.0,
+            line_height: 1.8,
+            ink: [0.0, 0.0, 0.0, 1.0],
+            paper: [1.0, 0.99, 0.96, 1.0],
+            background: [0.86, 0.84, 0.80, 1.0],
+            ..Self::default()
+        }
+    }
+
+    fn ensure_gpu(&mut self) {
+        if self.gpu.is_some() || self.width == 0 || self.height == 0 {
+            return;
+        }
+        let Some(window) = self.window.clone() else {
+            return;
+        };
         let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
-        let surface = instance
-            .create_surface(WindowTarget { window })
-            .map_err(|e| format!("create surface: {e}"))?;
+        let surface = match instance.create_surface(WindowTarget { window }) {
+            Ok(surface) => surface,
+            Err(e) => {
+                error!("create surface: {e}");
+                return;
+            }
+        };
         let adapter = block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
             power_preference: wgpu::PowerPreference::LowPower,
             force_fallback_adapter: false,
@@ -111,24 +118,33 @@ impl App {
                 compatible_surface: Some(&surface),
                 ..Default::default()
             }))
-        })
-        .map_err(|e| format!("no wgpu adapter: {e}"))?;
+        });
+        let adapter = match adapter {
+            Ok(adapter) => adapter,
+            Err(e) => {
+                error!("no wgpu adapter: {e}");
+                return;
+            }
+        };
         let adapter_info = format!("{:?}", adapter.get_info());
         info!("adapter: {adapter_info}");
-        let (device, queue) = block_on(adapter.request_device(&wgpu::DeviceDescriptor {
+        let device_queue = block_on(adapter.request_device(&wgpu::DeviceDescriptor {
             label: Some("tategaki"),
             required_features: wgpu::Features::empty(),
             required_limits: wgpu::Limits::downlevel_defaults().using_resolution(adapter.limits()),
             ..Default::default()
-        }))
-        .map_err(|e| format!("no wgpu device: {e}"))?;
-
-        let rect = app.content_rect();
-        let width = u32::try_from(rect.right - rect.left).unwrap_or(1).max(1);
-        let height = u32::try_from(rect.bottom - rect.top).unwrap_or(1).max(1);
-        let mut config = surface
-            .get_default_config(&adapter, width, height)
-            .ok_or("surface has no default config")?;
+        }));
+        let (device, queue) = match device_queue {
+            Ok(pair) => pair,
+            Err(e) => {
+                error!("no wgpu device: {e}");
+                return;
+            }
+        };
+        let Some(mut config) = surface.get_default_config(&adapter, self.width, self.height) else {
+            error!("surface has no default config");
+            return;
+        };
         let capabilities = surface.get_capabilities(&adapter);
         if let Some(srgb) = capabilities.formats.iter().copied().find(|f| {
             matches!(
@@ -140,44 +156,61 @@ impl App {
         }
         surface.configure(&device, &config);
         let renderer = Renderer::from_device(device, queue, config.format, adapter_info);
-        let font = load_font()?;
-        let scene = build_page(&font, width, height)?;
-        info!("surface {width}x{height} {:?}, {} glyphs", config.format, scene.glyphs.len());
-        Ok(Self {
+        info!(
+            "surface {}x{} {:?}",
+            config.width, config.height, config.format
+        );
+        self.gpu = Some(Gpu {
             surface,
             renderer,
             config,
+        });
+    }
+
+    fn build_scene(&self) -> Option<Scene> {
+        let font = self.font.as_ref()?;
+        let pitch = self.font_size * self.line_height;
+        let width_f = self.width as f32;
+        let columns = ((width_f / pitch).floor() as usize).max(1);
+        let params = LayoutParams {
+            em: self.font_size,
+            line_height: self.line_height,
+            column_height: self.height as f32,
+            columns_per_page: columns,
+            ruby_scale: 0.5,
+        };
+        let layout = layout_vertical(&parse_inline(&self.text), &params);
+        match build_scene_canvas(
             font,
-            scene,
-        })
+            &layout,
+            self.width,
+            self.height,
+            self.ink,
+            self.paper,
+            self.background,
+        ) {
+            Ok(scene) => Some(scene),
+            Err(e) => {
+                error!("scene: {e}");
+                None
+            }
+        }
     }
 
-    fn resize(&mut self, app: &AndroidApp) {
-        let rect = app.content_rect();
-        let width = u32::try_from(rect.right - rect.left).unwrap_or(1).max(1);
-        let height = u32::try_from(rect.bottom - rect.top).unwrap_or(1).max(1);
-        if width == self.config.width && height == self.config.height {
+    fn draw(&mut self) {
+        self.ensure_gpu();
+        let Some(scene) = self.build_scene() else {
             return;
-        }
-        self.config.width = width;
-        self.config.height = height;
-        self.surface
-            .configure(self.renderer.device(), &self.config);
-        match build_page(&self.font, width, height) {
-            Ok(scene) => self.scene = scene,
-            Err(e) => error!("resize scene: {e}"),
-        }
-    }
-
-    fn draw(&mut self, app: &AndroidApp) {
+        };
+        let Some(gpu) = &self.gpu else {
+            return;
+        };
         use wgpu::CurrentSurfaceTexture as Acquired;
-        let frame = match self.surface.get_current_texture() {
+        let frame = match gpu.surface.get_current_texture() {
             Acquired::Success(frame) | Acquired::Suboptimal(frame) => frame,
             Acquired::Timeout | Acquired::Occluded => return,
             Acquired::Outdated | Acquired::Lost => {
-                self.resize(app);
-                self.surface
-                    .configure(self.renderer.device(), &self.config);
+                gpu.surface.configure(gpu.renderer.device(), &gpu.config);
                 return;
             }
             other => {
@@ -188,58 +221,137 @@ impl App {
         let view = frame
             .texture
             .create_view(&wgpu::TextureViewDescriptor::default());
-        self.renderer.render_to_view(&view, &self.scene);
-        self.renderer.queue().present(frame);
+        gpu.renderer.render_to_view(&view, &scene);
+        gpu.renderer.queue().present(frame);
     }
 }
 
-/// Entry point called by `android-activity`'s `ANativeActivity_onCreate`.
-// The export attribute requires `unsafe(...)`, which the workspace forbids by
-// default; this is the only allowed occurrence in the host crate.
+fn argb(value: jint) -> [f32; 4] {
+    #[allow(clippy::cast_precision_loss)]
+    let channel = |shift: u32| ((value as u32 >> shift) & 0xFF) as f32 / 255.0;
+    [channel(16), channel(8), channel(0), channel(24)]
+}
+
+fn jstring(env: &mut JNIEnv, value: &JString) -> String {
+    env.get_string(value).map(String::from).unwrap_or_default()
+}
+
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
-fn android_main(app: AndroidApp) {
+pub extern "system" fn Java_moe_l4ph_novelty_TategakiView_nativeCreate(
+    _env: JNIEnv,
+    _this: JObject,
+) -> jlong {
     android_logger::init_once(
         android_logger::Config::default()
             .with_tag("tategaki")
             .with_max_level(log::LevelFilter::Info),
     );
-    info!("android_main start");
-    let mut state: Option<App> = None;
-    let mut destroy = false;
-    while !destroy {
-        app.poll_events(None, |event| {
-            let PollEvent::Main(event) = event else {
-                return;
-            };
-            match event {
-                MainEvent::InitWindow { .. } => {
-                    if state.is_none() {
-                        match App::new(&app) {
-                            Ok(created) => state = Some(created),
-                            Err(e) => error!("init: {e}"),
-                        }
-                    }
-                }
-                MainEvent::RedrawNeeded { .. } => {
-                    if let Some(app_state) = &mut state {
-                        app_state.draw(&app);
-                    }
-                }
-                MainEvent::WindowResized { .. } | MainEvent::ContentRectChanged { .. } => {
-                    if let Some(app_state) = &mut state {
-                        app_state.resize(&app);
-                        app_state.draw(&app);
-                    }
-                }
-                MainEvent::TerminateWindow { .. } => {
-                    state = None;
-                }
-                MainEvent::Destroy => {
-                    destroy = true;
-                }
-                _ => {}
-            }
-        });
+    info!("nativeCreate");
+    Box::into_raw(Box::new(View::new())) as jlong
+}
+
+#[allow(unsafe_code)]
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_moe_l4ph_novelty_TategakiView_nativeDestroy(
+    _env: JNIEnv,
+    _this: JObject,
+    handle: jlong,
+) {
+    if handle != 0 {
+        let _ = unsafe { Box::from_raw(handle as *mut View) };
     }
+}
+
+#[allow(unsafe_code)]
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_moe_l4ph_novelty_TategakiView_nativeSetText(
+    mut env: JNIEnv,
+    _this: JObject,
+    handle: jlong,
+    text: JString,
+    font_size: jfloat,
+    line_height: jfloat,
+    ink: jint,
+    paper: jint,
+    background: jint,
+) {
+    if handle == 0 {
+        return;
+    }
+    let state = unsafe { &mut *(handle as *mut View) };
+    state.text = jstring(&mut env, &text);
+    state.font_size = font_size;
+    state.line_height = line_height;
+    state.ink = argb(ink);
+    state.paper = argb(paper);
+    state.background = argb(background);
+    state.draw();
+}
+
+#[allow(unsafe_code)]
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_moe_l4ph_novelty_TategakiView_nativeSetSurface(
+    env: JNIEnv,
+    _this: JObject,
+    handle: jlong,
+    surface: JObject,
+    width: jint,
+    height: jint,
+) {
+    if handle == 0 {
+        return;
+    }
+    let state = unsafe { &mut *(handle as *mut View) };
+    let raw_env = env.get_native_interface();
+    let window =
+        unsafe { ndk::native_window::NativeWindow::from_surface(raw_env, surface.as_raw()) };
+    state.window = window;
+    state.width = u32::try_from(width).unwrap_or(0);
+    state.height = u32::try_from(height).unwrap_or(0);
+    state.draw();
+    info!("surface set {}x{}", state.width, state.height);
+}
+
+#[allow(unsafe_code)]
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_moe_l4ph_novelty_TategakiView_nativeResize(
+    _env: JNIEnv,
+    _this: JObject,
+    handle: jlong,
+    width: jint,
+    height: jint,
+) {
+    if handle == 0 {
+        return;
+    }
+    let state = unsafe { &mut *(handle as *mut View) };
+    let width = u32::try_from(width).unwrap_or(0);
+    let height = u32::try_from(height).unwrap_or(0);
+    if width == 0 || height == 0 {
+        return;
+    }
+    state.width = width;
+    state.height = height;
+    if let Some(gpu) = &mut state.gpu {
+        gpu.config.width = width;
+        gpu.config.height = height;
+        gpu.surface.configure(gpu.renderer.device(), &gpu.config);
+    }
+    state.draw();
+}
+
+#[allow(unsafe_code)]
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_moe_l4ph_novelty_TategakiView_nativeClearSurface(
+    _env: JNIEnv,
+    _this: JObject,
+    handle: jlong,
+) {
+    if handle == 0 {
+        return;
+    }
+    let state = unsafe { &mut *(handle as *mut View) };
+    state.gpu = None;
+    state.window = None;
 }

@@ -35,7 +35,7 @@
   note: "UIKit ホスト(CAMetalLayer + タッチ + セーフエリア)"
 - id: platform-android-host
   status: pending
-  note: "最小 NativeActivity ホスト(x86_64 エミュレータ, Vulkan, /system/fonts 読込, 縦書き1ページ表示)は実装済み。arm64、入力/選択、ページ送り、フォント選択は未"
+  note: "Flutter の AndroidView(novelty/tategaki) 経由で Rust/wgpu が縦書き本文を描画(縦書き時のみ、x86_64 エミュレータで確認)。arm64、ページ送り/スクロール、入力/選択、傍点、横書き、フォント選択は未"
 - id: platform-desktop-host
   status: pending
   note: "winit ウィンドウ(二の次)"

@@ -9,6 +9,10 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        flutterEngine.platformViewsController.registry.registerViewFactory(
+            "novelty/tategaki",
+            TategakiViewFactory(),
+        )
         // The engine outlives configuration changes, so the channel keeps its
         // pending operation and only needs the new activity.
         val existing = filePicker

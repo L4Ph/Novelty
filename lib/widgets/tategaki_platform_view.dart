@@ -1,0 +1,93 @@
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:narou_parser/narou_parser.dart';
+
+/// Whether the Rust/wgpu reader view is available on this platform.
+bool get isTategakiPlatformViewAvailable => !kIsWeb && Platform.isAndroid;
+
+/// Converts episode elements into the inline markup the Rust core parses:
+/// `｜base《ruby》` for ruby and `\n` for line breaks.
+String novelContentToMarkup(
+  List<NovelContentElement> elements, {
+  required bool isRubyEnabled,
+}) {
+  final buffer = StringBuffer();
+  for (final element in elements) {
+    switch (element) {
+      case PlainText(:final text):
+        buffer.write(text);
+      case RubyText(:final base, :final ruby):
+        if (isRubyEnabled) {
+          buffer
+            ..write('｜')
+            ..write(base)
+            ..write('《')
+            ..write(ruby)
+            ..write('》');
+        } else {
+          buffer.write(base);
+        }
+      case Kenten(:final base):
+        buffer.write(base);
+      case NewLine():
+        buffer.write('\n');
+    }
+  }
+  return buffer.toString();
+}
+
+/// Episode body drawn by the Rust/wgpu renderer through a platform view.
+class TategakiPlatformView extends StatelessWidget {
+  /// Creates the view.
+  const TategakiPlatformView({
+    required this.elements,
+    required this.fontSize,
+    required this.lineHeight,
+    required this.isRubyEnabled,
+    required this.ink,
+    required this.paper,
+    required this.background,
+    super.key,
+  });
+
+  /// Episode content.
+  final List<NovelContentElement> elements;
+
+  /// Font size in logical pixels.
+  final double fontSize;
+
+  /// Column pitch multiplier.
+  final double lineHeight;
+
+  /// Whether ruby readings are shown.
+  final bool isRubyEnabled;
+
+  /// Text colour.
+  final Color ink;
+
+  /// Page colour.
+  final Color paper;
+
+  /// Area around the page.
+  final Color background;
+
+  @override
+  Widget build(BuildContext context) {
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    return AndroidView(
+      viewType: 'novelty/tategaki',
+      creationParams: <String, Object>{
+        'text': novelContentToMarkup(elements, isRubyEnabled: isRubyEnabled),
+        'fontSize': fontSize * dpr,
+        'lineHeight': lineHeight,
+        'ink': ink.toARGB32(),
+        'paper': paper.toARGB32(),
+        'background': background.toARGB32(),
+      },
+      creationParamsCodec: const StandardMessageCodec(),
+    );
+  }
+}
