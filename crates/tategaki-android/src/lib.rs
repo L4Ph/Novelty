@@ -1,11 +1,17 @@
 //! JNI bridge for Novelty's `TategakiView` (a `SurfaceView` in the Flutter
 //! Android app). Renders the episode markup through the wgpu renderer.
+//!
+//! Touch input only updates the shared scroll/page state on the UI thread; a
+//! dedicated render thread coalesces moves and presents at vsync, so a burst
+//! of touch events never blocks on swapchain acquisition.
 
 #![cfg(target_os = "android")]
 
 use core::future::Future;
 use core::pin::pin;
 use core::task::{Context, Poll, Waker};
+use std::sync::{Arc, Condvar, Mutex};
+use std::thread::JoinHandle;
 
 use jni::JNIEnv;
 use jni::objects::{JObject, JString};
@@ -51,33 +57,112 @@ fn block_on<F: Future>(future: F) -> F::Output {
     }
 }
 
-struct Gpu {
-    surface: wgpu::Surface<'static>,
-    renderer: Renderer,
-    config: wgpu::SurfaceConfiguration,
-}
-
-#[derive(Default)]
-struct View {
+/// State shared between the UI thread (JNI calls) and the render thread.
+struct Shared {
     window: Option<ndk::native_window::NativeWindow>,
-    gpu: Option<Gpu>,
-    font: Option<Font>,
+    epoch: u64,
+    rendered_epoch: u64,
+    width: u32,
+    height: u32,
     text: String,
     font_size: f32,
     line_height: f32,
     ink: [f32; 4],
     paper: [f32; 4],
     background: [f32; 4],
-    width: u32,
-    height: u32,
     page_flip: bool,
-    layout: Option<Layout>,
     page: usize,
     scroll: f32,
+    generation: u64,
+    dirty: bool,
+    exit: bool,
+}
+
+impl Default for Shared {
+    fn default() -> Self {
+        Self {
+            window: None,
+            epoch: 0,
+            rendered_epoch: 0,
+            width: 0,
+            height: 0,
+            text: String::new(),
+            font_size: 36.0,
+            line_height: 1.8,
+            ink: [0.0, 0.0, 0.0, 1.0],
+            paper: [1.0, 0.99, 0.96, 1.0],
+            background: [0.86, 0.84, 0.80, 1.0],
+            page_flip: false,
+            page: 0,
+            scroll: 0.0,
+            generation: 1,
+            dirty: false,
+            exit: false,
+        }
+    }
+}
+
+struct View {
+    shared: Arc<(Mutex<Shared>, Condvar)>,
+    thread: Option<JoinHandle<()>>,
+}
+
+struct Snapshot {
+    window: Option<ndk::native_window::NativeWindow>,
+    epoch: u64,
+    width: u32,
+    height: u32,
+    text: String,
+    font_size: f32,
+    line_height: f32,
+    ink: [f32; 4],
+    paper: [f32; 4],
+    background: [f32; 4],
+    page_flip: bool,
+    page: usize,
+    scroll: f32,
+    generation: u64,
+}
+
+impl Snapshot {
+    fn take(shared: &Shared) -> Self {
+        Self {
+            window: shared.window.clone(),
+            epoch: shared.epoch,
+            width: shared.width,
+            height: shared.height,
+            text: shared.text.clone(),
+            font_size: shared.font_size,
+            line_height: shared.line_height,
+            ink: shared.ink,
+            paper: shared.paper,
+            background: shared.background,
+            page_flip: shared.page_flip,
+            page: shared.page,
+            scroll: shared.scroll,
+            generation: shared.generation,
+        }
+    }
+}
+
+/// Everything the render thread owns; never sent across threads.
+struct RenderState {
+    gpu: Option<Gpu>,
+    font: Option<Font>,
+    layout: Option<Layout>,
+    layout_generation: u64,
+    layout_size: (u32, u32),
     cache: SceneCache,
 }
 
-impl View {
+struct Gpu {
+    surface: wgpu::Surface<'static>,
+    renderer: Renderer,
+    config: wgpu::SurfaceConfiguration,
+    epoch: u64,
+}
+
+impl RenderState {
     fn new() -> Self {
         let font = std::fs::read(FONT_PATH)
             .map_err(|e| format!("read {FONT_PATH}: {e}"))
@@ -85,21 +170,55 @@ impl View {
             .ok()
             .map(|data| Font::new(data, 0));
         Self {
+            gpu: None,
             font,
-            font_size: 36.0,
-            line_height: 1.8,
-            ink: [0.0, 0.0, 0.0, 1.0],
-            paper: [1.0, 0.99, 0.96, 1.0],
-            background: [0.86, 0.84, 0.80, 1.0],
-            ..Self::default()
+            layout: None,
+            layout_generation: 0,
+            layout_size: (0, 0),
+            cache: SceneCache::default(),
         }
     }
 
-    fn ensure_gpu(&mut self) {
-        if self.gpu.is_some() || self.width == 0 || self.height == 0 {
+    fn ensure_layout(&mut self, snap: &Snapshot) {
+        if self.font.is_none() || snap.width == 0 || snap.height == 0 {
+            self.layout = None;
             return;
         }
-        let Some(window) = self.window.clone() else {
+        let size_changed = self.layout_size != (snap.width, snap.height);
+        let text_changed = self.layout_generation != snap.generation;
+        if !size_changed && !text_changed && self.layout.is_some() {
+            return;
+        }
+        if text_changed {
+            self.cache = SceneCache::default();
+        }
+        let pitch = snap.font_size * snap.line_height;
+        let width_f = snap.width as f32;
+        let columns = ((width_f / pitch).floor() as usize).max(1);
+        let params = LayoutParams {
+            em: snap.font_size,
+            line_height: snap.line_height,
+            column_height: snap.height as f32,
+            // Scroll mode lays every column out on one wide page and shifts
+            // it by `scroll`; page mode packs one screen per page.
+            columns_per_page: if snap.page_flip { columns } else { 4096 },
+            ruby_scale: 0.5,
+        };
+        let layout = layout_vertical(&parse_inline(&snap.text), &params);
+        self.layout = Some(layout);
+        self.layout_generation = snap.generation;
+        self.layout_size = (snap.width, snap.height);
+    }
+
+    fn ensure_gpu(&mut self, snap: &Snapshot) {
+        if snap.width == 0 || snap.height == 0 {
+            return;
+        }
+        if self.gpu.as_ref().is_some_and(|gpu| gpu.epoch == snap.epoch) {
+            return;
+        }
+        self.gpu = None;
+        let Some(window) = snap.window.clone() else {
             return;
         };
         let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
@@ -146,7 +265,7 @@ impl View {
                 return;
             }
         };
-        let Some(mut config) = surface.get_default_config(&adapter, self.width, self.height) else {
+        let Some(mut config) = surface.get_default_config(&adapter, snap.width, snap.height) else {
             error!("surface has no default config");
             return;
         };
@@ -169,77 +288,60 @@ impl View {
             surface,
             renderer,
             config,
+            epoch: snap.epoch,
         });
     }
 
-    fn rebuild_layout(&mut self) {
+    fn render(&mut self, snap: &Snapshot, shared: &Arc<(Mutex<Shared>, Condvar)>) {
+        if snap.window.is_none() {
+            self.gpu = None;
+            return;
+        }
+        self.ensure_gpu(snap);
+        self.ensure_layout(snap);
         let Some(font) = self.font.as_ref() else {
-            self.layout = None;
             return;
         };
-        let _ = font;
-        let pitch = self.font_size * self.line_height;
-        let width_f = self.width as f32;
-        let columns = ((width_f / pitch).floor() as usize).max(1);
-        let params = LayoutParams {
-            em: self.font_size,
-            line_height: self.line_height,
-            column_height: self.height as f32,
-            // Scroll mode lays every column out on one wide page and shifts
-            // it by `scroll`; page mode packs one screen per page.
-            columns_per_page: if self.page_flip { columns } else { 4096 },
-            ruby_scale: 0.5,
-        };
-        let layout = layout_vertical(&parse_inline(&self.text), &params);
-        let max_page = layout.pages.len().saturating_sub(1);
-        self.page = self.page.min(max_page);
-        let max_scroll = (layout.width - width_f).max(0.0);
-        self.scroll = self.scroll.clamp(0.0, max_scroll);
-        self.layout = Some(layout);
-    }
-
-    fn build_scene(&mut self) -> Option<Scene> {
-        let font = self.font.as_ref()?;
-        let layout = self.layout.as_ref()?;
-        let width_f = self.width as f32;
-        let height_f = self.height as f32;
-        let base = (width_f - layout.width).floor();
-        // Scrolling forward moves the strip right, revealing later columns.
-        let x_offset = if self.page_flip {
-            base
-        } else {
-            base + self.scroll
-        };
-        match self.cache.build_page(
-            font,
-            layout,
-            self.page,
-            self.width,
-            self.height,
-            x_offset,
-            self.ink,
-            self.paper,
-            self.background,
-        ) {
-            Ok(scene) => Some(scene),
-            Err(e) => {
-                let _ = height_f;
-                error!("scene: {e}");
-                None
-            }
-        }
-    }
-
-    fn draw(&mut self) {
-        self.ensure_gpu();
-        if self.layout.is_none() {
-            self.rebuild_layout();
-        }
-        let Some(scene) = self.build_scene() else {
+        let Some(layout) = self.layout.as_ref() else {
             return;
         };
         let Some(gpu) = &mut self.gpu else {
             return;
+        };
+        if gpu.config.width != snap.width || gpu.config.height != snap.height {
+            gpu.config.width = snap.width;
+            gpu.config.height = snap.height;
+            gpu.surface.configure(gpu.renderer.device(), &gpu.config);
+        }
+        let page = snap.page.min(layout.pages.len().saturating_sub(1));
+        let width_f = snap.width as f32;
+        let max_scroll = (layout.width - width_f).max(0.0);
+        let scroll = snap.scroll.clamp(0.0, max_scroll);
+        {
+            let (lock, _) = &**shared;
+            let mut guard = lock.lock().unwrap_or_else(|e| e.into_inner());
+            guard.page = page;
+            guard.scroll = scroll;
+        }
+        let base = (width_f - layout.width).floor();
+        // Scrolling forward moves the strip right, revealing later columns.
+        let x_offset = if snap.page_flip { base } else { base + scroll };
+        let scene: Scene = match self.cache.build_page(
+            font,
+            layout,
+            page,
+            snap.width,
+            snap.height,
+            x_offset,
+            snap.ink,
+            snap.paper,
+            snap.background,
+        ) {
+            Ok(scene) => scene,
+            Err(e) => {
+                error!("scene: {e}");
+                return;
+            }
         };
         use wgpu::CurrentSurfaceTexture as Acquired;
         let frame = match gpu.surface.get_current_texture() {
@@ -260,52 +362,54 @@ impl View {
         gpu.renderer.render_to_view(&view, &scene);
         gpu.renderer.queue().present(frame);
     }
-
-    fn page_by(&mut self, delta: i32) -> bool {
-        let Some(layout) = &self.layout else {
-            return false;
-        };
-        let count = layout.pages.len();
-        if count == 0 {
-            return false;
-        }
-        let next = (self.page as i64 + i64::from(delta)).clamp(0, count as i64 - 1);
-        let changed = next as usize != self.page;
-        self.page = next as usize;
-        if changed {
-            self.draw();
-        }
-        changed
-    }
-
-    fn scroll_by(&mut self, dx: f32) -> bool {
-        let Some(layout) = &self.layout else {
-            return false;
-        };
-        let max_scroll = (layout.width - self.width as f32).max(0.0);
-        let next = (self.scroll + dx).clamp(0.0, max_scroll);
-        let changed = (next - self.scroll).abs() > 0.5;
-        self.scroll = next;
-        if changed {
-            self.draw();
-        }
-        changed
-    }
 }
 
-fn srgb_to_linear(c: f32) -> f32 {
-    if c <= 0.040_45 {
-        c / 12.92
-    } else {
-        ((c + 0.055) / 1.055).powf(2.4)
+fn render_loop(shared: Arc<(Mutex<Shared>, Condvar)>) {
+    let (lock, condvar) = &*shared;
+    let mut state = RenderState::new();
+    loop {
+        let snapshot = {
+            let mut guard = lock.lock().unwrap_or_else(|e| e.into_inner());
+            while !guard.exit && !guard.dirty {
+                guard = condvar.wait(guard).unwrap_or_else(|e| e.into_inner());
+            }
+            if guard.exit {
+                break;
+            }
+            guard.dirty = false;
+            let snapshot = Snapshot::take(&guard);
+            snapshot
+        };
+        if snapshot.window.is_none() {
+            state.gpu = None;
+        } else {
+            // Skip a frame if the surface was torn down while we waited.
+            let current_epoch = {
+                let guard = lock.lock().unwrap_or_else(|e| e.into_inner());
+                guard.epoch
+            };
+            if current_epoch == snapshot.epoch {
+                state.render(&snapshot, &shared);
+            }
+        }
+        let mut guard = lock.lock().unwrap_or_else(|e| e.into_inner());
+        if guard.epoch == snapshot.epoch {
+            guard.rendered_epoch = snapshot.epoch;
+        }
+        condvar.notify_all();
     }
+    state.gpu = None;
 }
 
 fn argb(value: jint) -> [f32; 4] {
     #[allow(clippy::cast_precision_loss)]
     let channel = |shift: u32| {
         let srgb = ((value as u32 >> shift) & 0xFF) as f32 / 255.0;
-        srgb_to_linear(srgb)
+        if srgb <= 0.040_45 {
+            srgb / 12.92
+        } else {
+            ((srgb + 0.055) / 1.055).powf(2.4)
+        }
     };
     [channel(16), channel(8), channel(0), channel(24)]
 }
@@ -326,7 +430,14 @@ pub extern "system" fn Java_moe_l4ph_novelty_TategakiView_nativeCreate(
             .with_max_level(log::LevelFilter::Info),
     );
     info!("nativeCreate");
-    Box::into_raw(Box::new(View::new())) as jlong
+    let shared: Arc<(Mutex<Shared>, Condvar)> =
+        Arc::new((Mutex::new(Shared::default()), Condvar::new()));
+    let thread_shared = Arc::clone(&shared);
+    let thread = std::thread::Builder::new()
+        .name("tategaki-render".to_string())
+        .spawn(move || render_loop(thread_shared))
+        .ok();
+    Box::into_raw(Box::new(View { shared, thread })) as jlong
 }
 
 #[allow(unsafe_code)]
@@ -336,8 +447,18 @@ pub extern "system" fn Java_moe_l4ph_novelty_TategakiView_nativeDestroy(
     _this: JObject,
     handle: jlong,
 ) {
-    if handle != 0 {
-        let _ = unsafe { Box::from_raw(handle as *mut View) };
+    if handle == 0 {
+        return;
+    }
+    let view = unsafe { Box::from_raw(handle as *mut View) };
+    {
+        let (lock, condvar) = &*view.shared;
+        let mut guard = lock.lock().unwrap_or_else(|e| e.into_inner());
+        guard.exit = true;
+        condvar.notify_all();
+    }
+    if let Some(thread) = view.thread {
+        let _ = thread.join();
     }
 }
 
@@ -358,19 +479,24 @@ pub extern "system" fn Java_moe_l4ph_novelty_TategakiView_nativeSetText(
     if handle == 0 {
         return;
     }
-    let state = unsafe { &mut *(handle as *mut View) };
-    state.text = jstring(&mut env, &text);
-    state.font_size = font_size;
-    state.line_height = line_height;
-    state.ink = argb(ink);
-    state.paper = argb(paper);
-    state.background = argb(background);
-    state.page_flip = page_flip != 0;
-    state.cache = SceneCache::default();
-    state.layout = None;
-    state.page = 0;
-    state.scroll = 0.0;
-    state.draw();
+    let view = unsafe { &*(handle as *const View) };
+    let text = jstring(&mut env, &text);
+    {
+        let (lock, condvar) = &*view.shared;
+        let mut guard = lock.lock().unwrap_or_else(|e| e.into_inner());
+        guard.text = text;
+        guard.font_size = font_size;
+        guard.line_height = line_height;
+        guard.ink = argb(ink);
+        guard.paper = argb(paper);
+        guard.background = argb(background);
+        guard.page_flip = page_flip != 0;
+        guard.page = 0;
+        guard.scroll = 0.0;
+        guard.generation += 1;
+        guard.dirty = true;
+        condvar.notify_all();
+    }
 }
 
 #[allow(unsafe_code)]
@@ -386,16 +512,19 @@ pub extern "system" fn Java_moe_l4ph_novelty_TategakiView_nativeSetSurface(
     if handle == 0 {
         return;
     }
-    let state = unsafe { &mut *(handle as *mut View) };
+    let view = unsafe { &*(handle as *const View) };
     let raw_env = env.get_native_interface();
     let window =
         unsafe { ndk::native_window::NativeWindow::from_surface(raw_env, surface.as_raw()) };
-    state.window = window;
-    state.width = u32::try_from(width).unwrap_or(0);
-    state.height = u32::try_from(height).unwrap_or(0);
-    state.layout = None;
-    state.draw();
-    info!("surface set {}x{}", state.width, state.height);
+    let (lock, condvar) = &*view.shared;
+    let mut guard = lock.lock().unwrap_or_else(|e| e.into_inner());
+    guard.window = window;
+    guard.epoch += 1;
+    guard.width = u32::try_from(width).unwrap_or(0);
+    guard.height = u32::try_from(height).unwrap_or(0);
+    guard.dirty = true;
+    condvar.notify_all();
+    info!("surface {}x{}", guard.width, guard.height);
 }
 
 #[allow(unsafe_code)]
@@ -410,23 +539,21 @@ pub extern "system" fn Java_moe_l4ph_novelty_TategakiView_nativeResize(
     if handle == 0 {
         return;
     }
-    let state = unsafe { &mut *(handle as *mut View) };
     let width = u32::try_from(width).unwrap_or(0);
     let height = u32::try_from(height).unwrap_or(0);
     if width == 0 || height == 0 {
         return;
     }
-    if state.width != width || state.height != height {
-        state.layout = None;
+    let view = unsafe { &*(handle as *const View) };
+    let (lock, condvar) = &*view.shared;
+    let mut guard = lock.lock().unwrap_or_else(|e| e.into_inner());
+    if guard.width == width && guard.height == height {
+        return;
     }
-    state.width = width;
-    state.height = height;
-    if let Some(gpu) = &mut state.gpu {
-        gpu.config.width = width;
-        gpu.config.height = height;
-        gpu.surface.configure(gpu.renderer.device(), &gpu.config);
-    }
-    state.draw();
+    guard.width = width;
+    guard.height = height;
+    guard.dirty = true;
+    condvar.notify_all();
 }
 
 #[allow(unsafe_code)]
@@ -439,9 +566,17 @@ pub extern "system" fn Java_moe_l4ph_novelty_TategakiView_nativeClearSurface(
     if handle == 0 {
         return;
     }
-    let state = unsafe { &mut *(handle as *mut View) };
-    state.gpu = None;
-    state.window = None;
+    let view = unsafe { &*(handle as *const View) };
+    let (lock, condvar) = &*view.shared;
+    let mut guard = lock.lock().unwrap_or_else(|e| e.into_inner());
+    guard.window = None;
+    guard.epoch += 1;
+    guard.dirty = true;
+    condvar.notify_all();
+    let target = guard.epoch;
+    while guard.rendered_epoch < target {
+        guard = condvar.wait(guard).unwrap_or_else(|e| e.into_inner());
+    }
 }
 
 #[allow(unsafe_code)]
@@ -455,8 +590,21 @@ pub extern "system" fn Java_moe_l4ph_novelty_TategakiView_nativePage(
     if handle == 0 {
         return 0;
     }
-    let state = unsafe { &mut *(handle as *mut View) };
-    jboolean::from(state.page_by(delta))
+    let view = unsafe { &*(handle as *const View) };
+    let (lock, condvar) = &*view.shared;
+    let mut guard = lock.lock().unwrap_or_else(|e| e.into_inner());
+    if delta < 0 {
+        guard.page = guard
+            .page
+            .saturating_sub(usize::try_from(delta.unsigned_abs()).unwrap_or(0));
+    } else {
+        guard.page = guard
+            .page
+            .saturating_add(usize::try_from(delta).unwrap_or(0));
+    }
+    guard.dirty = true;
+    condvar.notify_all();
+    jboolean::from(true)
 }
 
 #[allow(unsafe_code)]
@@ -470,6 +618,11 @@ pub extern "system" fn Java_moe_l4ph_novelty_TategakiView_nativeScroll(
     if handle == 0 {
         return 0;
     }
-    let state = unsafe { &mut *(handle as *mut View) };
-    jboolean::from(state.scroll_by(dx))
+    let view = unsafe { &*(handle as *const View) };
+    let (lock, condvar) = &*view.shared;
+    let mut guard = lock.lock().unwrap_or_else(|e| e.into_inner());
+    guard.scroll += dx;
+    guard.dirty = true;
+    condvar.notify_all();
+    jboolean::from(true)
 }

@@ -153,10 +153,14 @@ fn pack_columns(atoms: Vec<Atom>, params: &LayoutParams) -> Vec<Vec<Atom>> {
 
     while let Some(atom) = queue.pop_front() {
         if matches!(atom, Atom::NewLine) {
+            // Match the Dart column engine: a newline ends the paragraph
+            // column and emits a blank column, giving paragraphs their gap
+            // (and blank lines their extra blank columns).
             if !current.is_empty() {
                 columns.push(take(&mut current));
                 height = 0.0;
             }
+            columns.push(Vec::new());
             continue;
         }
         loop {

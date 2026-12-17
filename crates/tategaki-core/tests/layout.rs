@@ -73,10 +73,27 @@ fn keeps_hanging_when_the_next_atom_cannot_break_off() {
     assert_eq!(cols, vec![vec!['あ', '。', '、'], vec!['い']]);
 }
 
+fn glyph_columns(text: &str, column_height: f32) -> Vec<f32> {
+    let layout = layout_vertical(&parse_inline(text), &params(column_height));
+    layout.pages[0].glyphs.iter().map(|g| g.center_x).collect()
+}
+
 #[test]
-fn newline_starts_a_new_column() {
-    let cols = columns_of("あ\nい", 100.0);
-    assert_eq!(cols, vec![vec!['あ'], vec!['い']]);
+fn newline_ends_the_column_and_emits_a_blank_column() {
+    // Paragraph gap: あ at 63, blank column at 45, い at 27 (pitch 18).
+    let xs = glyph_columns("あ\nい", 100.0);
+    assert_eq!(xs.len(), 2);
+    assert_approx(xs[0], 63.0);
+    assert_approx(xs[1], 27.0);
+}
+
+#[test]
+fn consecutive_newlines_keep_one_blank_column_each() {
+    // Two blank columns between あ and い: あ at 63, い at 9.
+    let xs = glyph_columns("あ\n\nい", 100.0);
+    assert_eq!(xs.len(), 2);
+    assert_approx(xs[0], 63.0);
+    assert_approx(xs[1], 9.0);
 }
 
 #[test]
@@ -89,8 +106,8 @@ fn opening_bracket_stays_with_the_next_character() {
 
 #[test]
 fn columns_advance_right_to_left_and_paginate() {
-    let text = "あ\nい\nう\nえ\nお";
-    let layout = layout_vertical(&parse_inline(text), &params(100.0));
+    let text = "あいうえお";
+    let layout = layout_vertical(&parse_inline(text), &params(10.0));
     assert_eq!(layout.pages.len(), 2);
     assert_eq!(layout.pages[0].glyphs.len(), 4);
     assert_eq!(layout.pages[1].glyphs.len(), 1);

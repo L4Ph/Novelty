@@ -15,6 +15,9 @@
   status: done
   note: "wgpu glyph + rect(SDF) の2パイプライン、オフスクリーン PNG"
   evidence: "crates/tategaki-render/tests/gpu_render.rs, crates/tategaki-render/src/bin/render_page.rs"
+- id: lean-kenten-newline
+  status: pending
+  note: "傍点記法(＃base《mark》)と改行の空列規則を Lean 仕様(Jlreq/Inline, App/Ruby)に反映"
 - id: core-orientation-tcy
   status: pending
   note: "半角数字・欧文の縦中横/回転(UTR #50)、ジョブ glyph_map"

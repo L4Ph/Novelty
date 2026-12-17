@@ -222,7 +222,9 @@ class _NovelContentBodyState extends State<NovelContentBody> {
             if (settingsData.isVertical) {
               final elements = tategakiElements!;
               if (isTategakiPlatformViewAvailable) {
-                final isDark = Theme.of(context).brightness == Brightness.dark;
+                // Match the Flutter reader: text sits directly on the scaffold
+                // background (no visible page panel with side margins).
+                final background = Theme.of(context).scaffoldBackgroundColor;
                 return Padding(
                   padding: verticalModePadding,
                   child: TategakiPlatformView(
@@ -238,12 +240,8 @@ class _NovelContentBodyState extends State<NovelContentBody> {
                     isRubyEnabled: settingsData.isRubyEnabled,
                     isPageFlip: settingsData.isPageFlip,
                     ink: textColor,
-                    paper: isDark
-                        ? const Color(0xFF15171A)
-                        : const Color(0xFFFFFAF2),
-                    background: isDark
-                        ? const Color(0xFF000000)
-                        : const Color(0xFFD8D2C8),
+                    paper: background,
+                    background: background,
                   ),
                 );
               }
