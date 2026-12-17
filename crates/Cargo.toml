@@ -1,0 +1,11 @@
+[workspace]
+resolver = "3"
+members = ["tategaki-core"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+
+[profile.dev]
+debug = 1
