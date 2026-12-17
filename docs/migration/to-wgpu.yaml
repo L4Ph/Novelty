@@ -35,7 +35,7 @@
   note: "UIKit ホスト(CAMetalLayer + タッチ + セーフエリア)"
 - id: platform-android-host
   status: pending
-  note: "android-activity + wgpu Vulkan ホスト + 戻るジェスチャ"
+  note: "最小 NativeActivity ホスト(x86_64 エミュレータ, Vulkan, /system/fonts 読込, 縦書き1ページ表示)は実装済み。arm64、入力/選択、ページ送り、フォント選択は未"
 - id: platform-desktop-host
   status: pending
   note: "winit ウィンドウ(二の次)"

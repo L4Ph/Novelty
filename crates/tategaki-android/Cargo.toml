@@ -1,0 +1,38 @@
+[package]
+name = "tategaki-android"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Android host for the tategaki vertical text renderer"
+repository.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+publish = false
+
+# Same as the workspace lints, except `unsafe_code` is `deny` instead of
+# `forbid` so the `#[unsafe(no_mangle)]` entry point can opt in locally.
+[lints.rust]
+warnings = "deny"
+unsafe_code = "deny"
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }
+pedantic = { level = "deny", priority = -1 }
+nursery = { level = "warn", priority = -1 }
+cargo = { level = "warn", priority = -1 }
+multiple_crate_versions = "allow"
+
+[lib]
+name = "main"
+crate-type = ["cdylib"]
+
+[dependencies]
+android-activity = { version = "0.6.1", features = ["native-activity"] }
+android_logger = "0.15.1"
+log = "0.4.35"
+ndk = { version = "0.9.0", features = ["nativewindow", "rwh_06", "api-level-26"] }
+raw-window-handle = "0.6.2"
+tategaki-core = { path = "../tategaki-core" }
+tategaki-render = { path = "../tategaki-render" }
+wgpu = { version = "31.0.1", default-features = false, features = ["vulkan", "gles", "wgsl"] }

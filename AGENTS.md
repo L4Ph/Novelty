@@ -44,6 +44,9 @@ mise run run
 mise run rust-test     # cargo test (GPU render test skips without an adapter/font)
 mise run rust-clippy   # cargo clippy --all-targets -- -D warnings
 cd crates && cargo run -p tategaki-render --bin render_page -- page.png
+
+# Android host (x86_64 emulator; needs the AVD started with `mise run emulator`)
+mise run android-run
 ```
 
 ## Agent skills

@@ -22,6 +22,7 @@ pub struct Renderer {
     rect_pipeline: wgpu::RenderPipeline,
     camera_buffer: wgpu::Buffer,
     adapter_info: String,
+    format: wgpu::TextureFormat,
 }
 
 impl Renderer {
@@ -52,11 +53,28 @@ impl Renderer {
         let (device, queue) = block_on(adapter.request_device(&wgpu::DeviceDescriptor {
             label: Some("tategaki"),
             required_features: wgpu::Features::empty(),
-            required_limits: wgpu::Limits::downlevel_defaults(),
+            required_limits: wgpu::Limits::downlevel_defaults().using_resolution(adapter.limits()),
             ..Default::default()
         }))
         .map_err(|e| format!("no wgpu device: {e}"))?;
 
+        Ok(Self::from_device(
+            device,
+            queue,
+            TARGET_FORMAT,
+            adapter_info,
+        ))
+    }
+
+    /// Build pipelines on an existing device, targeting `format`
+    /// (for example a surface format chosen by the host).
+    #[must_use]
+    pub fn from_device(
+        device: wgpu::Device,
+        queue: wgpu::Queue,
+        format: wgpu::TextureFormat,
+        adapter_info: String,
+    ) -> Self {
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("tategaki"),
             source: wgpu::ShaderSource::Wgsl(include_str!("shader.wgsl").into()),
@@ -67,7 +85,8 @@ impl Renderer {
             bind_group_layouts: &[Some(&bind_group_layout)],
             immediate_size: 0,
         });
-        let (glyph_pipeline, rect_pipeline) = create_pipelines(&device, &shader, &pipeline_layout);
+        let (glyph_pipeline, rect_pipeline) =
+            create_pipelines(&device, &shader, &pipeline_layout, format);
         let camera_buffer = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("camera"),
             size: 16,
@@ -75,7 +94,7 @@ impl Renderer {
             mapped_at_creation: false,
         });
 
-        Ok(Self {
+        Self {
             device,
             queue,
             bind_group_layout,
@@ -83,7 +102,23 @@ impl Renderer {
             rect_pipeline,
             camera_buffer,
             adapter_info,
-        })
+            format,
+        }
+    }
+
+    #[must_use]
+    pub const fn device(&self) -> &wgpu::Device {
+        &self.device
+    }
+
+    #[must_use]
+    pub const fn queue(&self) -> &wgpu::Queue {
+        &self.queue
+    }
+
+    #[must_use]
+    pub const fn format(&self) -> wgpu::TextureFormat {
+        self.format
     }
 
     #[must_use]
@@ -96,7 +131,6 @@ impl Renderer {
     /// # Errors
     ///
     /// Returns an error when mapping the readback buffer fails.
-    #[allow(clippy::cast_precision_loss)] // Viewport dimensions stay well under f32's 24-bit mantissa.
     pub fn render(&self, scene: &Scene) -> Result<Vec<u8>, String> {
         let (width, height) = (scene.width, scene.height);
         let size = wgpu::Extent3d {
@@ -110,7 +144,7 @@ impl Renderer {
             mip_level_count: 1,
             sample_count: 1,
             dimension: wgpu::TextureDimension::D2,
-            format: TARGET_FORMAT,
+            format: self.format,
             usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
             view_formats: &[],
             texture_binding_view_dimension: None,
@@ -125,46 +159,14 @@ impl Renderer {
             .create_command_encoder(&wgpu::CommandEncoderDescriptor {
                 label: Some("tategaki"),
             });
-        {
-            let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
-                label: Some("tategaki"),
-                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                    view: &target_view,
-                    depth_slice: None,
-                    resolve_target: None,
-                    ops: wgpu::Operations {
-                        load: wgpu::LoadOp::Clear(wgpu::Color {
-                            r: f64::from(scene.background[0]),
-                            g: f64::from(scene.background[1]),
-                            b: f64::from(scene.background[2]),
-                            a: f64::from(scene.background[3]),
-                        }),
-                        store: wgpu::StoreOp::Store,
-                    },
-                })],
-                depth_stencil_attachment: None,
-                timestamp_writes: None,
-                occlusion_query_set: None,
-                multiview_mask: None,
-            });
-            pass.set_bind_group(0, &bind_group, &[]);
-            if let Some(rect_buffer) = &rect_buffer {
-                pass.set_pipeline(&self.rect_pipeline);
-                pass.set_vertex_buffer(0, rect_buffer.slice(..));
-                pass.draw(
-                    0..6,
-                    0..u32::try_from(scene.rects.len()).unwrap_or(u32::MAX),
-                );
-            }
-            if let Some(glyph_buffer) = &glyph_buffer {
-                pass.set_pipeline(&self.glyph_pipeline);
-                pass.set_vertex_buffer(0, glyph_buffer.slice(..));
-                pass.draw(
-                    0..6,
-                    0..u32::try_from(scene.glyphs.len()).unwrap_or(u32::MAX),
-                );
-            }
-        }
+        self.encode_pass(
+            &mut encoder,
+            &target_view,
+            scene,
+            &bind_group,
+            glyph_buffer.as_ref(),
+            rect_buffer.as_ref(),
+        );
 
         let bytes_per_row = (width * 4).div_ceil(256) * 256;
         let readback = self.device.create_buffer(&wgpu::BufferDescriptor {
@@ -193,6 +195,77 @@ impl Renderer {
         self.queue.submit(Some(encoder.finish()));
 
         self.read_pixels(&readback, width, height, bytes_per_row)
+    }
+
+    /// Draw `scene` into a host-provided view (for example a surface frame)
+    /// and submit it.
+    pub fn render_to_view(&self, view: &wgpu::TextureView, scene: &Scene) {
+        let bind_group = self.create_bind_group(scene);
+        let glyph_buffer = self.instance_buffer(&scene.glyphs);
+        let rect_buffer = self.instance_buffer(&scene.rects);
+        let mut encoder = self
+            .device
+            .create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                label: Some("tategaki"),
+            });
+        self.encode_pass(
+            &mut encoder,
+            view,
+            scene,
+            &bind_group,
+            glyph_buffer.as_ref(),
+            rect_buffer.as_ref(),
+        );
+        self.queue.submit(Some(encoder.finish()));
+    }
+
+    fn encode_pass(
+        &self,
+        encoder: &mut wgpu::CommandEncoder,
+        view: &wgpu::TextureView,
+        scene: &Scene,
+        bind_group: &wgpu::BindGroup,
+        glyph_buffer: Option<&wgpu::Buffer>,
+        rect_buffer: Option<&wgpu::Buffer>,
+    ) {
+        let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+            label: Some("tategaki"),
+            color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                view,
+                depth_slice: None,
+                resolve_target: None,
+                ops: wgpu::Operations {
+                    load: wgpu::LoadOp::Clear(wgpu::Color {
+                        r: f64::from(scene.background[0]),
+                        g: f64::from(scene.background[1]),
+                        b: f64::from(scene.background[2]),
+                        a: f64::from(scene.background[3]),
+                    }),
+                    store: wgpu::StoreOp::Store,
+                },
+            })],
+            depth_stencil_attachment: None,
+            timestamp_writes: None,
+            occlusion_query_set: None,
+            multiview_mask: None,
+        });
+        pass.set_bind_group(0, bind_group, &[]);
+        if let Some(rect_buffer) = rect_buffer {
+            pass.set_pipeline(&self.rect_pipeline);
+            pass.set_vertex_buffer(0, rect_buffer.slice(..));
+            pass.draw(
+                0..6,
+                0..u32::try_from(scene.rects.len()).unwrap_or(u32::MAX),
+            );
+        }
+        if let Some(glyph_buffer) = glyph_buffer {
+            pass.set_pipeline(&self.glyph_pipeline);
+            pass.set_vertex_buffer(0, glyph_buffer.slice(..));
+            pass.draw(
+                0..6,
+                0..u32::try_from(scene.glyphs.len()).unwrap_or(u32::MAX),
+            );
+        }
     }
 
     fn read_pixels(
@@ -352,6 +425,7 @@ fn create_pipelines(
     device: &wgpu::Device,
     shader: &wgpu::ShaderModule,
     pipeline_layout: &wgpu::PipelineLayout,
+    format: wgpu::TextureFormat,
 ) -> (wgpu::RenderPipeline, wgpu::RenderPipeline) {
     let glyph_layout = wgpu::VertexBufferLayout {
         array_stride: core::mem::size_of::<GlyphInstance>() as u64,
@@ -413,7 +487,7 @@ fn create_pipelines(
                 entry_point: Some(fs),
                 compilation_options: wgpu::PipelineCompilationOptions::default(),
                 targets: &[Some(wgpu::ColorTargetState {
-                    format: TARGET_FORMAT,
+                    format,
                     blend: Some(wgpu::BlendState::ALPHA_BLENDING),
                     write_mask: wgpu::ColorWrites::ALL,
                 })],
