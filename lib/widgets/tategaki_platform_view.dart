@@ -7,7 +7,12 @@ import 'package:flutter/services.dart';
 import 'package:narou_parser/narou_parser.dart';
 
 /// Whether the Rust/wgpu reader view is available on this platform.
-bool get isTategakiPlatformViewAvailable => !kIsWeb && Platform.isAndroid;
+// `--dart-define=TATEGAKI_FLUTTER=true` keeps the old Flutter reader for
+// A/B benchmarking against the wgpu view.
+bool get isTategakiPlatformViewAvailable =>
+    !kIsWeb &&
+    Platform.isAndroid &&
+    !const bool.fromEnvironment('TATEGAKI_FLUTTER');
 
 /// Converts episode elements into the inline markup the Rust core parses:
 /// `｜base《ruby》` for ruby and `\n` for line breaks.

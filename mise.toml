@@ -111,10 +111,44 @@ description = "フレーム時間ログ有効(TATEGAKI_BENCH)で APK をビル�
 depends = ["android-lib"]
 run = """
 set -euo pipefail
-flutter build apk --debug --dart-define=TATEGAKI_BENCH=true
+flutter build apk --profile --dart-define=TATEGAKI_BENCH=true
 ADB="$ANDROID_HOME/platform-tools/adb"
 "$ADB" install -r build/app/outputs/flutter-apk/app-debug.apk
 "$ADB" shell am start -n moe.l4ph.novelty/.MainActivity
+"""
+
+[tasks.android-bench-flutter]
+description = "Flutter 描画のフレーム時間ログ有効(TATEGAKI_FLUTTER)で APK をビルドして起動します"
+run = """
+set -euo pipefail
+flutter build apk --profile --dart-define=TATEGAKI_BENCH=true --dart-define=TATEGAKI_FLUTTER=true
+ADB="$ANDROID_HOME/platform-tools/adb"
+"$ADB" install -r build/app/outputs/flutter-apk/app-debug.apk
+"$ADB" shell am start -n moe.l4ph.novelty/.MainActivity
+"""
+
+[tasks.android-flutter-frame-stats]
+description = "logcat の Flutter bench ログから build/raster 時間の統計を出します"
+run = """
+set -euo pipefail
+ADB="$ANDROID_HOME/platform-tools/adb"
+"$ADB" logcat -d -s flutter:I | python3 -c '
+import sys, statistics
+build, raster = [], []
+for line in sys.stdin:
+    if "bench flutter" not in line:
+        continue
+    fields = dict(p.split("=") for p in line.split("bench flutter", 1)[1].split() if "=" in p)
+    build.append(float(fields["build_us"]) / 1000.0)
+    raster.append(float(fields["raster_us"]) / 1000.0)
+if not build:
+    print("no flutter bench logs; run app with `mise run android-bench-flutter`")
+    sys.exit(0)
+for name, values in (("build", build), ("raster", raster)):
+    values.sort()
+    p90 = values[min(len(values) - 1, int(len(values) * 0.9))]
+    print(f"{name}: frames={len(values)} median={statistics.median(values):.2f}ms p90={p90:.2f}ms max={values[-1]:.2f}ms")
+'
 """
 
 [tasks.android-frame-stats]

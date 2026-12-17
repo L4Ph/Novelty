@@ -23,6 +23,17 @@ import 'package:tiny_state/tiny_state.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  if (const bool.fromEnvironment('TATEGAKI_BENCH')) {
+    SchedulerBinding.instance.addTimingsCallback((timings) {
+      for (final t in timings) {
+        debugPrint(
+          'bench flutter build_us=${t.buildDuration.inMicroseconds} '
+          'raster_us=${t.rasterDuration.inMicroseconds} '
+          'total_us=${t.totalSpan.inMicroseconds}',
+        );
+      }
+    });
+  }
 
   runApp(const MyApp());
 }
