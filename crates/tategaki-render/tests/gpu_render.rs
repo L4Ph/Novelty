@@ -29,7 +29,7 @@ fn renders_ruby_vertical_page_to_ink() {
         eprintln!("skip: no Japanese font available");
         return;
     };
-    let renderer = match Renderer::new() {
+    let mut renderer = match Renderer::new() {
         Ok(renderer) => renderer,
         Err(e) => {
             eprintln!("skip: {e}");

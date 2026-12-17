@@ -3,6 +3,7 @@
 use alloc::vec;
 use alloc::vec::Vec;
 
+#[derive(Clone)]
 pub struct Atlas {
     pub width: u32,
     pub height: u32,

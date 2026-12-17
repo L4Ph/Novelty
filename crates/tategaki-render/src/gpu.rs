@@ -23,6 +23,8 @@ pub struct Renderer {
     camera_buffer: wgpu::Buffer,
     adapter_info: String,
     format: wgpu::TextureFormat,
+    /// Cached atlas texture/view and the generation it was uploaded for.
+    atlas: Option<(wgpu::TextureView, u64)>,
 }
 
 impl Renderer {
@@ -103,6 +105,7 @@ impl Renderer {
             camera_buffer,
             adapter_info,
             format,
+            atlas: None,
         }
     }
 
@@ -131,7 +134,7 @@ impl Renderer {
     /// # Errors
     ///
     /// Returns an error when mapping the readback buffer fails.
-    pub fn render(&self, scene: &Scene) -> Result<Vec<u8>, String> {
+    pub fn render(&mut self, scene: &Scene) -> Result<Vec<u8>, String> {
         let (width, height) = (scene.width, scene.height);
         let size = wgpu::Extent3d {
             width,
@@ -199,7 +202,7 @@ impl Renderer {
 
     /// Draw `scene` into a host-provided view (for example a surface frame)
     /// and submit it.
-    pub fn render_to_view(&self, view: &wgpu::TextureView, scene: &Scene) {
+    pub fn render_to_view(&mut self, view: &wgpu::TextureView, scene: &Scene) {
         let bind_group = self.create_bind_group(scene);
         let glyph_buffer = self.instance_buffer(&scene.glyphs);
         let rect_buffer = self.instance_buffer(&scene.rects);
@@ -303,42 +306,49 @@ impl Renderer {
     }
 
     #[allow(clippy::cast_precision_loss)] // Viewport dimensions stay well under f32's 24-bit mantissa.
-    fn create_bind_group(&self, scene: &Scene) -> wgpu::BindGroup {
-        let atlas_texture = self.device.create_texture(&wgpu::TextureDescriptor {
-            label: Some("atlas"),
-            size: wgpu::Extent3d {
-                width: scene.atlas.width,
-                height: scene.atlas.height,
-                depth_or_array_layers: 1,
-            },
-            mip_level_count: 1,
-            sample_count: 1,
-            dimension: wgpu::TextureDimension::D2,
-            format: wgpu::TextureFormat::R8Unorm,
-            usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
-            view_formats: &[],
-            texture_binding_view_dimension: None,
-        });
-        self.queue.write_texture(
-            wgpu::TexelCopyTextureInfo {
-                texture: &atlas_texture,
-                mip_level: 0,
-                origin: wgpu::Origin3d::ZERO,
-                aspect: wgpu::TextureAspect::All,
-            },
-            &scene.atlas.pixels,
-            wgpu::TexelCopyBufferLayout {
-                offset: 0,
-                bytes_per_row: Some(scene.atlas.width),
-                rows_per_image: Some(scene.atlas.height),
-            },
-            wgpu::Extent3d {
-                width: scene.atlas.width,
-                height: scene.atlas.height,
-                depth_or_array_layers: 1,
-            },
-        );
-        let atlas_view = atlas_texture.create_view(&wgpu::TextureViewDescriptor::default());
+    fn create_bind_group(&mut self, scene: &Scene) -> wgpu::BindGroup {
+        if self
+            .atlas
+            .as_ref()
+            .is_none_or(|(_, generation)| *generation != scene.atlas_generation)
+        {
+            let atlas_texture = self.device.create_texture(&wgpu::TextureDescriptor {
+                label: Some("atlas"),
+                size: wgpu::Extent3d {
+                    width: scene.atlas.width,
+                    height: scene.atlas.height,
+                    depth_or_array_layers: 1,
+                },
+                mip_level_count: 1,
+                sample_count: 1,
+                dimension: wgpu::TextureDimension::D2,
+                format: wgpu::TextureFormat::R8Unorm,
+                usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+                view_formats: &[],
+                texture_binding_view_dimension: None,
+            });
+            self.queue.write_texture(
+                wgpu::TexelCopyTextureInfo {
+                    texture: &atlas_texture,
+                    mip_level: 0,
+                    origin: wgpu::Origin3d::ZERO,
+                    aspect: wgpu::TextureAspect::All,
+                },
+                &scene.atlas.pixels,
+                wgpu::TexelCopyBufferLayout {
+                    offset: 0,
+                    bytes_per_row: Some(scene.atlas.width),
+                    rows_per_image: Some(scene.atlas.height),
+                },
+                wgpu::Extent3d {
+                    width: scene.atlas.width,
+                    height: scene.atlas.height,
+                    depth_or_array_layers: 1,
+                },
+            );
+            let atlas_view = atlas_texture.create_view(&wgpu::TextureViewDescriptor::default());
+            self.atlas = Some((atlas_view, scene.atlas_generation));
+        }
 
         self.queue.write_buffer(
             &self.camera_buffer,
@@ -346,6 +356,9 @@ impl Renderer {
             bytemuck::cast_slice(&[scene.width as f32, scene.height as f32, 0.0f32, 0.0f32]),
         );
 
+        let Some((atlas_view, _)) = &self.atlas else {
+            unreachable!("atlas view is created above");
+        };
         self.device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("tategaki"),
             layout: &self.bind_group_layout,
@@ -356,7 +369,7 @@ impl Renderer {
                 },
                 wgpu::BindGroupEntry {
                     binding: 1,
-                    resource: wgpu::BindingResource::TextureView(&atlas_view),
+                    resource: wgpu::BindingResource::TextureView(atlas_view),
                 },
             ],
         })

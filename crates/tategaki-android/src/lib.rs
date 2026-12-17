@@ -18,7 +18,7 @@ use tategaki_core::inline::parse_inline;
 use tategaki_core::layout::{Layout, LayoutParams, layout_vertical};
 use tategaki_render::font::Font;
 use tategaki_render::gpu::Renderer;
-use tategaki_render::scene::{Scene, build_scene_page};
+use tategaki_render::scene::{Scene, SceneCache};
 
 const FONT_PATH: &str = "/system/fonts/NotoSerifCJK-Regular.ttc";
 
@@ -74,6 +74,7 @@ struct View {
     layout: Option<Layout>,
     page: usize,
     scroll: f32,
+    cache: SceneCache,
 }
 
 impl View {
@@ -197,7 +198,7 @@ impl View {
         self.layout = Some(layout);
     }
 
-    fn build_scene(&self) -> Option<Scene> {
+    fn build_scene(&mut self) -> Option<Scene> {
         let font = self.font.as_ref()?;
         let layout = self.layout.as_ref()?;
         let width_f = self.width as f32;
@@ -209,7 +210,7 @@ impl View {
         } else {
             base + self.scroll
         };
-        match build_scene_page(
+        match self.cache.build_page(
             font,
             layout,
             self.page,
@@ -237,7 +238,7 @@ impl View {
         let Some(scene) = self.build_scene() else {
             return;
         };
-        let Some(gpu) = &self.gpu else {
+        let Some(gpu) = &mut self.gpu else {
             return;
         };
         use wgpu::CurrentSurfaceTexture as Acquired;
@@ -282,7 +283,7 @@ impl View {
             return false;
         };
         let max_scroll = (layout.width - self.width as f32).max(0.0);
-        let next = (self.scroll - dx).clamp(0.0, max_scroll);
+        let next = (self.scroll + dx).clamp(0.0, max_scroll);
         let changed = (next - self.scroll).abs() > 0.5;
         self.scroll = next;
         if changed {
@@ -365,6 +366,7 @@ pub extern "system" fn Java_moe_l4ph_novelty_TategakiView_nativeSetText(
     state.paper = argb(paper);
     state.background = argb(background);
     state.page_flip = page_flip != 0;
+    state.cache = SceneCache::default();
     state.layout = None;
     state.page = 0;
     state.scroll = 0.0;

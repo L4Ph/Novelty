@@ -41,7 +41,7 @@ fn main() {
         [0.86, 0.84, 0.80, 1.0],
     )
     .expect("scene");
-    let renderer = Renderer::new().expect("wgpu adapter");
+    let mut renderer = Renderer::new().expect("wgpu adapter");
     let pixels = renderer.render(&scene).expect("render");
     let png = encode_png(scene.width, scene.height, &pixels).expect("encode png");
     std::fs::write(&out, png).expect("write png");

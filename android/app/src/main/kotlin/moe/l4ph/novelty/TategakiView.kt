@@ -56,8 +56,8 @@ class TategakiView(
                     val dx = event.x - downX
                     val threshold = 24 * density
                     when {
-                        dx < -threshold -> nativePage(handle, 1)
-                        dx > threshold -> nativePage(handle, -1)
+                        dx > threshold -> nativePage(handle, 1)
+                        dx < -threshold -> nativePage(handle, -1)
                         !moved && event.x < width / 3f -> nativePage(handle, 1)
                         !moved && event.x > width * 2f / 3f -> nativePage(handle, -1)
                     }
