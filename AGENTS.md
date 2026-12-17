@@ -47,6 +47,11 @@ cd crates && cargo run -p tategaki-render --bin render_page -- page.png
 
 # Android host (x86_64 emulator; needs the AVD started with `mise run emulator`)
 mise run android-run
+
+# Benchmarks
+mise run bench              # layout/scene/offscreen GPU on the host (release)
+mise run android-bench      # APK with TATEGAKI_BENCH frame logging
+mise run android-frame-stats  # median/p90/max frame ms from logcat
 ```
 
 ## Agent skills

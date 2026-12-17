@@ -24,6 +24,7 @@ class TategakiView(
     private val paper = (params["paper"] as? Number)?.toInt() ?: Color.WHITE
     private val background = (params["background"] as? Number)?.toInt() ?: Color.LTGRAY
     private val pageFlip = params["isPageFlip"] as? Boolean ?: false
+    private val benchmark = params["benchmark"] as? Boolean ?: false
     private val density = resources.displayMetrics.density
     private var downX = 0f
     private var lastX = 0f
@@ -32,7 +33,7 @@ class TategakiView(
     init {
         holder.addCallback(this)
         isClickable = true
-        nativeSetText(handle, text, fontSize, lineHeight, ink, paper, background, pageFlip)
+        nativeSetText(handle, text, fontSize, lineHeight, ink, paper, background, pageFlip, benchmark)
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
@@ -107,6 +108,7 @@ class TategakiView(
         paper: Int,
         background: Int,
         pageFlip: Boolean,
+        benchmark: Boolean,
     )
 
     private external fun nativeSetSurface(

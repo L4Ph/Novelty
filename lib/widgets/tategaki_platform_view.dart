@@ -100,6 +100,7 @@ class TategakiPlatformView extends StatelessWidget {
         'fontSize': fontSize * dpr,
         'lineHeight': lineHeight,
         'isPageFlip': isPageFlip,
+        'benchmark': const bool.fromEnvironment('TATEGAKI_BENCH'),
         'ink': ink.toARGB32(),
         'paper': paper.toARGB32(),
         'background': background.toARGB32(),

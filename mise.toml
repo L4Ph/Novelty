@@ -97,6 +97,52 @@ ADB="$ANDROID_HOME/platform-tools/adb"
 "$ADB" shell am start -n moe.l4ph.novelty/.MainActivity
 """
 
+[tasks.bench]
+description = "縦書きコアのレイアウト・シーン構築・GPU オフスクリーン描画をベンチします"
+run = """
+set -euo pipefail
+cd crates
+cargo run --release --example bench_layout -p tategaki-core
+cargo run --release --example bench_scene -p tategaki-render
+"""
+
+[tasks.android-bench]
+description = "フレーム時間ログ有効(TATEGAKI_BENCH)で APK をビルドして起動します"
+depends = ["android-lib"]
+run = """
+set -euo pipefail
+flutter build apk --debug --dart-define=TATEGAKI_BENCH=true
+ADB="$ANDROID_HOME/platform-tools/adb"
+"$ADB" install -r build/app/outputs/flutter-apk/app-debug.apk
+"$ADB" shell am start -n moe.l4ph.novelty/.MainActivity
+"""
+
+[tasks.android-frame-stats]
+description = "logcat の bench frame ログからフレーム時間の統計を出します"
+run = """
+set -euo pipefail
+ADB="$ANDROID_HOME/platform-tools/adb"
+"$ADB" logcat -d -s tategaki:V | python3 -c '
+import sys, statistics
+total, scene, draw, present = [], [], [], []
+for line in sys.stdin:
+    if "bench frame" not in line:
+        continue
+    fields = dict(p.split("=") for p in line.split("bench frame", 1)[1].split() if "=" in p)
+    total.append(float(fields["total_ms"]))
+    scene.append(float(fields["scene_ms"]))
+    draw.append(float(fields["draw_ms"]))
+    present.append(float(fields["present_ms"]))
+if not total:
+    print("no bench frame logs; run app with `mise run android-bench`, open the reader and scroll")
+    sys.exit(0)
+total.sort()
+p90 = total[min(len(total) - 1, int(len(total) * 0.9))]
+print(f"frames={len(total)} median={statistics.median(total):.2f}ms p90={p90:.2f}ms max={total[-1]:.2f}ms "
+      f"(scene={statistics.median(scene):.2f}ms draw={statistics.median(draw):.2f}ms present={statistics.median(present):.2f}ms)")
+'
+"""
+
 [tasks.rust-test]
 description = "Rust コアと wgpu レンダラのテストを実行します"
 run = "cd crates && cargo test"

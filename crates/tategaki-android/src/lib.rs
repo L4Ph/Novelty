@@ -74,6 +74,7 @@ struct Shared {
     page: usize,
     scroll: f32,
     generation: u64,
+    benchmark: bool,
     dirty: bool,
     exit: bool,
 }
@@ -96,6 +97,7 @@ impl Default for Shared {
             page: 0,
             scroll: 0.0,
             generation: 1,
+            benchmark: false,
             dirty: false,
             exit: false,
         }
@@ -122,6 +124,7 @@ struct Snapshot {
     page: usize,
     scroll: f32,
     generation: u64,
+    benchmark: bool,
 }
 
 impl Snapshot {
@@ -141,6 +144,7 @@ impl Snapshot {
             page: shared.page,
             scroll: shared.scroll,
             generation: shared.generation,
+            benchmark: shared.benchmark,
         }
     }
 }
@@ -293,6 +297,7 @@ impl RenderState {
     }
 
     fn render(&mut self, snap: &Snapshot, shared: &Arc<(Mutex<Shared>, Condvar)>) -> bool {
+        let t_start = std::time::Instant::now();
         if snap.window.is_none() {
             self.gpu = None;
             return false;
@@ -326,6 +331,7 @@ impl RenderState {
         let base = (width_f - layout.width).floor();
         // Scrolling forward moves the strip right, revealing later columns.
         let x_offset = if snap.page_flip { base } else { base + scroll };
+        let t_scene_start = std::time::Instant::now();
         let scene: Scene = match self.cache.build_page(
             font,
             layout,
@@ -343,6 +349,7 @@ impl RenderState {
                 return false;
             }
         };
+        let t_scene = t_scene_start.elapsed();
         use wgpu::CurrentSurfaceTexture as Acquired;
         let frame = match gpu.surface.get_current_texture() {
             Acquired::Success(frame) | Acquired::Suboptimal(frame) => frame,
@@ -361,11 +368,24 @@ impl RenderState {
                 return false;
             }
         };
+        let t_draw_start = std::time::Instant::now();
         let view = frame
             .texture
             .create_view(&wgpu::TextureViewDescriptor::default());
         gpu.renderer.render_to_view(&view, &scene);
+        let t_draw = t_draw_start.elapsed();
+        let t_present_start = std::time::Instant::now();
         gpu.renderer.queue().present(frame);
+        let t_present = t_present_start.elapsed();
+        if snap.benchmark {
+            info!(
+                "bench frame total_ms={:.2} scene_ms={:.2} draw_ms={:.2} present_ms={:.2}",
+                t_start.elapsed().as_secs_f64() * 1000.0,
+                t_scene.as_secs_f64() * 1000.0,
+                t_draw.as_secs_f64() * 1000.0,
+                t_present.as_secs_f64() * 1000.0
+            );
+        }
         false
     }
 }
@@ -490,6 +510,7 @@ pub extern "system" fn Java_moe_l4ph_novelty_TategakiView_nativeSetText(
     paper: jint,
     background: jint,
     page_flip: jboolean,
+    benchmark: jboolean,
 ) {
     if handle == 0 {
         return;
@@ -506,6 +527,7 @@ pub extern "system" fn Java_moe_l4ph_novelty_TategakiView_nativeSetText(
         guard.paper = argb(paper);
         guard.background = argb(background);
         guard.page_flip = page_flip != 0;
+        guard.benchmark = benchmark != 0;
         guard.page = 0;
         guard.scroll = 0.0;
         guard.generation += 1;
