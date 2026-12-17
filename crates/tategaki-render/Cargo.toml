@@ -1,0 +1,14 @@
+[package]
+name = "tategaki-render"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+bytemuck = { version = "1.25.2", features = ["derive"] }
+pollster = "1.0.3"
+png = "0.18.1"
+rustybuzz = "0.20.1"
+swash = "0.2.11"
+tategaki-core = { path = "../tategaki-core" }
+wgpu = "31.0.1"
