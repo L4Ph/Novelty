@@ -3,7 +3,8 @@
 This is a Flutter project called "Novelty," a cross-platform novel viewer for the website "小説家になろう" (Let's Become a Novelist). The application is designed to provide an optimal reading experience, built from the ground up with a focus on simplicity and modern features. It is a client application for the "小説家になろう" website and is developed using the Flutter framework, ensuring a consistent and comfortable user experience across iOS, Android, and desktop platforms (Windows, macOS, Linux).
 
 The project uses a modern and robust technology stack, including:
-- **Framework:** Flutter
+- **Framework:** Flutter (migrating away — ADR-0005)
+- **Typesetting + rendering (migration target):** Rust workspace under `crates/` (`tategaki-core`, `tategaki-render` with wgpu), spec oracle in Lean under `lean/` (`lake build`)
 - **State:** plain `ChangeNotifier` controllers + a `Scope` from `packages/tiny_state` (ADR-0004)
 - **Routing:** `tiny_router` (in-house, ADR-0003)
 - **Database:** Drift (SQLite)
@@ -36,6 +37,13 @@ To set up the development environment and run the project, follow these steps:
 ### Running the Application
 ```bash
 mise run run
+```
+
+### Rust core and wgpu renderer (migration)
+```bash
+mise run rust-test     # cargo test (GPU render test skips without an adapter/font)
+mise run rust-clippy   # cargo clippy --all-targets -- -D warnings
+cd crates && cargo run -p tategaki-render --bin render_page -- page.png
 ```
 
 ## Agent skills

@@ -1,0 +1,50 @@
+# Flutter -> Rust core + wgpu 移行の台帳。status: pending | done | skipped
+- id: core-inline
+  status: done
+  note: "Lean Jlreq.Inline / App.Ruby の移植と lean_vectors.json 差分テスト"
+  evidence: "crates/tategaki-core/tests/lean_vectors.rs"
+- id: core-class-aki
+  status: done
+  note: "JLREQ 30 文字クラス・禁則・アキ(Lean Jlreq.Class の移植)"
+  evidence: "crates/tategaki-core/src/class.rs, crates/tategaki-core/tests/lean_vectors.rs"
+- id: core-vertical-layout
+  status: done
+  note: "縦書き段組み・ルビ・禁則追い出し/ぶら下げ・ページ分割 -> Placement 列"
+  evidence: "crates/tategaki-core/tests/layout.rs"
+- id: render-wgpu-pipelines
+  status: done
+  note: "wgpu glyph + rect(SDF) の2パイプライン、オフスクリーン PNG"
+  evidence: "crates/tategaki-render/tests/gpu_render.rs, crates/tategaki-render/src/bin/render_page.rs"
+- id: core-orientation-tcy
+  status: pending
+  note: "半角数字・欧文の縦中横/回転(UTR #50)、ジョブ glyph_map"
+- id: core-kenten
+  status: pending
+  note: "傍点(Hybrid の kenten 注釈)のレイアウトと描画(rect パイプライン)"
+- id: core-column-adjustment
+  status: pending
+  note: "JLREQ §3.8 行の調整と付録 B〜E 転記(Lean 化を含む)"
+- id: core-hybrid-content
+  status: pending
+  note: "Hybrid JSON の Lean 仕様化(decode∘encode)と Rust 実装"
+- id: render-atlas-cache
+  status: pending
+  note: "チャプタ単位のアトラス再利用とページテクスチャキャッシュ"
+- id: platform-ios-host
+  status: pending
+  note: "UIKit ホスト(CAMetalLayer + タッチ + セーフエリア)"
+- id: platform-android-host
+  status: pending
+  note: "android-activity + wgpu Vulkan ホスト + 戻るジェスチャ"
+- id: platform-desktop-host
+  status: pending
+  note: "winit ウィンドウ(二の次)"
+- id: app-db-layer
+  status: pending
+  note: "Drift/SQLite(schema v20)の Rust 側実装と既存データ読込"
+- id: app-library-settings-ui
+  status: pending
+  note: "本棚・検索・設定・ホーム(ネイティブ部品または同一コア描画)"
+- id: app-remove-flutter
+  status: pending
+  note: "lib/ と packages/tategaki の削除、pubspec/flutter 依存の除去"

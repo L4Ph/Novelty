@@ -4,6 +4,7 @@ flutter = "3.44.8"
 java = "temurin-21"
 hk = "latest"
 pinact = "latest"
+rust = "1.96.0"
 
 [env]
 ANDROID_HOME = "{{env.HOME}}/android-sdk"
@@ -69,6 +70,14 @@ done
 [tasks.codegen-check]
 description = "生成コードが最新か確認します（差分があれば失敗）"
 run = "mise run codegen && git diff --exit-code -- '*.g.dart' '*.mocks.dart'"
+
+[tasks.rust-test]
+description = "Rust コアと wgpu レンダラのテストを実行します"
+run = "cd crates && cargo test"
+
+[tasks.rust-clippy]
+description = "Rust ワークスペースを clippy で検査します"
+run = "cd crates && cargo clippy --all-targets -- -D warnings"
 
 [tasks.build]
 description = "リリース用APK (分割) と App Bundleをビルドします"

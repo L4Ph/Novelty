@@ -55,11 +55,23 @@
 
 - **避ける**: `plain` 列の物理化や子テーブル `episode_rubies` に正規化しない（本文概念は1列で保つ）。
 
+### Rust コアと描画パイプライン（`crates/`）
+
+組版ルールの正は `lean/`（Lean 4）。Rust 側はその移植と差分テストで拘束する。
+
+- **Lean vectors**: `lean` で `lake exe vectors` を実行した出力。`crates/tategaki-core/tests/fixtures/lean_vectors.json` に固定し、inline/ruby の適合ケースとして使う。
+- **Placement**: `tategaki-core` の縦書きレイアウト出力。1 グリフ = `{ch, kind (Base|Ruby), center_x, top_y, size}`。列は右から左へ進む。ページは `Page`（`glyphs: Vec<Placement>`）の列。
+- **Scene**: `tategaki-render` が `Placement` を GPU インスタンスに変えたもの。`glyphs: Vec<GlyphInstance>`（テクスチャ付き四角）、`rects: Vec<RectInstance>`（角丸矩形）、`atlas`、`background`。
+- **Atlas**: 単チャネル（R8）のグリフ画像アトラス。shelf パッキング、スロット間 1px。
+- **wgpu パイプライン**: `glyph`（インスタンス四角 + `textureLoad`）と `rect`（SDF 角丸）の 2 本固定。Vello は使わない。
+- **避ける**: カスタム描画面に IME・検索欄・設定フォームを自前実装しない（ネイティブの入力部品を重ねる）。視覚回帰の CI golden 画像は作らない。
+
 ## 主要な決定（ADR 参照）
 
 - 複数プロバイダ抽象化: [ADR-0001](./docs/adr/0001-multi-provider-abstraction.md)
 - Hybrid JSON と FTS 廃止: [ADR-0002](./docs/adr/0002-compact-hybrid.md)
 - ルーティングを内製 `tiny_router` に: [ADR-0003](./docs/adr/0003-in-house-router.md)
 - 状態管理を内製 `tiny_state` に: [ADR-0004](./docs/adr/0004-in-house-state.md)
+- Flutter をやめ Rust コア + wgpu へ: [ADR-0005](./docs/adr/0005-rust-wgpu-core.md)、台帳 [docs/migration/to-wgpu.yaml](./docs/migration/to-wgpu.yaml)
 - カクヨムは公式APIなし・公開HTMLの取得解析のみ（robots.txt遵守）
 - フェーズ分割（P1〜P4）: エピック #240
