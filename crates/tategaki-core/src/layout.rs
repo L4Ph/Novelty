@@ -71,6 +71,7 @@ pub struct Layout {
 enum Atom {
     Char { ch: char, class: CharClass },
     Ruby { base: Vec<char>, ruby: Vec<char> },
+    Kenten { base: Vec<char>, mark: Vec<char> },
     NewLine,
 }
 
@@ -78,7 +79,9 @@ impl Atom {
     fn first_class(&self) -> CharClass {
         match self {
             Self::Char { class, .. } => *class,
-            Self::Ruby { base, .. } => base.first().map_or(CharClass::Cl19, |&c| class_of(c)),
+            Self::Ruby { base, .. } | Self::Kenten { base, .. } => {
+                base.first().map_or(CharClass::Cl19, |&c| class_of(c))
+            }
             Self::NewLine => CharClass::Cl19,
         }
     }
@@ -86,7 +89,9 @@ impl Atom {
     fn last_class(&self) -> CharClass {
         match self {
             Self::Char { class, .. } => *class,
-            Self::Ruby { base, .. } => base.last().map_or(CharClass::Cl19, |&c| class_of(c)),
+            Self::Ruby { base, .. } | Self::Kenten { base, .. } => {
+                base.last().map_or(CharClass::Cl19, |&c| class_of(c))
+            }
             Self::NewLine => CharClass::Cl19,
         }
     }
@@ -96,7 +101,7 @@ impl Atom {
     const fn base_em(&self) -> f32 {
         match self {
             Self::Char { .. } => 1.0,
-            Self::Ruby { base, .. } => base.len() as f32,
+            Self::Ruby { base, .. } | Self::Kenten { base, .. } => base.len() as f32,
             Self::NewLine => 0.0,
         }
     }
@@ -121,6 +126,10 @@ fn atoms_of(inlines: &[Inline]) -> Vec<Atom> {
             Inline::Ruby { base, ruby } => atoms.push(Atom::Ruby {
                 base: base.chars().collect(),
                 ruby: ruby.chars().collect(),
+            }),
+            Inline::Kenten { base, mark } => atoms.push(Atom::Kenten {
+                base: base.chars().collect(),
+                mark: mark.chars().collect(),
             }),
         }
     }
@@ -260,6 +269,29 @@ pub fn layout_vertical(inlines: &[Inline], params: &LayoutParams) -> Layout {
                         });
                     }
                     y += span;
+                }
+                Atom::Kenten { base, mark } => {
+                    let mark_size = params.em * params.ruby_scale;
+                    let first_mark = mark.first().copied().unwrap_or('・');
+                    for (k, ch) in base.iter().enumerate() {
+                        let top = y + k as f32 * params.em;
+                        page.glyphs.push(Placement {
+                            ch: *ch,
+                            kind: GlyphKind::Base,
+                            center_x,
+                            top_y: top,
+                            size: params.em,
+                        });
+                        // Emphasis dots sit to the right of each base character.
+                        page.glyphs.push(Placement {
+                            ch: first_mark,
+                            kind: GlyphKind::Ruby,
+                            center_x: center_x + params.em * 0.6,
+                            top_y: top + (params.em - mark_size) / 2.0,
+                            size: mark_size,
+                        });
+                    }
+                    y += base.len() as f32 * params.em;
                 }
                 // Newlines never reach a column: pack_columns consumes them.
                 Atom::NewLine => {}

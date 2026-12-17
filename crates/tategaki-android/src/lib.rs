@@ -9,16 +9,16 @@ use core::task::{Context, Poll, Waker};
 
 use jni::JNIEnv;
 use jni::objects::{JObject, JString};
-use jni::sys::{jfloat, jint, jlong};
+use jni::sys::{jboolean, jfloat, jint, jlong};
 use log::{error, info};
 use raw_window_handle::{
     DisplayHandle, HandleError, HasDisplayHandle, HasWindowHandle, WindowHandle,
 };
 use tategaki_core::inline::parse_inline;
-use tategaki_core::layout::{LayoutParams, layout_vertical};
+use tategaki_core::layout::{Layout, LayoutParams, layout_vertical};
 use tategaki_render::font::Font;
 use tategaki_render::gpu::Renderer;
-use tategaki_render::scene::{Scene, build_scene_canvas};
+use tategaki_render::scene::{Scene, build_scene_page};
 
 const FONT_PATH: &str = "/system/fonts/NotoSerifCJK-Regular.ttc";
 
@@ -70,6 +70,10 @@ struct View {
     background: [f32; 4],
     width: u32,
     height: u32,
+    page_flip: bool,
+    layout: Option<Layout>,
+    page: usize,
+    scroll: f32,
 }
 
 impl View {
@@ -167,8 +171,12 @@ impl View {
         });
     }
 
-    fn build_scene(&self) -> Option<Scene> {
-        let font = self.font.as_ref()?;
+    fn rebuild_layout(&mut self) {
+        let Some(font) = self.font.as_ref() else {
+            self.layout = None;
+            return;
+        };
+        let _ = font;
         let pitch = self.font_size * self.line_height;
         let width_f = self.width as f32;
         let columns = ((width_f / pitch).floor() as usize).max(1);
@@ -176,21 +184,45 @@ impl View {
             em: self.font_size,
             line_height: self.line_height,
             column_height: self.height as f32,
-            columns_per_page: columns,
+            // Scroll mode lays every column out on one wide page and shifts
+            // it by `scroll`; page mode packs one screen per page.
+            columns_per_page: if self.page_flip { columns } else { 4096 },
             ruby_scale: 0.5,
         };
         let layout = layout_vertical(&parse_inline(&self.text), &params);
-        match build_scene_canvas(
+        let max_page = layout.pages.len().saturating_sub(1);
+        self.page = self.page.min(max_page);
+        let max_scroll = (layout.width - width_f).max(0.0);
+        self.scroll = self.scroll.clamp(0.0, max_scroll);
+        self.layout = Some(layout);
+    }
+
+    fn build_scene(&self) -> Option<Scene> {
+        let font = self.font.as_ref()?;
+        let layout = self.layout.as_ref()?;
+        let width_f = self.width as f32;
+        let height_f = self.height as f32;
+        let base = (width_f - layout.width).floor();
+        // Scrolling forward moves the strip right, revealing later columns.
+        let x_offset = if self.page_flip {
+            base
+        } else {
+            base + self.scroll
+        };
+        match build_scene_page(
             font,
-            &layout,
+            layout,
+            self.page,
             self.width,
             self.height,
+            x_offset,
             self.ink,
             self.paper,
             self.background,
         ) {
             Ok(scene) => Some(scene),
             Err(e) => {
+                let _ = height_f;
                 error!("scene: {e}");
                 None
             }
@@ -199,6 +231,9 @@ impl View {
 
     fn draw(&mut self) {
         self.ensure_gpu();
+        if self.layout.is_none() {
+            self.rebuild_layout();
+        }
         let Some(scene) = self.build_scene() else {
             return;
         };
@@ -224,11 +259,53 @@ impl View {
         gpu.renderer.render_to_view(&view, &scene);
         gpu.renderer.queue().present(frame);
     }
+
+    fn page_by(&mut self, delta: i32) -> bool {
+        let Some(layout) = &self.layout else {
+            return false;
+        };
+        let count = layout.pages.len();
+        if count == 0 {
+            return false;
+        }
+        let next = (self.page as i64 + i64::from(delta)).clamp(0, count as i64 - 1);
+        let changed = next as usize != self.page;
+        self.page = next as usize;
+        if changed {
+            self.draw();
+        }
+        changed
+    }
+
+    fn scroll_by(&mut self, dx: f32) -> bool {
+        let Some(layout) = &self.layout else {
+            return false;
+        };
+        let max_scroll = (layout.width - self.width as f32).max(0.0);
+        let next = (self.scroll - dx).clamp(0.0, max_scroll);
+        let changed = (next - self.scroll).abs() > 0.5;
+        self.scroll = next;
+        if changed {
+            self.draw();
+        }
+        changed
+    }
+}
+
+fn srgb_to_linear(c: f32) -> f32 {
+    if c <= 0.040_45 {
+        c / 12.92
+    } else {
+        ((c + 0.055) / 1.055).powf(2.4)
+    }
 }
 
 fn argb(value: jint) -> [f32; 4] {
     #[allow(clippy::cast_precision_loss)]
-    let channel = |shift: u32| ((value as u32 >> shift) & 0xFF) as f32 / 255.0;
+    let channel = |shift: u32| {
+        let srgb = ((value as u32 >> shift) & 0xFF) as f32 / 255.0;
+        srgb_to_linear(srgb)
+    };
     [channel(16), channel(8), channel(0), channel(24)]
 }
 
@@ -275,6 +352,7 @@ pub extern "system" fn Java_moe_l4ph_novelty_TategakiView_nativeSetText(
     ink: jint,
     paper: jint,
     background: jint,
+    page_flip: jboolean,
 ) {
     if handle == 0 {
         return;
@@ -286,6 +364,10 @@ pub extern "system" fn Java_moe_l4ph_novelty_TategakiView_nativeSetText(
     state.ink = argb(ink);
     state.paper = argb(paper);
     state.background = argb(background);
+    state.page_flip = page_flip != 0;
+    state.layout = None;
+    state.page = 0;
+    state.scroll = 0.0;
     state.draw();
 }
 
@@ -309,6 +391,7 @@ pub extern "system" fn Java_moe_l4ph_novelty_TategakiView_nativeSetSurface(
     state.window = window;
     state.width = u32::try_from(width).unwrap_or(0);
     state.height = u32::try_from(height).unwrap_or(0);
+    state.layout = None;
     state.draw();
     info!("surface set {}x{}", state.width, state.height);
 }
@@ -330,6 +413,9 @@ pub extern "system" fn Java_moe_l4ph_novelty_TategakiView_nativeResize(
     let height = u32::try_from(height).unwrap_or(0);
     if width == 0 || height == 0 {
         return;
+    }
+    if state.width != width || state.height != height {
+        state.layout = None;
     }
     state.width = width;
     state.height = height;
@@ -354,4 +440,34 @@ pub extern "system" fn Java_moe_l4ph_novelty_TategakiView_nativeClearSurface(
     let state = unsafe { &mut *(handle as *mut View) };
     state.gpu = None;
     state.window = None;
+}
+
+#[allow(unsafe_code)]
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_moe_l4ph_novelty_TategakiView_nativePage(
+    _env: JNIEnv,
+    _this: JObject,
+    handle: jlong,
+    delta: jint,
+) -> jboolean {
+    if handle == 0 {
+        return 0;
+    }
+    let state = unsafe { &mut *(handle as *mut View) };
+    jboolean::from(state.page_by(delta))
+}
+
+#[allow(unsafe_code)]
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_moe_l4ph_novelty_TategakiView_nativeScroll(
+    _env: JNIEnv,
+    _this: JObject,
+    handle: jlong,
+    dx: jfloat,
+) -> jboolean {
+    if handle == 0 {
+        return 0;
+    }
+    let state = unsafe { &mut *(handle as *mut View) };
+    jboolean::from(state.scroll_by(dx))
 }

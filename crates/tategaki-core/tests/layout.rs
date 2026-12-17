@@ -160,3 +160,43 @@ fn empty_input_has_no_pages() {
     let layout = layout_vertical(&[], &params(100.0));
     assert!(layout.pages.is_empty());
 }
+
+#[test]
+fn kenten_puts_a_mark_right_of_each_base_character() {
+    let inlines = parse_inline("＃猫《・》");
+    let layout = layout_vertical(&inlines, &params(200.0));
+    let glyphs = &layout.pages[0].glyphs;
+    let base: Vec<_> = glyphs
+        .iter()
+        .filter(|g| g.kind == GlyphKind::Base)
+        .collect();
+    let marks: Vec<_> = glyphs
+        .iter()
+        .filter(|g| g.kind == GlyphKind::Ruby)
+        .collect();
+    assert_eq!(base.len(), 1);
+    assert_eq!(base[0].ch, '猫');
+    assert_eq!(marks.len(), 1);
+    assert_eq!(marks[0].ch, '・');
+    assert!(approx(marks[0].center_x, 69.0));
+    assert!(approx(marks[0].top_y, 2.5));
+}
+
+#[test]
+fn kenten_markup_round_trips() {
+    let parsed = parse_inline("＃猫《・》と｜犬《いぬ》");
+    assert_eq!(
+        parsed,
+        vec![
+            tategaki_core::inline::Inline::Kenten {
+                base: "猫".into(),
+                mark: "・".into()
+            },
+            tategaki_core::inline::Inline::Text("と".into()),
+            tategaki_core::inline::Inline::Ruby {
+                base: "犬".into(),
+                ruby: "いぬ".into()
+            }
+        ]
+    );
+}

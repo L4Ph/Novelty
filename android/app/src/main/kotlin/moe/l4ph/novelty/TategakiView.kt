@@ -2,12 +2,14 @@ package moe.l4ph.novelty
 
 import android.content.Context
 import android.graphics.Color
+import android.view.MotionEvent
 import android.view.SurfaceHolder
 import android.view.SurfaceView
 import android.view.View
 import io.flutter.plugin.common.StandardMessageCodec
 import io.flutter.plugin.platform.PlatformView
 import io.flutter.plugin.platform.PlatformViewFactory
+import kotlin.math.abs
 
 /** Flutter platform view drawing vertical text through the Rust/wgpu renderer. */
 class TategakiView(
@@ -21,10 +23,54 @@ class TategakiView(
     private val ink = (params["ink"] as? Number)?.toInt() ?: Color.BLACK
     private val paper = (params["paper"] as? Number)?.toInt() ?: Color.WHITE
     private val background = (params["background"] as? Number)?.toInt() ?: Color.LTGRAY
+    private val pageFlip = params["isPageFlip"] as? Boolean ?: false
+    private val density = resources.displayMetrics.density
+    private var downX = 0f
+    private var lastX = 0f
+    private var moved = false
 
     init {
         holder.addCallback(this)
-        nativeSetText(handle, text, fontSize, lineHeight, ink, paper, background)
+        isClickable = true
+        nativeSetText(handle, text, fontSize, lineHeight, ink, paper, background, pageFlip)
+    }
+
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                downX = event.x
+                lastX = event.x
+                moved = false
+            }
+            MotionEvent.ACTION_MOVE -> {
+                val total = abs(event.x - downX)
+                if (total > 8 * density) moved = true
+                if (!pageFlip && handle != 0L) {
+                    val dx = event.x - lastX
+                    if (dx != 0f) nativeScroll(handle, dx)
+                    lastX = event.x
+                }
+            }
+            MotionEvent.ACTION_UP -> {
+                if (pageFlip && handle != 0L) {
+                    val dx = event.x - downX
+                    val threshold = 24 * density
+                    when {
+                        dx < -threshold -> nativePage(handle, 1)
+                        dx > threshold -> nativePage(handle, -1)
+                        !moved && event.x < width / 3f -> nativePage(handle, 1)
+                        !moved && event.x > width * 2f / 3f -> nativePage(handle, -1)
+                    }
+                }
+                performClick()
+            }
+        }
+        return true
+    }
+
+    override fun performClick(): Boolean {
+        super.performClick()
+        return true
     }
 
     override fun surfaceCreated(holder: SurfaceHolder) {
@@ -60,6 +106,7 @@ class TategakiView(
         ink: Int,
         paper: Int,
         background: Int,
+        pageFlip: Boolean,
     )
 
     private external fun nativeSetSurface(
@@ -70,6 +117,10 @@ class TategakiView(
     )
 
     private external fun nativeResize(handle: Long, width: Int, height: Int)
+
+    private external fun nativePage(handle: Long, delta: Int): Boolean
+
+    private external fun nativeScroll(handle: Long, dx: Float): Boolean
 
     private external fun nativeClearSurface(handle: Long)
 

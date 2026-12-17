@@ -9,6 +9,9 @@ fn inline_json(list: &[Inline]) -> Vec<Value> {
         .map(|i| match i {
             Inline::Text(t) => json!({ "type": "text", "text": t }),
             Inline::Ruby { base, ruby } => json!({ "type": "ruby", "base": base, "ruby": ruby }),
+            Inline::Kenten { base, mark } => {
+                json!({ "type": "kenten", "base": base, "mark": mark })
+            }
         })
         .collect()
 }
@@ -70,14 +73,14 @@ fn ruby_plain_text_never_drops_the_base() {
         .iter()
         .map(|i| match i {
             Inline::Text(t) => t.clone(),
-            Inline::Ruby { base, .. } => base.clone(),
+            Inline::Ruby { base, .. } | Inline::Kenten { base, .. } => base.clone(),
         })
         .collect();
     let reading: String = extracted
         .iter()
         .filter_map(|i| match i {
             Inline::Ruby { ruby, .. } => Some(ruby.clone()),
-            Inline::Text(_) => None,
+            Inline::Text(_) | Inline::Kenten { .. } => None,
         })
         .collect();
     assert_eq!(plain, "ab");

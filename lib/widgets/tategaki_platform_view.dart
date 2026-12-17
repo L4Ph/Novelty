@@ -30,8 +30,13 @@ String novelContentToMarkup(
         } else {
           buffer.write(base);
         }
-      case Kenten(:final base):
-        buffer.write(base);
+      case Kenten(:final base, :final mark):
+        buffer
+          ..write('＃')
+          ..write(base)
+          ..write('《')
+          ..write(mark)
+          ..write('》');
       case NewLine():
         buffer.write('\n');
     }
@@ -47,6 +52,7 @@ class TategakiPlatformView extends StatelessWidget {
     required this.fontSize,
     required this.lineHeight,
     required this.isRubyEnabled,
+    required this.isPageFlip,
     required this.ink,
     required this.paper,
     required this.background,
@@ -64,6 +70,9 @@ class TategakiPlatformView extends StatelessWidget {
 
   /// Whether ruby readings are shown.
   final bool isRubyEnabled;
+
+  /// Whether pages turn one screen at a time (swipe/tap) instead of scrolling.
+  final bool isPageFlip;
 
   /// Text colour.
   final Color ink;
@@ -83,6 +92,7 @@ class TategakiPlatformView extends StatelessWidget {
         'text': novelContentToMarkup(elements, isRubyEnabled: isRubyEnabled),
         'fontSize': fontSize * dpr,
         'lineHeight': lineHeight,
+        'isPageFlip': isPageFlip,
         'ink': ink.toARGB32(),
         'paper': paper.toARGB32(),
         'background': background.toARGB32(),

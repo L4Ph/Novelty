@@ -11,7 +11,15 @@ use core::mem::take;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Inline {
     Text(String),
-    Ruby { base: String, ruby: String },
+    Ruby {
+        base: String,
+        ruby: String,
+    },
+    /// `＃base《mark》`: emphasis dots (傍点) next to each base character.
+    Kenten {
+        base: String,
+        mark: String,
+    },
 }
 
 impl Inline {
@@ -20,6 +28,7 @@ impl Inline {
         match self {
             Self::Text(chars) => chars.clone(),
             Self::Ruby { base, ruby } => format!("｜{base}《{ruby}》"),
+            Self::Kenten { base, mark } => format!("＃{base}《{mark}》"),
         }
     }
 }
@@ -29,7 +38,7 @@ pub fn render_inline(list: &[Inline]) -> String {
     list.iter().map(Inline::render).collect()
 }
 
-/// Read `base《ruby》` from the characters following a `｜`.
+/// Read `base《ruby》` from the characters following a `｜` or `＃`.
 fn try_ruby(chars: &[char]) -> Option<(String, String, &[char])> {
     let open = chars.iter().position(|&c| c == '《')?;
     let base = &chars[..open];
@@ -67,6 +76,16 @@ pub fn parse_inline(input: &str) -> Vec<Inline> {
                 out.push(Inline::Text(take(&mut pending)));
             }
             out.push(Inline::Ruby { base, ruby });
+            i = chars.len() - rest.len();
+            continue;
+        }
+        if chars[i] == '＃'
+            && let Some((base, mark, rest)) = try_ruby(&chars[i + 1..])
+        {
+            if !pending.is_empty() {
+                out.push(Inline::Text(take(&mut pending)));
+            }
+            out.push(Inline::Kenten { base, mark });
             i = chars.len() - rest.len();
             continue;
         }

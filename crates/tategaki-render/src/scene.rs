@@ -96,8 +96,44 @@ pub fn build_scene_canvas(
     background: [f32; 4],
 ) -> Result<Scene, String> {
     let width = canvas_width.max(1);
+    build_scene_page(
+        font,
+        layout,
+        0,
+        width,
+        canvas_height,
+        libm::floorf(width as f32 - layout.width),
+        ink,
+        paper,
+        background,
+    )
+}
+
+/// Build a scene from page `page_index` of `layout` on a canvas, shifting
+/// glyphs by `x_offset` (used for right alignment and scrolling).
+///
+/// # Errors
+///
+/// Returns an error when the font is invalid or the glyph atlas is full.
+#[allow(
+    clippy::cast_precision_loss,
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    clippy::too_many_arguments
+)] // Page pixel geometry is non-negative and well under 2^24.
+pub fn build_scene_page(
+    font: &Font,
+    layout: &Layout,
+    page_index: usize,
+    canvas_width: u32,
+    canvas_height: u32,
+    x_offset: f32,
+    ink: [f32; 4],
+    paper: [f32; 4],
+    background: [f32; 4],
+) -> Result<Scene, String> {
+    let width = canvas_width.max(1);
     let height = canvas_height.max(1);
-    let x_offset = libm::floorf(width as f32 - layout.width);
     let mut atlas = Atlas::new(ATLAS_SIZE, ATLAS_SIZE);
     let mut glyphs = Vec::new();
     let rects = vec![RectInstance {
@@ -112,7 +148,7 @@ pub fn build_scene_canvas(
         pad: [0.0; 3],
     }];
 
-    let Some(page) = layout.pages.first() else {
+    let Some(page) = layout.pages.get(page_index) else {
         return Ok(Scene {
             width,
             height,
@@ -129,6 +165,12 @@ pub fn build_scene_canvas(
     let mut cache: BTreeMap<(char, u32), Option<GlyphSlot>> = BTreeMap::new();
 
     for placement in &page.glyphs {
+        // Scroll mode lays every column out on one page; only rasterize what
+        // can appear on the canvas (the atlas is one screen's worth of glyphs).
+        let screen_x = placement.center_x + x_offset;
+        if screen_x + placement.size < 0.0 || screen_x - placement.size > width as f32 {
+            continue;
+        }
         let key = (placement.ch, placement.size.to_bits());
         let slot = if let Some(slot) = cache.get(&key) {
             *slot

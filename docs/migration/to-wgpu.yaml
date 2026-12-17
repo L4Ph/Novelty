@@ -19,8 +19,9 @@
   status: pending
   note: "半角数字・欧文の縦中横/回転(UTR #50)、ジョブ glyph_map"
 - id: core-kenten
-  status: pending
-  note: "傍点(Hybrid の kenten 注釈)のレイアウトと描画(rect パイプライン)"
+  status: done
+  note: "傍点のレイアウトと描画(＃base《mark》記法、各親文字の右に小サイズの点グリフ。Lean 仕様への反映は未)"
+  evidence: "crates/tategaki-core/tests/layout.rs"
 - id: core-column-adjustment
   status: pending
   note: "JLREQ §3.8 行の調整と付録 B〜E 転記(Lean 化を含む)"
@@ -35,7 +36,7 @@
   note: "UIKit ホスト(CAMetalLayer + タッチ + セーフエリア)"
 - id: platform-android-host
   status: pending
-  note: "Flutter の AndroidView(novelty/tategaki) 経由で Rust/wgpu が縦書き本文を描画(縦書き時のみ、x86_64 エミュレータで確認)。arm64、ページ送り/スクロール、入力/選択、傍点、横書き、フォント選択は未"
+  note: "Flutter の AndroidView(novelty/tategaki) 経由で Rust/wgpu が縦書き本文を描画。ページめくり/横スクロール/スワイプ・タップ送り、ルビ、傍点、テーマ色は実装済み(エミュレータで確認)。arm64、文字選択、AppBar トグル連携、横書き、フォント選択、章またぎは未"
 - id: platform-desktop-host
   status: pending
   note: "winit ウィンドウ(二の次)"

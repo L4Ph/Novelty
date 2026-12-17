@@ -229,12 +229,13 @@ class _NovelContentBodyState extends State<NovelContentBody> {
                     key: ValueKey<String>(
                       'novel_rust_${widget.workId}_${widget.episode}_'
                       '${settingsData.fontSize}_${settingsData.lineHeight}_'
-                      '${settingsData.isRubyEnabled}',
+                      '${settingsData.isRubyEnabled}_${settingsData.isPageFlip}',
                     ),
                     elements: contentData,
                     fontSize: settingsData.fontSize,
                     lineHeight: settingsData.lineHeight,
                     isRubyEnabled: settingsData.isRubyEnabled,
+                    isPageFlip: settingsData.isPageFlip,
                     ink: textColor,
                     paper: isDark
                         ? const Color(0xFF15171A)
