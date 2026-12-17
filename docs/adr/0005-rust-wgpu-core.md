@@ -60,15 +60,17 @@ Widget 制約系を間に挟む。自前レイアウトの出力を glyph とし
    `render_page` の実機出力(オフスクリーン PNG)と目視で確認する。
    スクショ比較が消えて視覚退行は人手検出になるリスクは受け入れる。
 
-8. **`no_std` を保つ。** 組み込み先の都合で、`tategaki-core` は
-   `#![no_std]` + `alloc` で依存を持たない。`tategaki-render` も
-   `default-features = false` で `no_std` + `alloc` になり、字形シェーピング
-   (`rustybuzz`)、ラスタライズ (`swash` + `libm`)、アトラス、Scene 生成まで
-   使える。wgpu ホストの入口(`Renderer`)と PNG 出力は `std` feature に閉じる。
-   理由: `Renderer::new` は wgpu の async API をブロックする executor と
-   読み戻しチャネルが要り、`unsafe` なしでは `core` だけで組めない。
-   `unsafe_code = "forbid"` のまま行く。(wgpu 31 / rustybuzz / swash 自体は
-   `no_std` 対応済み)
+8. **全クレート `no_std`。** `tategaki-core` は `#![no_std]` + `alloc` で
+   依存なし。`tategaki-render` も `#![no_std]` + `alloc` で、シェーピング
+   (`rustybuzz`)、ラスタライズ (`swash` + `libm`)、アトラス、Scene 生成、
+   wgpu レンダラ、PNG エンコードまで `std` を要さない。wgpu は
+   `default-features = false` + バックエンド feature、async の解決は
+   `Waker::noop()` の spin `block_on`、読み戻しは `Arc<AtomicBool>` +
+   `Device::poll(wait_indefinitely)`、PNG は `miniz_oxide` + 自前 CRC32
+   (約 90 行)。`std` を使うのは `render_page` バイナリ(フォントファイル
+   読込・fc-match・ファイル書き出し)とテストだけ。
+   理由: 組み込み先に `std` を要求しない。`unsafe_code = "forbid"` のまま
+   行ける。
 
 9. **リントはワークスペースの `[workspace.lints]` を全クレートに適用する。**
    `warnings = "deny"`, `unsafe_code = "forbid"`, clippy all/pedantic deny,

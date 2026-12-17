@@ -1,5 +1,6 @@
-//! Font loading, vertical shaping and em-box metrics.
+//! Font data, vertical shaping and em-box metrics.
 
+use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
@@ -21,43 +22,6 @@ impl Font {
         Self { data, index }
     }
 
-    /// Read a font file from disk.
-    ///
-    /// # Errors
-    ///
-    /// Returns the IO error when the file cannot be read.
-    #[cfg(feature = "std")]
-    pub fn from_path(path: impl AsRef<std::path::Path>, index: u32) -> std::io::Result<Self> {
-        Ok(Self {
-            data: std::fs::read(path)?,
-            index,
-        })
-    }
-
-    /// `TATEGAKI_FONT=path[:index]` if set, otherwise `fc-match` for Noto
-    /// Serif CJK JP. Returns `None` when no Japanese font is available.
-    #[allow(clippy::literal_string_with_formatting_args)] // fc-match format string, not Rust formatting.
-    #[cfg(feature = "std")]
-    #[must_use]
-    pub fn system_japanese() -> Option<Self> {
-        if let Ok(value) = std::env::var("TATEGAKI_FONT") {
-            let (path, index) = match value.rsplit_once(':') {
-                Some((p, i)) => (p.to_string(), i.parse().ok()?),
-                None => (value, 0),
-            };
-            return Self::from_path(path, index).ok();
-        }
-        let out = std::process::Command::new("fc-match")
-            .args(["-f", "%{file}\n%{index}", "Noto Serif CJK JP"])
-            .output()
-            .ok()?;
-        let stdout = String::from_utf8(out.stdout).ok()?;
-        let mut lines = stdout.lines();
-        let path = lines.next()?;
-        let index = lines.next().and_then(|i| i.parse().ok()).unwrap_or(0);
-        Self::from_path(path, index).ok()
-    }
-
     #[must_use]
     pub fn data(&self) -> &[u8] {
         &self.data
@@ -77,7 +41,7 @@ impl Font {
     /// Returns an error when the data is not a font at `index`.
     pub fn em_metrics(&self) -> Result<EmMetrics, String> {
         let face = rustybuzz::ttf_parser::Face::parse(&self.data, self.index)
-            .map_err(|e| alloc::format!("invalid font: {e}"))?;
+            .map_err(|e| format!("invalid font: {e}"))?;
         let upem = f32::from(face.units_per_em());
         let ascent = f32::from(
             face.typographic_ascender()

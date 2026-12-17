@@ -1,8 +1,11 @@
 use tategaki_core::inline::parse_inline;
 use tategaki_core::layout::{GlyphKind, LayoutParams, layout_vertical};
-use tategaki_render::font::Font;
 use tategaki_render::gpu::Renderer;
+use tategaki_render::png::encode_png;
 use tategaki_render::scene::build_scene;
+
+#[path = "../src/host_font.rs"]
+mod host_font;
 
 fn dark_pixels(pixels: &[u8], width: u32, x0: u32, x1: u32, y0: u32, y1: u32) -> usize {
     let mut count = 0;
@@ -22,7 +25,7 @@ fn dark_pixels(pixels: &[u8], width: u32, x0: u32, x1: u32, y0: u32, y1: u32) ->
 // Test pixel bounds are non-negative and well under 2^24.
 #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
 fn renders_ruby_vertical_page_to_ink() {
-    let Some(font) = Font::system_japanese() else {
+    let Some(font) = host_font::system_japanese() else {
         eprintln!("skip: no Japanese font available");
         return;
     };
@@ -83,6 +86,7 @@ fn renders_ruby_vertical_page_to_ink() {
     // Keep the artifact around for eyeballing (not compared in CI).
     if let Ok(dir) = std::env::var("TATEGAKI_OUT") {
         let path = std::path::Path::new(&dir).join("ruby_page.png");
-        tategaki_render::write_png(&path, scene.width, scene.height, &pixels).expect("png");
+        let png = encode_png(scene.width, scene.height, &pixels).expect("encode png");
+        std::fs::write(&path, png).expect("write png");
     }
 }

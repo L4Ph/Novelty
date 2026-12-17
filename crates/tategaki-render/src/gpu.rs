@@ -1,6 +1,15 @@
 //! Headless wgpu renderer: two instanced pipelines (glyph quads and
 //! SDF rounded rects) drawing into an offscreen sRGB target.
 
+use alloc::format;
+use alloc::string::String;
+use alloc::sync::Arc;
+use alloc::vec::Vec;
+use core::future::Future;
+use core::pin::pin;
+use core::sync::atomic::{AtomicBool, Ordering};
+use core::task::{Context, Poll, Waker};
+
 use crate::scene::{GlyphInstance, RectInstance, Scene};
 
 const TARGET_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8UnormSrgb;
@@ -24,14 +33,14 @@ impl Renderer {
     /// example in a CI container without a Vulkan/Metal driver).
     pub fn new() -> Result<Self, String> {
         let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
-        let adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
+        let adapter = block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
             power_preference: wgpu::PowerPreference::LowPower,
             force_fallback_adapter: false,
             compatible_surface: None,
             ..Default::default()
         }))
         .or_else(|_| {
-            pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
+            block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
                 power_preference: wgpu::PowerPreference::LowPower,
                 force_fallback_adapter: true,
                 compatible_surface: None,
@@ -40,7 +49,7 @@ impl Renderer {
         })
         .map_err(|e| format!("no wgpu adapter: {e}"))?;
         let adapter_info = format!("{:?}", adapter.get_info());
-        let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
+        let (device, queue) = block_on(adapter.request_device(&wgpu::DeviceDescriptor {
             label: Some("tategaki"),
             required_features: wgpu::Features::empty(),
             required_limits: wgpu::Limits::downlevel_defaults(),
@@ -194,16 +203,19 @@ impl Renderer {
         bytes_per_row: u32,
     ) -> Result<Vec<u8>, String> {
         let slice = readback.slice(..);
-        let (tx, rx) = std::sync::mpsc::channel();
+        let mapped_ok = Arc::new(AtomicBool::new(false));
+        let callback_flag = Arc::clone(&mapped_ok);
         slice.map_async(wgpu::MapMode::Read, move |result| {
-            let _ = tx.send(result);
+            if result.is_ok() {
+                callback_flag.store(true, Ordering::Release);
+            }
         });
         self.device
             .poll(wgpu::PollType::wait_indefinitely())
             .map_err(|e| format!("poll failed: {e}"))?;
-        rx.recv()
-            .map_err(|e| format!("map channel failed: {e}"))?
-            .map_err(|e| format!("map failed: {e}"))?;
+        if !mapped_ok.load(Ordering::Acquire) {
+            return Err(String::from("buffer map failed"));
+        }
         let mapped = slice
             .get_mapped_range()
             .map_err(|e| format!("mapped range failed: {e}"))?;
@@ -293,6 +305,21 @@ impl Renderer {
     }
 }
 
+/// Minimal block-on with `Waker::noop`: wgpu's native adapter/device futures
+/// resolve on the calling thread, so spinning on `poll` is enough and needs no
+/// standard library or `unsafe` waker.
+fn block_on<F: Future>(future: F) -> F::Output {
+    let mut future = pin!(future);
+    let waker = Waker::noop();
+    let mut cx = Context::from_waker(waker);
+    loop {
+        match future.as_mut().poll(&mut cx) {
+            Poll::Ready(output) => return output,
+            Poll::Pending => core::hint::spin_loop(),
+        }
+    }
+}
+
 fn create_bind_group_layout(device: &wgpu::Device) -> wgpu::BindGroupLayout {
     device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
         label: Some("tategaki"),
@@ -327,7 +354,7 @@ fn create_pipelines(
     pipeline_layout: &wgpu::PipelineLayout,
 ) -> (wgpu::RenderPipeline, wgpu::RenderPipeline) {
     let glyph_layout = wgpu::VertexBufferLayout {
-        array_stride: std::mem::size_of::<GlyphInstance>() as u64,
+        array_stride: core::mem::size_of::<GlyphInstance>() as u64,
         step_mode: wgpu::VertexStepMode::Instance,
         attributes: &[
             wgpu::VertexAttribute {
@@ -348,7 +375,7 @@ fn create_pipelines(
         ],
     };
     let rect_layout = wgpu::VertexBufferLayout {
-        array_stride: std::mem::size_of::<RectInstance>() as u64,
+        array_stride: core::mem::size_of::<RectInstance>() as u64,
         step_mode: wgpu::VertexStepMode::Instance,
         attributes: &[
             wgpu::VertexAttribute {

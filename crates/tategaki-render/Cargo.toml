@@ -12,26 +12,15 @@ categories.workspace = true
 [lints]
 workspace = true
 
-[features]
-default = ["std"]
-std = ["dep:pollster", "dep:png", "dep:wgpu", "wgpu/std"]
-
 [dependencies]
 bytemuck = { version = "1.25.2", default-features = false, features = ["derive"] }
 libm = "0.2"
-pollster = { version = "1.0.3", optional = true }
-png = { version = "0.18.1", optional = true }
+miniz_oxide = { version = "0.9.1", default-features = false, features = ["with-alloc"] }
 rustybuzz = { version = "0.20.1", default-features = false }
 swash = { version = "0.2.11", default-features = false, features = ["libm", "render", "scale"] }
 tategaki-core = { path = "../tategaki-core" }
-wgpu = { version = "31.0.1", optional = true }
+wgpu = { version = "31.0.1", default-features = false, features = ["dx12", "metal", "gles", "vulkan", "wgsl", "webgpu"] }
 
 [[bin]]
 name = "render_page"
 path = "src/bin/render_page.rs"
-required-features = ["std"]
-
-[[test]]
-name = "gpu_render"
-path = "tests/gpu_render.rs"
-required-features = ["std"]
