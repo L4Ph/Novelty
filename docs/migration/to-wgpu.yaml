@@ -1,0 +1,54 @@
+schema: 1
+issue: 328
+migration: flutter-to-rust-wgpu
+slice: 1
+title: Rust コア + wgpu レンダラ(縦書きコアと描画)
+adr: docs/adr/0005-rust-wgpu-core.md
+status: partial # 完了述語 1/3/4 は検証済み、2 は実 GPU 環境での確認待ち
+
+completed:
+  - id: native-workspace
+    description: native/ Cargo workspace と tategaki-core / tategaki-render の 2 crate
+    verification: cd native && cargo test
+  - id: lean-vectors
+    description: Lean lake exe vectors の inline/ruby 全ケースとの差分テスト
+    verification: cd native && cargo test -p tategaki-core --test lean_vectors
+  - id: jlreq-rules
+    description: JLREQ 30 文字クラス・禁則・分割禁止・アキの性質テスト
+    verification: cd native && cargo test -p tategaki-core --test jlreq_rules
+  - id: vertical-layout
+    description: 段組み・ルビ・禁則・em グリッドの描画コマンド列を返す振る舞いテスト
+    verification: cd native && cargo test -p tategaki-core --test vertical_layout
+  - id: wgpu-renderer
+    description: glyph(インスタンス四角)+ rect(SDF 角丸)の 2 パイプラインとオフスクリーン描画
+    verification: cd native && cargo test -p tategaki-render
+  - id: docs
+    description: ADR-0005、CONTEXT.md の語彙追記、本台帳
+    verification: test -f docs/adr/0005-rust-wgpu-core.md && test -f docs/migration/to-wgpu.yaml
+
+environment_notes:
+  - id: live-gpu-artifact
+    note: 実行環境に wgpu アダプタが無い場合は GPU テストと render_page がスキップ/失敗する。実 Vulkan での PNG 出力はアダプタのある環境で確認すること。
+  - id: font
+    note: Noto Serif CJK JP は OS から実行時ロードする。未導入環境ではフォント依存テストがスキップされる。
+
+remaining:
+  - id: host-shell-ios
+    description: iOS ホストシェル(ネイティブ入力部品を含む)
+  - id: host-shell-android
+    description: Android ホストシェル(ネイティブ入力部品を含む)
+  - id: flutter-app-removal
+    description: 既存 Flutter アプリと Dart 組版実装の削除
+  - id: database-layer
+    description: DB 層の移行(Drift → SQLite/SQL)
+  - id: settings-bookshelf-search-ui
+    description: 設定・本棚・検索 UI
+  - id: desktop-shell
+    description: デスクトップシェル(二の次)
+  - id: ci-golden-images
+    description: CI golden 画像(ユーザー決定により作らない)
+  - id: vertical-editing-ime
+    description: 縦書き編集・IME(ホストのネイティブ入力部品を重ねる)
+  - id: render-page-live-artifact
+    description: render_page バイナリで実 Vulkan 上で縦書きルビ付き 1 ページを PNG 出力(完了述語 2)
+    verification: cd native && cargo run -p tategaki-render --bin render_page -- out.png

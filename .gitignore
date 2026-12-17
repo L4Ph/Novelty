@@ -81,3 +81,6 @@ novelty_backup*.db
 
 # Rust native workspace build output
 native/target/
+
+# Local render_page output
+out.png

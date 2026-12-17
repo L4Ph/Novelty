@@ -55,11 +55,26 @@
 
 - **避ける**: `plain` 列の物理化や子テーブル `episode_rubies` に正規化しない（本文概念は1列で保つ）。
 
+### ネイティブコア（`tategaki-core`）
+
+`native/tategaki-core` の Rust crate。縦書き組版の正は `lean/`（Lean 4）にあり、Rust 版はそのミラー。
+`parse_inline` / `extract_ruby` は Lean の `lake exe vectors` 出力（`native/tategaki-core/tests/fixtures/lean_vectors.json`）と差分テストで一致させる。JLREQ の文字クラス・禁則・アキ・段組みもここで扱う。
+
+### レンダラ（`tategaki-render`）
+
+`native/tategaki-render` の Rust crate。`tategaki-core` が返す描画コマンド列（`DrawCommand`）をそのまま消費する wgpu レンダラ。
+パイプラインは glyph（インスタンス四角 + グリフアトラス）と rect（SDF 角丸）の 2 本。フォントは OS から実行時ロードし、リポジトリに同梱しない（テストは `fc-match` で Noto Serif CJK JP を探し、無ければスキップ）。
+
+### 描画コマンド（`DrawCommand`）
+
+`Glyph { ch, x, y, size, color, kind }` と `Rect { x, y, width, height, radius, color }` の列。座標はページ内の論理ピクセルで、コマンド列自体はフォントや wgpu に依存しない。レンダラはこの列を順番どおりに消費する。
+
 ## 主要な決定（ADR 参照）
 
 - 複数プロバイダ抽象化: [ADR-0001](./docs/adr/0001-multi-provider-abstraction.md)
 - Hybrid JSON と FTS 廃止: [ADR-0002](./docs/adr/0002-compact-hybrid.md)
 - ルーティングを内製 `tiny_router` に: [ADR-0003](./docs/adr/0003-in-house-router.md)
 - 状態管理を内製 `tiny_state` に: [ADR-0004](./docs/adr/0004-in-house-state.md)
+- Rust コア + wgpu レンダラへ移行（第1スライス）: [ADR-0005](./docs/adr/0005-rust-wgpu-core.md)
 - カクヨムは公式APIなし・公開HTMLの取得解析のみ（robots.txt遵守）
 - フェーズ分割（P1〜P4）: エピック #240

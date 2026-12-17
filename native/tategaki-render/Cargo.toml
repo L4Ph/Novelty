@@ -12,5 +12,3 @@ rustybuzz = "0.20"
 fontdue = "0.9"
 png = "0.17"
 bytemuck = { version = "1", features = ["derive"] }
-serde.workspace = true
-serde_json.workspace = true
