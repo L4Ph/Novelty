@@ -229,7 +229,8 @@ class _NovelContentBodyState extends State<NovelContentBody> {
                     key: ValueKey<String>(
                       'novel_rust_${widget.workId}_${widget.episode}_'
                       '${settingsData.fontSize}_${settingsData.lineHeight}_'
-                      '${settingsData.isRubyEnabled}_${settingsData.isPageFlip}',
+                      '${settingsData.isRubyEnabled}_'
+                      '${settingsData.isPageFlip}',
                     ),
                     elements: contentData,
                     fontSize: settingsData.fontSize,
