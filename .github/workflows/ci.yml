@@ -66,6 +66,9 @@ jobs:
         with:
           cache: true
 
+      - name: Install clippy component
+        run: rustup component add clippy
+
       - name: Clippy
         run: mise run rust-clippy
 
