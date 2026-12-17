@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:narou_parser/narou_parser.dart';
@@ -88,6 +89,12 @@ class TategakiPlatformView extends StatelessWidget {
     final dpr = MediaQuery.devicePixelRatioOf(context);
     return AndroidView(
       viewType: 'novelty/tategaki',
+      // Claim touches for the native view eagerly; otherwise Flutter's outer
+      // tap/PageView recognizers hold the pointer and moves arrive in a burst
+      // at ACTION_UP (visible as jerky scroll).
+      gestureRecognizers: const <Factory<OneSequenceGestureRecognizer>>{
+        Factory<EagerGestureRecognizer>(EagerGestureRecognizer.new),
+      },
       creationParams: <String, Object>{
         'text': novelContentToMarkup(elements, isRubyEnabled: isRubyEnabled),
         'fontSize': fontSize * dpr,

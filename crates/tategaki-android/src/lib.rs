@@ -292,21 +292,21 @@ impl RenderState {
         });
     }
 
-    fn render(&mut self, snap: &Snapshot, shared: &Arc<(Mutex<Shared>, Condvar)>) {
+    fn render(&mut self, snap: &Snapshot, shared: &Arc<(Mutex<Shared>, Condvar)>) -> bool {
         if snap.window.is_none() {
             self.gpu = None;
-            return;
+            return false;
         }
         self.ensure_gpu(snap);
         self.ensure_layout(snap);
         let Some(font) = self.font.as_ref() else {
-            return;
+            return false;
         };
         let Some(layout) = self.layout.as_ref() else {
-            return;
+            return false;
         };
         let Some(gpu) = &mut self.gpu else {
-            return;
+            return false;
         };
         if gpu.config.width != snap.width || gpu.config.height != snap.height {
             gpu.config.width = snap.width;
@@ -340,20 +340,25 @@ impl RenderState {
             Ok(scene) => scene,
             Err(e) => {
                 error!("scene: {e}");
-                return;
+                return false;
             }
         };
         use wgpu::CurrentSurfaceTexture as Acquired;
         let frame = match gpu.surface.get_current_texture() {
             Acquired::Success(frame) | Acquired::Suboptimal(frame) => frame,
-            Acquired::Timeout | Acquired::Occluded => return,
+            Acquired::Timeout => {
+                return true;
+            }
+            Acquired::Occluded => {
+                return false;
+            }
             Acquired::Outdated | Acquired::Lost => {
                 gpu.surface.configure(gpu.renderer.device(), &gpu.config);
-                return;
+                return true;
             }
             other => {
                 error!("acquire frame failed: {other:?}");
-                return;
+                return false;
             }
         };
         let view = frame
@@ -361,6 +366,7 @@ impl RenderState {
             .create_view(&wgpu::TextureViewDescriptor::default());
         gpu.renderer.render_to_view(&view, &scene);
         gpu.renderer.queue().present(frame);
+        false
     }
 }
 
@@ -380,6 +386,7 @@ fn render_loop(shared: Arc<(Mutex<Shared>, Condvar)>) {
             let snapshot = Snapshot::take(&guard);
             snapshot
         };
+        let mut retry = false;
         if snapshot.window.is_none() {
             state.gpu = None;
         } else {
@@ -389,14 +396,22 @@ fn render_loop(shared: Arc<(Mutex<Shared>, Condvar)>) {
                 guard.epoch
             };
             if current_epoch == snapshot.epoch {
-                state.render(&snapshot, &shared);
+                retry = state.render(&snapshot, &shared);
             }
         }
-        let mut guard = lock.lock().unwrap_or_else(|e| e.into_inner());
-        if guard.epoch == snapshot.epoch {
-            guard.rendered_epoch = snapshot.epoch;
+        {
+            let mut guard = lock.lock().unwrap_or_else(|e| e.into_inner());
+            if guard.epoch == snapshot.epoch {
+                guard.rendered_epoch = snapshot.epoch;
+            }
+            if retry {
+                guard.dirty = true;
+            }
+            condvar.notify_all();
         }
-        condvar.notify_all();
+        if retry {
+            std::thread::sleep(std::time::Duration::from_millis(4));
+        }
     }
     state.gpu = None;
 }
