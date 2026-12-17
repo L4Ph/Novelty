@@ -1,0 +1,16 @@
+[package]
+name = "tategaki-render"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+tategaki-core = { path = "../tategaki-core" }
+wgpu = "24.0"
+pollster = "0.4"
+rustybuzz = "0.20"
+fontdue = "0.9"
+png = "0.17"
+bytemuck = { version = "1", features = ["derive"] }
+serde.workspace = true
+serde_json.workspace = true

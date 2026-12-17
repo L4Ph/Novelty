@@ -1,0 +1,318 @@
+{
+    "inline": [
+        {
+            "elements": [
+                {
+                    "text": "\u305f\u3060\u306e\u6587",
+                    "type": "text"
+                }
+            ],
+            "input": "\u305f\u3060\u306e\u6587"
+        },
+        {
+            "elements": [
+                {
+                    "text": "\u543e\u8f29\u306f",
+                    "type": "text"
+                },
+                {
+                    "base": "\u732b",
+                    "ruby": "\u306d\u3053",
+                    "type": "ruby"
+                },
+                {
+                    "text": "\u3067\u3042\u308b\u3002",
+                    "type": "text"
+                }
+            ],
+            "input": "\u543e\u8f29\u306f\uff5c\u732b\u300a\u306d\u3053\u300b\u3067\u3042\u308b\u3002"
+        },
+        {
+            "elements": [
+                {
+                    "base": "\u732b",
+                    "ruby": "\u306d\u3053",
+                    "type": "ruby"
+                }
+            ],
+            "input": "\uff5c\u732b\u300a\u306d\u3053\u300b"
+        },
+        {
+            "elements": [
+                {
+                    "base": "\u9b54\u8853\u5e1d",
+                    "ruby": "\u307e\u3058\u3085\u3064\u3066\u3044",
+                    "type": "ruby"
+                },
+                {
+                    "text": "\u76f4\u5c5e",
+                    "type": "text"
+                }
+            ],
+            "input": "\uff5c\u9b54\u8853\u5e1d\u300a\u307e\u3058\u3085\u3064\u3066\u3044\u300b\u76f4\u5c5e"
+        },
+        {
+            "elements": [
+                {
+                    "text": "a",
+                    "type": "text"
+                },
+                {
+                    "base": "b",
+                    "ruby": "c",
+                    "type": "ruby"
+                },
+                {
+                    "text": "d",
+                    "type": "text"
+                },
+                {
+                    "base": "e",
+                    "ruby": "f",
+                    "type": "ruby"
+                },
+                {
+                    "text": "g",
+                    "type": "text"
+                }
+            ],
+            "input": "a\uff5cb\u300ac\u300bd\uff5ce\u300af\u300bg"
+        },
+        {
+            "elements": [
+                {
+                    "text": "a\uff5cb",
+                    "type": "text"
+                }
+            ],
+            "input": "a\uff5cb"
+        },
+        {
+            "elements": [
+                {
+                    "text": "\uff5c\u300ax\u300b",
+                    "type": "text"
+                }
+            ],
+            "input": "\uff5c\u300ax\u300b"
+        },
+        {
+            "elements": [
+                {
+                    "text": "\uff5cx\u300a\u300b",
+                    "type": "text"
+                }
+            ],
+            "input": "\uff5cx\u300a\u300b"
+        },
+        {
+            "elements": [
+                {
+                    "text": "\uff5cx\u300ay",
+                    "type": "text"
+                }
+            ],
+            "input": "\uff5cx\u300ay"
+        },
+        {
+            "elements": [
+                {
+                    "text": "\u300e\u9280\u6cb3\u9244\u9053\u306e\u591c\u300f\u3068\u300a\u6ce8\u8a18\u300b",
+                    "type": "text"
+                }
+            ],
+            "input": "\u300e\u9280\u6cb3\u9244\u9053\u306e\u591c\u300f\u3068\u300a\u6ce8\u8a18\u300b"
+        },
+        {
+            "elements": [
+                {
+                    "base": "a",
+                    "ruby": "b",
+                    "type": "ruby"
+                },
+                {
+                    "base": "c",
+                    "ruby": "d",
+                    "type": "ruby"
+                }
+            ],
+            "input": "\uff5ca\u300ab\u300b\uff5cc\u300ad\u300b"
+        }
+    ],
+    "ruby": [
+        {
+            "elements": [
+                {
+                    "base": "a\u732b",
+                    "ruby": "\u306d\u3053",
+                    "type": "ruby"
+                }
+            ],
+            "name": "well-formed",
+            "segments": [
+                {
+                    "kind": "text",
+                    "text": "a"
+                },
+                {
+                    "kind": "rbOpen"
+                },
+                {
+                    "kind": "text",
+                    "text": "\u732b"
+                },
+                {
+                    "kind": "rbClose"
+                },
+                {
+                    "kind": "rtOpen"
+                },
+                {
+                    "kind": "text",
+                    "text": "\u306d\u3053"
+                },
+                {
+                    "kind": "rtClose"
+                }
+            ]
+        },
+        {
+            "elements": [
+                {
+                    "base": "x",
+                    "ruby": "y",
+                    "type": "ruby"
+                },
+                {
+                    "text": "z",
+                    "type": "text"
+                }
+            ],
+            "name": "no-rb",
+            "segments": [
+                {
+                    "kind": "text",
+                    "text": "x"
+                },
+                {
+                    "kind": "rtOpen"
+                },
+                {
+                    "kind": "text",
+                    "text": "y"
+                },
+                {
+                    "kind": "rtClose"
+                },
+                {
+                    "kind": "text",
+                    "text": "z"
+                }
+            ]
+        },
+        {
+            "elements": [
+                {
+                    "base": "a",
+                    "ruby": "b",
+                    "type": "ruby"
+                }
+            ],
+            "name": "unterminated-rt",
+            "segments": [
+                {
+                    "kind": "text",
+                    "text": "a"
+                },
+                {
+                    "kind": "rtOpen"
+                },
+                {
+                    "kind": "text",
+                    "text": "b"
+                }
+            ]
+        },
+        {
+            "elements": [
+                {
+                    "base": "",
+                    "ruby": "x",
+                    "type": "ruby"
+                }
+            ],
+            "name": "empty-base",
+            "segments": [
+                {
+                    "kind": "rtOpen"
+                },
+                {
+                    "kind": "text",
+                    "text": "x"
+                },
+                {
+                    "kind": "rtClose"
+                }
+            ]
+        },
+        {
+            "elements": [
+                {
+                    "base": "a",
+                    "ruby": "r",
+                    "type": "ruby"
+                },
+                {
+                    "text": "b",
+                    "type": "text"
+                }
+            ],
+            "name": "text-after",
+            "segments": [
+                {
+                    "kind": "text",
+                    "text": "a"
+                },
+                {
+                    "kind": "rtOpen"
+                },
+                {
+                    "kind": "text",
+                    "text": "r"
+                },
+                {
+                    "kind": "rtClose"
+                },
+                {
+                    "kind": "text",
+                    "text": "b"
+                }
+            ]
+        },
+        {
+            "elements": [
+                {
+                    "text": "ab",
+                    "type": "text"
+                }
+            ],
+            "name": "no-rt",
+            "segments": [
+                {
+                    "kind": "text",
+                    "text": "a"
+                },
+                {
+                    "kind": "rbOpen"
+                },
+                {
+                    "kind": "text",
+                    "text": "b"
+                },
+                {
+                    "kind": "rbClose"
+                }
+            ]
+        }
+    ]
+}
