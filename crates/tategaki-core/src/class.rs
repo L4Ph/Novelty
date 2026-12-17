@@ -41,42 +41,43 @@ pub enum CharClass {
 }
 
 impl CharClass {
-    pub const ALL: [CharClass; 30] = [
-        CharClass::Cl01,
-        CharClass::Cl02,
-        CharClass::Cl03,
-        CharClass::Cl04,
-        CharClass::Cl05,
-        CharClass::Cl06,
-        CharClass::Cl07,
-        CharClass::Cl08,
-        CharClass::Cl09,
-        CharClass::Cl10,
-        CharClass::Cl11,
-        CharClass::Cl12,
-        CharClass::Cl13,
-        CharClass::Cl14,
-        CharClass::Cl15,
-        CharClass::Cl16,
-        CharClass::Cl17,
-        CharClass::Cl18,
-        CharClass::Cl19,
-        CharClass::Cl20,
-        CharClass::Cl21,
-        CharClass::Cl22,
-        CharClass::Cl23,
-        CharClass::Cl24,
-        CharClass::Cl25,
-        CharClass::Cl26,
-        CharClass::Cl27,
-        CharClass::Cl28,
-        CharClass::Cl29,
-        CharClass::Cl30,
+    pub const ALL: [Self; 30] = [
+        Self::Cl01,
+        Self::Cl02,
+        Self::Cl03,
+        Self::Cl04,
+        Self::Cl05,
+        Self::Cl06,
+        Self::Cl07,
+        Self::Cl08,
+        Self::Cl09,
+        Self::Cl10,
+        Self::Cl11,
+        Self::Cl12,
+        Self::Cl13,
+        Self::Cl14,
+        Self::Cl15,
+        Self::Cl16,
+        Self::Cl17,
+        Self::Cl18,
+        Self::Cl19,
+        Self::Cl20,
+        Self::Cl21,
+        Self::Cl22,
+        Self::Cl23,
+        Self::Cl24,
+        Self::Cl25,
+        Self::Cl26,
+        Self::Cl27,
+        Self::Cl28,
+        Self::Cl29,
+        Self::Cl30,
     ];
 }
 
 /// JLREQ §3.1.7: classes that must not start a line.
-pub fn is_head_prohibited(c: CharClass) -> bool {
+#[must_use]
+pub const fn is_head_prohibited(c: CharClass) -> bool {
     matches!(
         c,
         CharClass::Cl02
@@ -93,13 +94,15 @@ pub fn is_head_prohibited(c: CharClass) -> bool {
 }
 
 /// JLREQ §3.1.8: classes that must not end a line.
-pub fn is_tail_prohibited(c: CharClass) -> bool {
+#[must_use]
+pub const fn is_tail_prohibited(c: CharClass) -> bool {
     matches!(c, CharClass::Cl01 | CharClass::Cl28)
 }
 
 /// JLREQ §3.1.10: default split prohibition (level 4, no relaxation).
+#[must_use]
 pub fn can_break(before: CharClass, after: CharClass) -> bool {
-    use CharClass::*;
+    use CharClass::{Cl01, Cl02, Cl06, Cl07, Cl08, Cl13, Cl24, Cl27, Cl30};
     let prohibited = before == Cl01
         || matches!(after, Cl02 | Cl06 | Cl07)
         || (before == Cl08 && after == Cl08)
@@ -109,11 +112,11 @@ pub fn can_break(before: CharClass, after: CharClass) -> bool {
     !prohibited
 }
 
-fn is_cjk(c: CharClass) -> bool {
+const fn is_cjk(c: CharClass) -> bool {
     matches!(c, CharClass::Cl15 | CharClass::Cl16 | CharClass::Cl19)
 }
 
-fn is_latin(c: CharClass) -> bool {
+const fn is_latin(c: CharClass) -> bool {
     matches!(c, CharClass::Cl24 | CharClass::Cl25 | CharClass::Cl27)
 }
 
@@ -122,8 +125,9 @@ fn is_latin(c: CharClass) -> bool {
 /// Mirrors `Jlreq.Class.aki`. The Lean rule for `before = .cl06` returns 4 only
 /// when `after = .cl01`, which an earlier branch already answers, so every
 /// cl-06 boundary lands on the default 0 here.
+#[must_use]
 pub fn aki(before: CharClass, after: CharClass) -> u8 {
-    use CharClass::*;
+    use CharClass::{Cl01, Cl02, Cl05, Cl07, Cl12, Cl13};
     if before == Cl01 || after == Cl02 {
         0
     } else if after == Cl01 || before == Cl02 {
@@ -139,28 +143,33 @@ pub fn aki(before: CharClass, after: CharClass) -> u8 {
     }
 }
 
+// JLREQ Appendix A character tables (reconstructed from the research note).
+const OPENING: &str = "‘“（〔［｛〈《「『【｟〘〖«〝︵﹇︷﹁﹃︻︿︽([{<";
+const CLOSING: &str = "’”〕］｝〉》」』】｠〙〗»〟︶﹈︸﹂﹄︼︾﹀)]}>";
+const HYPHEN: &str = "‐〜゠–";
+const DIVIDING: &str = "！？‼⁇⁈⁉!?︕︖";
+const MIDDLE_DOT: &str = "・：；･｜︓︔:;";
+const PERIOD: &str = "。．︒﹒.";
+const COMMA: &str = "、，︑︐,";
+const INSEPARABLE: &str = "—…‥〳〴〵―";
+const ITERATION: &str = "ヽヾゝゞ々〻";
+const PROLONGED: &str = "ー丨";
+const SUTEGANA: &str = "ぁぃぅぇぉっゃゅょゎゕゖァィゥェォッャュョヮヵヶ\
+    ㇰㇱㇲㇳㇴㇵㇶㇷㇸㇹㇺㇻㇼㇽㇾㇿｧｨｩｪｫｯｬｭｮ";
+const PREFIX_ABBREV: &str = "￥＄￡＃€№";
+const SUFFIX_ABBREV: &str = "°′″℃￠％‰㏋ℓ㌃㌍㌔㌘㌢㌣㌦㌧㌫㌶㌻㍉㍊㍍㍑㍗㎎㎏㎜㎝㎞㎡㏄";
+const EQUALS: &str = "＝≠≦≧≒≡∝∽≪≫∞∴∵∈∋⊆⊇⊂⊃∪∩∧∨¬∀∃≤≥";
+const OPERATOR: &str = "＋－×÷±∓";
+
 /// Classify one character. Checked in JLREQ Appendix A order; characters not
 /// listed in the transcribed tables fall back to `Cl19` (漢字等).
+#[must_use]
 pub fn class_of(ch: char) -> CharClass {
-    use CharClass::*;
+    use CharClass::{
+        Cl01, Cl02, Cl03, Cl04, Cl05, Cl06, Cl07, Cl08, Cl09, Cl10, Cl11, Cl12, Cl13, Cl14, Cl15,
+        Cl16, Cl17, Cl18, Cl19, Cl24, Cl27,
+    };
     let code = ch as u32;
-    const OPENING: &str = "‘“（〔［｛〈《「『【｟〘〖«〝︵﹇︷﹁﹃︻︿︽([{<";
-    const CLOSING: &str = "’”〕］｝〉》」』】｠〙〗»〟︶﹈︸﹂﹄︼︾﹀)]}>";
-    const HYPHEN: &str = "‐〜゠–";
-    const DIVIDING: &str = "！？‼⁇⁈⁉!?︕︖";
-    const MIDDLE_DOT: &str = "・：；･｜︓︔:;";
-    const PERIOD: &str = "。．︒﹒.";
-    const COMMA: &str = "、，︑︐,";
-    const INSEPARABLE: &str = "—…‥〳〴〵―";
-    const ITERATION: &str = "ヽヾゝゞ々〻";
-    const PROLONGED: &str = "ー丨";
-    const SUTEGANA: &str = "ぁぃぅぇぉっゃゅょゎゕゖァィゥェォッャュョヮヵヶ\
-        ㇰㇱㇲㇳㇴㇵㇶㇷㇸㇹㇺㇻㇼㇽㇾㇿｧｨｩｪｫｯｬｭｮ";
-    const PREFIX_ABBREV: &str = "￥＄￡＃€№";
-    const SUFFIX_ABBREV: &str = "°′″℃￠％‰㏋ℓ㌃㌍㌔㌘㌢㌣㌦㌧㌫㌶㌻㍉㍊㍍㍑㍗㎎㎏㎜㎝㎞㎡㏄";
-    const EQUALS: &str = "＝≠≦≧≒≡∝∽≪≫∞∴∵∈∋⊆⊇⊂⊃∪∩∧∨¬∀∃≤≥";
-    const OPERATOR: &str = "＋－×÷±∓";
-
     if OPENING.contains(ch) {
         Cl01
     } else if CLOSING.contains(ch) {

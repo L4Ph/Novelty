@@ -1,5 +1,8 @@
 //! Single-channel glyph atlas with shelf packing.
 
+use alloc::vec;
+use alloc::vec::Vec;
+
 pub struct Atlas {
     pub width: u32,
     pub height: u32,
@@ -10,6 +13,7 @@ pub struct Atlas {
 }
 
 impl Atlas {
+    #[must_use]
     pub fn new(width: u32, height: u32) -> Self {
         Self {
             width,

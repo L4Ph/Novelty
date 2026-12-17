@@ -1,6 +1,7 @@
 //! Font loading, vertical shaping and em-box metrics.
 
-use std::path::Path;
+use alloc::string::String;
+use alloc::vec::Vec;
 
 pub struct Font {
     data: Vec<u8>,
@@ -15,11 +16,18 @@ pub struct EmMetrics {
 }
 
 impl Font {
-    pub fn new(data: Vec<u8>, index: u32) -> Self {
+    #[must_use]
+    pub const fn new(data: Vec<u8>, index: u32) -> Self {
         Self { data, index }
     }
 
-    pub fn from_path(path: impl AsRef<Path>, index: u32) -> std::io::Result<Self> {
+    /// Read a font file from disk.
+    ///
+    /// # Errors
+    ///
+    /// Returns the IO error when the file cannot be read.
+    #[cfg(feature = "std")]
+    pub fn from_path(path: impl AsRef<std::path::Path>, index: u32) -> std::io::Result<Self> {
         Ok(Self {
             data: std::fs::read(path)?,
             index,
@@ -28,6 +36,9 @@ impl Font {
 
     /// `TATEGAKI_FONT=path[:index]` if set, otherwise `fc-match` for Noto
     /// Serif CJK JP. Returns `None` when no Japanese font is available.
+    #[allow(clippy::literal_string_with_formatting_args)] // fc-match format string, not Rust formatting.
+    #[cfg(feature = "std")]
+    #[must_use]
     pub fn system_japanese() -> Option<Self> {
         if let Ok(value) = std::env::var("TATEGAKI_FONT") {
             let (path, index) = match value.rsplit_once(':') {
@@ -47,33 +58,40 @@ impl Font {
         Self::from_path(path, index).ok()
     }
 
+    #[must_use]
     pub fn data(&self) -> &[u8] {
         &self.data
     }
 
-    pub fn index(&self) -> u32 {
+    #[must_use]
+    pub const fn index(&self) -> u32 {
         self.index
     }
 
     /// Em-box ascent and descent in em units, from the typographic metrics
     /// when present (with fallback to hhea). The vertical cell top is the top
     /// of this em box.
-    pub fn em_metrics(&self) -> EmMetrics {
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the data is not a font at `index`.
+    pub fn em_metrics(&self) -> Result<EmMetrics, String> {
         let face = rustybuzz::ttf_parser::Face::parse(&self.data, self.index)
-            .expect("font data is valid for its index");
-        let upem = face.units_per_em() as f32;
-        let ascent = face
-            .typographic_ascender()
-            .unwrap_or_else(|| face.ascender()) as f32
-            / upem;
-        let descent = -(face
-            .typographic_descender()
-            .unwrap_or_else(|| face.descender()) as f32)
-            / upem;
-        EmMetrics { ascent, descent }
+            .map_err(|e| alloc::format!("invalid font: {e}"))?;
+        let upem = f32::from(face.units_per_em());
+        let ascent = f32::from(
+            face.typographic_ascender()
+                .unwrap_or_else(|| face.ascender()),
+        ) / upem;
+        let descent = -f32::from(
+            face.typographic_descender()
+                .unwrap_or_else(|| face.descender()),
+        ) / upem;
+        Ok(EmMetrics { ascent, descent })
     }
 
     /// Shape one character in vertical writing mode and return its glyph id.
+    #[must_use]
     pub fn shape_vertical(&self, ch: char) -> Option<u32> {
         let face = rustybuzz::Face::from_slice(&self.data, self.index)?;
         let mut buffer = rustybuzz::UnicodeBuffer::new();

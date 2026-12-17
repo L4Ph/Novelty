@@ -79,6 +79,10 @@ run = "cd crates && cargo test"
 description = "Rust ワークスペースを clippy で検査します"
 run = "cd crates && cargo clippy --all-targets -- -D warnings"
 
+[tasks.rust-check-nostd]
+description = "Rust コアとレンダラを no_std 構成で検査します"
+run = "cd crates && cargo check --no-default-features -p tategaki-core -p tategaki-render"
+
 [tasks.build]
 description = "リリース用APK (分割) と App Bundleをビルドします"
 depends = ["setup"]

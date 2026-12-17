@@ -19,6 +19,8 @@ fn dark_pixels(pixels: &[u8], width: u32, x0: u32, x1: u32, y0: u32, y1: u32) ->
 }
 
 #[test]
+// Test pixel bounds are non-negative and well under 2^24.
+#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
 fn renders_ruby_vertical_page_to_ink() {
     let Some(font) = Font::system_japanese() else {
         eprintln!("skip: no Japanese font available");
@@ -68,10 +70,10 @@ fn renders_ruby_vertical_page_to_ink() {
     let ruby_ink = dark_pixels(
         &pixels,
         scene.width,
-        (ruby.center_x - params.em * 0.5) as u32,
-        (ruby.center_x + params.em * 0.5) as u32,
+        params.em.mul_add(-0.5, ruby.center_x) as u32,
+        params.em.mul_add(0.5, ruby.center_x) as u32,
         (ruby.top_y - 8.0) as u32,
-        (ruby.top_y + params.em * 0.5 + 8.0) as u32,
+        (params.em.mul_add(0.5, ruby.top_y) + 8.0) as u32,
     );
     assert!(
         ruby_ink > 20,

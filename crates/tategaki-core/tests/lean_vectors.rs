@@ -99,8 +99,9 @@ fn class_rules_hold_for_every_pair() {
         for after in CharClass::ALL {
             assert!(aki(before, after) <= 4);
         }
-        if is_head_prohibited(before) && is_tail_prohibited(before) {
-            panic!("class {before:?} cannot be both head and tail prohibited");
-        }
+        assert!(
+            !(is_head_prohibited(before) && is_tail_prohibited(before)),
+            "class {before:?} cannot be both head and tail prohibited"
+        );
     }
 }

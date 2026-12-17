@@ -1,6 +1,6 @@
 //! Renders one vertical page with ruby to a PNG.
 //!
-//! Usage: render_page <out.png> [text]
+//! Usage: `render_page` <out.png> [text]
 
 use tategaki_core::inline::parse_inline;
 use tategaki_core::layout::{LayoutParams, layout_vertical};

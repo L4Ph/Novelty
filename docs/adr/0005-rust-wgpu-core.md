@@ -60,7 +60,24 @@ Widget 制約系を間に挟む。自前レイアウトの出力を glyph とし
    `render_page` の実機出力(オフスクリーン PNG)と目視で確認する。
    スクショ比較が消えて視覚退行は人手検出になるリスクは受け入れる。
 
-8. **Flutter アプリはホストが揃うまで残す。** 段階移行であり、最終スライスで
+8. **`no_std` を保つ。** 組み込み先の都合で、`tategaki-core` は
+   `#![no_std]` + `alloc` で依存を持たない。`tategaki-render` も
+   `default-features = false` で `no_std` + `alloc` になり、字形シェーピング
+   (`rustybuzz`)、ラスタライズ (`swash` + `libm`)、アトラス、Scene 生成まで
+   使える。wgpu ホストの入口(`Renderer`)と PNG 出力は `std` feature に閉じる。
+   理由: `Renderer::new` は wgpu の async API をブロックする executor と
+   読み戻しチャネルが要り、`unsafe` なしでは `core` だけで組めない。
+   `unsafe_code = "forbid"` のまま行く。(wgpu 31 / rustybuzz / swash 自体は
+   `no_std` 対応済み)
+
+9. **リントはワークスペースの `[workspace.lints]` を全クレートに適用する。**
+   `warnings = "deny"`, `unsafe_code = "forbid"`, clippy all/pedantic deny,
+   nursery/cargo warn。仮想マニフェストでは `[lints]` ではなく
+   `[workspace.lints]` に置く。各クレートは `[lints] workspace = true` を持つ。
+   ただし `multiple_crate_versions` だけは wgpu/png/swash の推移的重複が
+   解消できないため allow。
+
+10. **Flutter アプリはホストが揃うまで残す。** 段階移行であり、最終スライスで
    `lib/` / `packages/tategaki` を削除する(台帳 `docs/migration/to-wgpu.yaml`)。
 
 ## 帰結

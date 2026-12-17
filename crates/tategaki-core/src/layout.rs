@@ -4,6 +4,10 @@
 //! an em grid; ruby runs on the right side of its base span at `ruby_scale`.
 //! Line breaking and spacing follow `class` (the Lean spec).
 
+use alloc::collections::VecDeque;
+use alloc::vec::Vec;
+use core::mem::take;
+
 use crate::class::{CharClass, aki, can_break, class_of, is_head_prohibited, is_tail_prohibited};
 use crate::inline::Inline;
 
@@ -73,25 +77,27 @@ enum Atom {
 impl Atom {
     fn first_class(&self) -> CharClass {
         match self {
-            Atom::Char { class, .. } => *class,
-            Atom::Ruby { base, .. } => base.first().map_or(CharClass::Cl19, |&c| class_of(c)),
-            Atom::NewLine => CharClass::Cl19,
+            Self::Char { class, .. } => *class,
+            Self::Ruby { base, .. } => base.first().map_or(CharClass::Cl19, |&c| class_of(c)),
+            Self::NewLine => CharClass::Cl19,
         }
     }
 
     fn last_class(&self) -> CharClass {
         match self {
-            Atom::Char { class, .. } => *class,
-            Atom::Ruby { base, .. } => base.last().map_or(CharClass::Cl19, |&c| class_of(c)),
-            Atom::NewLine => CharClass::Cl19,
+            Self::Char { class, .. } => *class,
+            Self::Ruby { base, .. } => base.last().map_or(CharClass::Cl19, |&c| class_of(c)),
+            Self::NewLine => CharClass::Cl19,
         }
     }
 
-    fn base_em(&self) -> f32 {
+    // Counts are bounded by the column/page dimensions, far under f32's 24-bit mantissa.
+    #[allow(clippy::cast_precision_loss)]
+    const fn base_em(&self) -> f32 {
         match self {
-            Atom::Char { .. } => 1.0,
-            Atom::Ruby { base, .. } => base.len() as f32,
-            Atom::NewLine => 0.0,
+            Self::Char { .. } => 1.0,
+            Self::Ruby { base, .. } => base.len() as f32,
+            Self::NewLine => 0.0,
         }
     }
 }
@@ -132,23 +138,22 @@ fn pack_columns(atoms: Vec<Atom>, params: &LayoutParams) -> Vec<Vec<Atom>> {
     let em = params.em;
     let eps = 1e-3;
     let mut columns: Vec<Vec<Atom>> = Vec::new();
-    let mut queue: std::collections::VecDeque<Atom> = atoms.into();
+    let mut queue: VecDeque<Atom> = atoms.into();
     let mut current: Vec<Atom> = Vec::new();
     let mut height = 0.0f32;
 
     while let Some(atom) = queue.pop_front() {
         if matches!(atom, Atom::NewLine) {
             if !current.is_empty() {
-                columns.push(std::mem::take(&mut current));
+                columns.push(take(&mut current));
                 height = 0.0;
             }
             continue;
         }
         loop {
-            let gap = match current.last() {
-                None => 0.0,
-                Some(prev) => aki(prev.last_class(), atom.first_class()) as f32 * em / 8.0,
-            };
+            let gap = current.last().map_or(0.0, |prev| {
+                f32::from(aki(prev.last_class(), atom.first_class())) * em / 8.0
+            });
             let need = atom.base_em() * em;
             if current.is_empty() || height + gap + need <= params.column_height + eps {
                 height += gap + need;
@@ -160,7 +165,7 @@ fn pack_columns(atoms: Vec<Atom>, params: &LayoutParams) -> Vec<Vec<Atom>> {
                 && !is_head_prohibited(atom.first_class())
                 && !is_tail_prohibited(prev.last_class());
             if boundary_ok {
-                columns.push(std::mem::take(&mut current));
+                columns.push(take(&mut current));
                 height = 0.0;
                 continue;
             }
@@ -172,7 +177,7 @@ fn pack_columns(atoms: Vec<Atom>, params: &LayoutParams) -> Vec<Vec<Atom>> {
                 break;
             }
             let moved = current.pop().expect("current has at least two atoms");
-            columns.push(std::mem::take(&mut current));
+            columns.push(take(&mut current));
             height = 0.0;
             queue.push_front(atom);
             queue.push_front(moved);
@@ -186,6 +191,9 @@ fn pack_columns(atoms: Vec<Atom>, params: &LayoutParams) -> Vec<Vec<Atom>> {
 }
 
 /// Lay out inline content into pages of glyph placements.
+// Counts are bounded by the column/page dimensions, far under f32's 24-bit mantissa.
+#[allow(clippy::cast_precision_loss)]
+#[must_use]
 pub fn layout_vertical(inlines: &[Inline], params: &LayoutParams) -> Layout {
     let pitch = params.em * params.line_height;
     let width = params.columns_per_page as f32 * pitch;
@@ -203,7 +211,9 @@ pub fn layout_vertical(inlines: &[Inline], params: &LayoutParams) -> Layout {
         if page_idx == pages.len() {
             pages.push(Page { glyphs: Vec::new() });
         }
-        let page = pages.last_mut().expect("page exists");
+        let Some(page) = pages.get_mut(page_idx) else {
+            continue;
+        };
         let col_in_page = col_idx % params.columns_per_page;
         // Vertical columns run right to left: the first column is the rightmost.
         let center_x = (params.columns_per_page - 1 - col_in_page) as f32 * pitch + pitch / 2.0;
@@ -211,7 +221,7 @@ pub fn layout_vertical(inlines: &[Inline], params: &LayoutParams) -> Layout {
         for (i, atom) in column.iter().enumerate() {
             if i > 0 {
                 let prev = &column[i - 1];
-                y += aki(prev.last_class(), atom.first_class()) as f32 * params.em / 8.0;
+                y += f32::from(aki(prev.last_class(), atom.first_class())) * params.em / 8.0;
             }
             match atom {
                 Atom::Char { ch, .. } => {
@@ -251,7 +261,8 @@ pub fn layout_vertical(inlines: &[Inline], params: &LayoutParams) -> Layout {
                     }
                     y += span;
                 }
-                Atom::NewLine => unreachable!("newlines are consumed while packing"),
+                // Newlines never reach a column: pack_columns consumes them.
+                Atom::NewLine => {}
             }
         }
     }

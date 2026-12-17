@@ -72,6 +72,9 @@ jobs:
       - name: Clippy
         run: mise run rust-clippy
 
+      - name: No-std check
+        run: mise run rust-check-nostd
+
       - name: Test
         run: mise run rust-test
 

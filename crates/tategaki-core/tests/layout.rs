@@ -1,7 +1,18 @@
 use tategaki_core::inline::parse_inline;
 use tategaki_core::layout::{GlyphKind, LayoutParams, layout_vertical};
 
-fn params(column_height: f32) -> LayoutParams {
+fn approx(a: f32, b: f32) -> bool {
+    (a - b).abs() < 1e-3
+}
+
+fn assert_approx(actual: f32, expected: f32) {
+    assert!(
+        approx(actual, expected),
+        "expected {expected}, got {actual}"
+    );
+}
+
+const fn params(column_height: f32) -> LayoutParams {
     LayoutParams {
         em: 10.0,
         line_height: 1.8,
@@ -17,7 +28,7 @@ fn columns_of(text: &str, column_height: f32) -> Vec<Vec<char>> {
     let mut cols: Vec<(f32, Vec<(f32, char)>)> = Vec::new();
     for page in &layout.pages {
         for g in page.glyphs.iter().filter(|g| g.kind == GlyphKind::Base) {
-            match cols.iter_mut().find(|(x, _)| *x == g.center_x) {
+            match cols.iter_mut().find(|(x, _)| approx(*x, g.center_x)) {
                 Some((_, list)) => list.push((g.top_y, g.ch)),
                 None => cols.push((g.center_x, vec![(g.top_y, g.ch)])),
             }
@@ -86,9 +97,13 @@ fn columns_advance_right_to_left_and_paginate() {
     // Columns advance right to left within a page: pitch = 18, so centres
     // start at 63 and walk down to 9. The next page starts at the right again.
     let xs: Vec<f32> = layout.pages[0].glyphs.iter().map(|g| g.center_x).collect();
-    assert_eq!(xs, vec![63.0, 45.0, 27.0, 9.0]);
-    assert_eq!(layout.pages[1].glyphs[0].center_x, 63.0);
-    assert_eq!(layout.width, 72.0);
+    let expected = [63.0, 45.0, 27.0, 9.0];
+    assert_eq!(xs.len(), expected.len());
+    for (x, e) in xs.iter().zip(expected) {
+        assert_approx(*x, e);
+    }
+    assert_approx(layout.pages[1].glyphs[0].center_x, 63.0);
+    assert_approx(layout.width, 72.0);
 }
 
 #[test]
@@ -97,7 +112,11 @@ fn spacing_between_classes_uses_lean_aki() {
     // aki(い, 、) = 0, aki(、, う) = 4/8 em (after a comma).
     let layout = layout_vertical(&parse_inline("あ「い、う"), &params(100.0));
     let ys: Vec<f32> = layout.pages[0].glyphs.iter().map(|g| g.top_y).collect();
-    assert_eq!(ys, vec![0.0, 15.0, 25.0, 35.0, 50.0]);
+    let expected = [0.0, 15.0, 25.0, 35.0, 50.0];
+    assert_eq!(ys.len(), expected.len());
+    for (y, e) in ys.iter().zip(expected) {
+        assert_approx(*y, e);
+    }
 }
 
 #[test]
@@ -114,11 +133,17 @@ fn ruby_sits_right_of_base_span_at_half_size() {
         .collect();
     assert_eq!(base.iter().map(|g| g.ch).collect::<String>(), "魔術帝");
     assert_eq!(ruby.iter().map(|g| g.ch).collect::<String>(), "まじゅ");
-    assert!(base.iter().all(|g| g.size == 10.0 && g.center_x == 63.0));
+    assert!(
+        base.iter()
+            .all(|g| approx(g.size, 10.0) && approx(g.center_x, 63.0))
+    );
     // Base span is 30; ruby is 3 * 5 = 15, centred: starts at 7.5.
-    assert!(ruby.iter().all(|g| g.size == 5.0 && g.center_x == 69.0));
-    assert_eq!(ruby[0].top_y, 7.5);
-    assert_eq!(ruby[2].top_y, 17.5);
+    assert!(
+        ruby.iter()
+            .all(|g| approx(g.size, 5.0) && approx(g.center_x, 69.0))
+    );
+    assert_approx(ruby[0].top_y, 7.5);
+    assert_approx(ruby[2].top_y, 17.5);
     // A ruby unit is atomic and advances the column by its base span only.
     let following = layout_vertical(&parse_inline("｜猫《ねこ》あ"), &params(200.0));
     let last = following.pages[0]
@@ -127,7 +152,7 @@ fn ruby_sits_right_of_base_span_at_half_size() {
         .rfind(|g| g.kind == GlyphKind::Base)
         .unwrap();
     assert_eq!(last.ch, 'あ');
-    assert_eq!(last.top_y, 10.0);
+    assert_approx(last.top_y, 10.0);
 }
 
 #[test]

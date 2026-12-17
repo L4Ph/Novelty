@@ -1,6 +1,9 @@
 //! Turns a layout page into GPU instance lists: glyph quads and a page rect.
 
-use std::collections::HashMap;
+use alloc::collections::BTreeMap;
+use alloc::string::String;
+use alloc::vec;
+use alloc::vec::Vec;
 
 use bytemuck::{Pod, Zeroable};
 use swash::scale::{Render, ScaleContext, Source};
@@ -51,6 +54,15 @@ struct GlyphSlot {
 }
 
 /// Build a scene from the first page of `layout`.
+///
+/// # Errors
+///
+/// Returns an error when the font is invalid or the glyph atlas is full.
+#[allow(
+    clippy::cast_precision_loss,
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss
+)] // Page pixel geometry is non-negative and well under 2^24.
 pub fn build_scene(
     font: &Font,
     layout: &Layout,
@@ -58,8 +70,8 @@ pub fn build_scene(
     paper: [f32; 4],
     background: [f32; 4],
 ) -> Result<Scene, String> {
-    let width = (layout.width.ceil() as u32).max(1);
-    let height = (layout.height.ceil() as u32).max(1);
+    let width = (libm::ceilf(layout.width) as u32).max(1);
+    let height = (libm::ceilf(layout.height) as u32).max(1);
     let mut atlas = Atlas::new(ATLAS_SIZE, ATLAS_SIZE);
     let mut glyphs = Vec::new();
     let rects = vec![RectInstance {
@@ -85,27 +97,26 @@ pub fn build_scene(
         });
     };
 
-    let ascent_em = font.em_metrics().ascent;
+    let ascent_em = font.em_metrics()?.ascent;
     let mut scale_ctx = ScaleContext::new();
     let render = Render::new(&[Source::Outline]);
-    let mut cache: HashMap<(char, u32), Option<GlyphSlot>> = HashMap::new();
+    let mut cache: BTreeMap<(char, u32), Option<GlyphSlot>> = BTreeMap::new();
 
     for placement in &page.glyphs {
         let key = (placement.ch, placement.size.to_bits());
-        let slot = match cache.get(&key) {
-            Some(slot) => *slot,
-            None => {
-                let slot = make_slot(
-                    font,
-                    &mut atlas,
-                    &mut scale_ctx,
-                    &render,
-                    placement.ch,
-                    placement.size,
-                )?;
-                cache.insert(key, slot);
-                slot
-            }
+        let slot = if let Some(slot) = cache.get(&key) {
+            *slot
+        } else {
+            let slot = make_slot(
+                font,
+                &mut atlas,
+                &mut scale_ctx,
+                &render,
+                placement.ch,
+                placement.size,
+            )?;
+            cache.insert(key, slot);
+            slot
         };
         let Some(slot) = slot else { continue };
         let size = placement.size;
@@ -119,9 +130,9 @@ pub fn build_scene(
             size
         };
         let pen_x = placement.center_x - advance / 2.0;
-        let baseline = placement.top_y + ascent_em * size;
-        let x = (pen_x + slot.left as f32).round();
-        let y = (baseline - slot.top as f32).round();
+        let baseline = libm::fmaf(ascent_em, size, placement.top_y);
+        let x = libm::roundf(pen_x + slot.left as f32);
+        let y = libm::roundf(baseline - slot.top as f32);
         let w = slot.width as f32;
         let h = slot.height as f32;
         glyphs.push(GlyphInstance {
@@ -154,7 +165,7 @@ fn make_slot(
     ch: char,
     size_px: f32,
 ) -> Result<Option<GlyphSlot>, String> {
-    let glyph_id = font.shape_vertical(ch).unwrap_or(0) as u16;
+    let glyph_id = u16::try_from(font.shape_vertical(ch).unwrap_or(0)).unwrap_or(0);
     let Some(font_ref) = swash::FontRef::from_index(font.data(), font.index() as usize) else {
         return Ok(None);
     };
@@ -168,7 +179,7 @@ fn make_slot(
         return Ok(None);
     }
     let Some((atlas_x, atlas_y)) = atlas.alloc(width, height) else {
-        return Err("glyph atlas is full".to_string());
+        return Err(String::from("glyph atlas is full"));
     };
     atlas.blit(atlas_x, atlas_y, width, height, &image.data);
     Ok(Some(GlyphSlot {

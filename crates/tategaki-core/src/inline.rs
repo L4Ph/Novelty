@@ -1,6 +1,12 @@
 //! Inline content model and ruby markup, mirroring `lean/Jlreq/Inline.lean`
 //! and `lean/App/Ruby.lean`.
 
+use alloc::format;
+use alloc::string::String;
+use alloc::vec;
+use alloc::vec::Vec;
+use core::mem::take;
+
 /// One inline unit of an episode body.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Inline {
@@ -9,10 +15,11 @@ pub enum Inline {
 }
 
 impl Inline {
+    #[must_use]
     pub fn render(&self) -> String {
         match self {
-            Inline::Text(chars) => chars.clone(),
-            Inline::Ruby { base, ruby } => format!("｜{base}《{ruby}》"),
+            Self::Text(chars) => chars.clone(),
+            Self::Ruby { base, ruby } => format!("｜{base}《{ruby}》"),
         }
     }
 }
@@ -46,6 +53,7 @@ fn try_ruby(chars: &[char]) -> Option<(String, String, &[char])> {
 ///
 /// Only the explicit `｜` form is ruby markup; a bare `《...》` stays literal.
 /// Malformed markup never drops characters: it is kept as text.
+#[must_use]
 pub fn parse_inline(input: &str) -> Vec<Inline> {
     let chars: Vec<char> = input.chars().collect();
     let mut out = Vec::new();
@@ -56,7 +64,7 @@ pub fn parse_inline(input: &str) -> Vec<Inline> {
             && let Some((base, ruby, rest)) = try_ruby(&chars[i + 1..])
         {
             if !pending.is_empty() {
-                out.push(Inline::Text(std::mem::take(&mut pending)));
+                out.push(Inline::Text(take(&mut pending)));
             }
             out.push(Inline::Ruby { base, ruby });
             i = chars.len() - rest.len();
@@ -104,6 +112,7 @@ fn plain_or_empty(text: String) -> Vec<Inline> {
 /// The visible base is everything before `<rt>`; the reading is everything
 /// until `</rt>`. Nothing is dropped, even when `<rb>` is missing or `</rt>`
 /// is unterminated.
+#[must_use]
 pub fn extract_ruby(segs: &[Seg]) -> Vec<Inline> {
     let Some(rt_open) = segs.iter().position(|s| *s == Seg::RtOpen) else {
         return plain_or_empty(segs_text(segs));
@@ -111,10 +120,8 @@ pub fn extract_ruby(segs: &[Seg]) -> Vec<Inline> {
     let before = &segs[..rt_open];
     let after = &segs[rt_open + 1..];
     let rt_close = after.iter().position(|s| *s == Seg::RtClose);
-    let (inner, tail) = match rt_close {
-        Some(i) => (&after[..i], &after[i + 1..]),
-        None => (after, &[][..]),
-    };
+    let (inner, tail) =
+        rt_close.map_or_else(|| (after, &[][..]), |i| (&after[..i], &after[i + 1..]));
     let mut out = vec![Inline::Ruby {
         base: segs_text(before),
         ruby: segs_text(inner),

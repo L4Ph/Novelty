@@ -64,6 +64,8 @@
 - **Scene**: `tategaki-render` が `Placement` を GPU インスタンスに変えたもの。`glyphs: Vec<GlyphInstance>`（テクスチャ付き四角）、`rects: Vec<RectInstance>`（角丸矩形）、`atlas`、`background`。
 - **Atlas**: 単チャネル（R8）のグリフ画像アトラス。shelf パッキング、スロット間 1px。
 - **wgpu パイプライン**: `glyph`（インスタンス四角 + `textureLoad`）と `rect`（SDF 角丸）の 2 本固定。Vello は使わない。
+- **no_std**: `tategaki-core` は `#![no_std]` + `alloc`。`tategaki-render` は `std` feature 無効時 `no_std` + `alloc`（shaping/アトラス/Scene まで）、`std` 有効時のみ wgpu ホスト(`Renderer`)と PNG 出力。
+- **lint**: `crates/Cargo.toml` の `[workspace.lints]` を全クレートに適用(`unsafe_code = "forbid"` を含む)。各クレートに `[lints] workspace = true`。
 - **避ける**: カスタム描画面に IME・検索欄・設定フォームを自前実装しない（ネイティブの入力部品を重ねる）。視覚回帰の CI golden 画像は作らない。
 
 ## 主要な決定（ADR 参照）

@@ -6,6 +6,23 @@ members = ["tategaki-core", "tategaki-render"]
 version = "0.1.0"
 edition = "2024"
 license = "MIT"
+description = "Vertical Japanese typesetting and wgpu rendering for Novelty"
+repository = "https://github.com/L4Ph/Novelty"
+readme = "README.md"
+keywords = ["japanese", "typography", "vertical-text"]
+categories = ["text-processing"]
 
 [profile.dev]
 debug = 1
+
+[workspace.lints.rust]
+warnings = "deny"
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+all = { level = "deny", priority = -1 }
+pedantic = { level = "deny", priority = -1 }
+nursery = { level = "warn", priority = -1 }
+cargo = { level = "warn", priority = -1 }
+# Transitive duplicates in wgpu/png/swash cannot be deduplicated by us.
+multiple_crate_versions = "allow"
