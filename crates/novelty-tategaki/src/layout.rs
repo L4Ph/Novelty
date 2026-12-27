@@ -2,8 +2,7 @@
 
 use serde_json::Value;
 
-use crate::content::from_hybrid;
-use crate::tategaki;
+use novelty_content::from_hybrid;
 
 /// Lays Hybrid JSON content out for the reader.
 #[must_use]
@@ -20,7 +19,7 @@ pub fn layout(
 ) -> Value {
     let elements = from_hybrid(hybrid).unwrap_or_default();
     if vertical {
-        tategaki::layout_vertical(
+        crate::layout_vertical(
             &elements,
             em,
             line_height,
@@ -30,6 +29,6 @@ pub fn layout(
             page_flip,
         )
     } else {
-        tategaki::layout_horizontal(&elements, em, line_height, width, ruby_enabled)
+        crate::layout_horizontal(&elements, em, line_height, width, ruby_enabled)
     }
 }

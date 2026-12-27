@@ -2,13 +2,11 @@
 
 use serde_json::{Value, json};
 
-use crate::content::Element;
-use crate::tategaki::RUBY_SCALE;
-use crate::tategaki::class::{
-    Cls, aki, can_expand, class_of_char, is_head_prohibited, is_tail_prohibited,
-};
-use crate::tategaki::glyph::{char_extent, glyph_map, horizontal_char_extent};
-use crate::tategaki::parser::{Token, tokens_from_elements};
+use crate::RUBY_SCALE;
+use crate::class::{Cls, aki, can_expand, class_of_char, is_head_prohibited, is_tail_prohibited};
+use crate::glyph::{char_extent, glyph_map, horizontal_char_extent};
+use crate::parser::{Token, tokens_from_elements};
+use novelty_content::Element;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum RubyMode {

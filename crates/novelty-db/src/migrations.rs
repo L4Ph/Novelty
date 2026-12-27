@@ -2,8 +2,8 @@
 
 use sqlx::sqlite::SqlitePool;
 
-use crate::content;
-use crate::db::table_exists;
+use crate::table_exists;
+use novelty_content as content;
 
 const HYBRID_EMPTY: &str = "{\"txt\":\"\",\"rb\":[]}";
 

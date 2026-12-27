@@ -27,11 +27,27 @@ mise run test     # cargo test --workspace
 mise run lean     # build the Lean specification
 ```
 
+## Android signing
+
+NSH does not read Gradle's `key.properties`; `scripts/package-android.sh` maps it to `nsh package` flags.
+
+1. Copy `android/key.properties.example` to `android/key.properties` (or the old `android/app/key.properties`).
+2. Put your upload keystore next to it (default `android/upload-keystore.jks`) and fill in `storeFile`, `keyAlias`, `storePassword` (keep `keyPassword` equal to `storePassword`; NSH takes one keystore password).
+3. Run `mise run package-android -- --format aab` (or `--format apk`).
+
+Never commit `key.properties` or the keystore. The old Flutter release workflow stored them in GitHub secrets `KEYSTORE_BASE64`, `KEY_STORE_PASSWORD`, `KEY_PASSWORD` and `KEY_ALIAS`; decode `KEYSTORE_BASE64` to recover the original upload keystore if it was not kept locally.
+
 ## Layout
 
 - `App.tsx`, `src/`: NSH app UI (TSX)
-- `ext/novelty-native`: Rust nshm (typesetting, parsers, SQLite exposed to TSX)
-- `crates/tategaki-core`: vertical typesetting rules (no_std)
+- `ext/novelty-native`: Rust nshm wrapper exposing the crates below to TSX
+- `crates/tategaki-core`: Lean-derived vertical typesetting rules (no_std)
+- `crates/novelty-content`: Hybrid JSON and inline content model
+- `crates/novelty-parsers`: narou/kakuyomu body HTML parsers
+- `crates/novelty-sites`: narou/kakuyomu API and page parsers
+- `crates/novelty-tategaki`: vertical/horizontal reader layout engine
+- `crates/novelty-db`: SQLite schema, migrations, queries and backups
+- `crates/novelty-platform`: platform file pick/save glue
 - `lean/`: specification of the typesetting rules (Lean 4)
 - `docs/`: ADRs, migration ledger, research notes
 

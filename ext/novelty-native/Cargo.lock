@@ -1408,17 +1408,67 @@ dependencies = [
 ]
 
 [[package]]
-name = "novelty-native"
+name = "novelty-content"
 version = "0.1.0"
 dependencies = [
- "ndk-context",
+ "serde_json",
+]
+
+[[package]]
+name = "novelty-db"
+version = "0.1.0"
+dependencies = [
+ "novelty-content",
+ "novelty-platform",
  "nsh-core",
- "nsh-platform-android",
  "reylo",
  "serde",
  "serde_json",
  "sqlx",
  "tokio",
+]
+
+[[package]]
+name = "novelty-native"
+version = "0.1.0"
+dependencies = [
+ "novelty-content",
+ "novelty-db",
+ "novelty-parsers",
+ "novelty-sites",
+ "novelty-tategaki",
+ "nsh-core",
+]
+
+[[package]]
+name = "novelty-parsers"
+version = "0.1.0"
+dependencies = [
+ "novelty-content",
+]
+
+[[package]]
+name = "novelty-platform"
+version = "0.1.0"
+dependencies = [
+ "ndk-context",
+ "nsh-platform-android",
+]
+
+[[package]]
+name = "novelty-sites"
+version = "0.1.0"
+dependencies = [
+ "novelty-content",
+ "serde_json",
+]
+
+[[package]]
+name = "novelty-tategaki"
+version = "0.1.0"
+dependencies = [
+ "novelty-content",
+ "serde_json",
 ]
 
 [[package]]

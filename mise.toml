@@ -10,38 +10,47 @@ ANDROID_HOME = "{{env.HOME}}/android-sdk"
 ANDROID_SDK_ROOT = "{{env.HOME}}/android-sdk"
 
 [tasks.emulator-list]
-description = "利用可能なエミュレータ(AVD)を一覧表示します"
+description = "List available emulators (AVDs)"
 run = "android emulator list"
 
 [tasks.emulator]
-description = "Androidエミュレータを起動します"
+description = "Start the Android emulator"
 run = "android emulator start medium_phone"
 
 [tasks.run]
-description = "アプリケーションを実行します"
+description = "Run the app"
 run = "nsh run"
 
+[tasks.package-android]
+description = "Package a signed Android APK/AAB using android/key.properties"
+run = "./scripts/package-android.sh"
+
 [tasks.check]
-description = "Rust のフォーマットと clippy を検査します"
+description = "Run rustfmt and clippy for every Rust crate"
 run = """
-(cd ext/novelty-native && cargo fmt --all -- --check && cargo clippy --all-targets -- -D warnings)
-(cd crates/tategaki-core && cargo fmt --all -- --check && cargo clippy --all-targets -- -D warnings)
+for m in crates/*/Cargo.toml ext/novelty-native/Cargo.toml; do
+  d=$(dirname "$m")
+  (cd "$d" && cargo fmt --all -- --check && cargo clippy --all-targets -- -D warnings) || exit 1
+done
 """
 
 [tasks.test]
-description = "Rust のテストを実行します"
+description = "Run tests for every Rust crate"
 run = """
-(cd crates/tategaki-core && cargo test)
-(cd ext/novelty-native && cargo test)
+for m in crates/*/Cargo.toml ext/novelty-native/Cargo.toml; do
+  d=$(dirname "$m")
+  (cd "$d" && cargo test) || exit 1
+done
 """
 
 [tasks.lean]
-description = "Lean の仕様をビルドします"
+description = "Build the Lean specification"
 run = "cd lean && lake build"
 
 [tasks.fmt]
-description = "Rust のフォーマットを整えます"
+description = "Format every Rust crate"
 run = """
-(cd ext/novelty-native && cargo fmt --all)
-(cd crates/tategaki-core && cargo fmt --all)
+for m in crates/*/Cargo.toml ext/novelty-native/Cargo.toml; do
+  cargo fmt --manifest-path "$m" --all || exit 1
+done
 """

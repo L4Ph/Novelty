@@ -22,7 +22,7 @@ NSH is v0.11.1 (2026-12-26), Apache-2.0. It covers iOS/Android/macOS/Windows/Lin
 6. **SQLite stays in Rust.** Schema v20 is preserved for existing users; SQL is written with Reylo typed queries.
 7. **Pin the NSH version.** v0.11 is young and may change APIs; follow up after the rewrite.
 8. **State and theme placement.** Domain state lives in `src/store/` as module-level stores with private signals and accessors/mutators (NSH Coding Guides). Transient view state stays in components; persisted data stays in SQLite. Styling uses semantic tokens in `theme.json` and `src/ui/theme.ts` with `style` objects; Tailwind classes are confined to state variants that `nsh/base` only exposes as classes. `DESIGN.md` is the source of truth for tokens, components, motion and accessibility criteria.
-9. **Split `ext/novelty-native`.** Modules are `content/ parser/ sites/ tategaki/ db/ platform/`.
+9. **Split the Rust logic into crates.** `crates/novelty-content`, `novelty-parsers`, `novelty-sites`, `novelty-tategaki`, `novelty-db` and `novelty-platform`; `ext/novelty-native` is only the nshm wrapper. `crates/tategaki-core` remains the Lean-derived oracle.
 
 ## Consequences
 

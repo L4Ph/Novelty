@@ -2,11 +2,11 @@
 
 use serde_json::{Value, json};
 
-use crate::content::Element;
-use crate::tategaki::RUBY_SCALE;
-use crate::tategaki::class::{class_of_char, is_head_prohibited};
-use crate::tategaki::glyph::char_extent;
-use crate::tategaki::vertical::text_op;
+use crate::RUBY_SCALE;
+use crate::class::{class_of_char, is_head_prohibited};
+use crate::glyph::char_extent;
+use crate::vertical::text_op;
+use novelty_content::Element;
 
 /// Horizontal (yokogaki) layout for a vertical scroll view.
 pub fn layout_horizontal(

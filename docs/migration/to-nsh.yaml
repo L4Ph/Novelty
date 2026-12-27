@@ -107,3 +107,7 @@
   status: done
   note: "Android emulator (medium_phone, x86_64): v19 backup import -> v20 migration, library/explore (narou + kakuyomu rankings)/search (1457 results)/detail/TOC/downloads/history/author/storage (stats, export picker, import)/about FAQ/licenses/gallery/settings, light+dark, max font scale 1.5, offline mode cached reader and error, reader vertical scroll/page flip/horizontal/swipe episode transitions/tap zones/ruby, recovery screen with corrupt DB and restore, TalkBack accessible reader view, toast/menu/dialog."
   evidence: "docs/screenshots/*.png, adb emulator-5554"
+- id: rust-crates-split
+  status: done
+  note: "Split ext/novelty-native modules into crates: novelty-content, novelty-parsers, novelty-sites, novelty-tategaki, novelty-db (Reylo schema/dev.db moved with it), novelty-platform. ext/novelty-native is now only the nshm wrapper. mise/hk/scripts updated; Android x86_64 libnsh.so builds."
+  evidence: "crates/novelty-*, ext/novelty-native/src/lib.rs, mise.toml, hk.pkl, scripts/reylo-dev-db.py"

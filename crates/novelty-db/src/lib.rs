@@ -16,7 +16,7 @@ use sqlx::sqlite::{SqliteConnectOptions, SqlitePool, SqlitePoolOptions};
 
 pub const CURRENT_SCHEMA_VERSION: i64 = 20;
 
-pub(crate) const SCHEMA: &str = include_str!("../../reylo/schema.sql");
+pub(crate) const SCHEMA: &str = include_str!("../reylo/schema.sql");
 
 static POOL: OnceLock<Mutex<Option<SqlitePool>>> = OnceLock::new();
 static ERROR: Mutex<Option<String>> = Mutex::new(None);
@@ -278,7 +278,7 @@ mod tests {
 #[cfg(test)]
 mod db_tests {
     use super::*;
-    use crate::db::queries;
+    use crate::queries;
 
     async fn memory_pool() -> SqlitePool {
         let pool = SqlitePoolOptions::new()

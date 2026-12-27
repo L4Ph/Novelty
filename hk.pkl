@@ -7,8 +7,8 @@ hooks {
     steps {
       ["rustfmt"] {
         glob = List("*.rs")
-        fix = "cargo fmt --manifest-path ext/novelty-native/Cargo.toml --all && cargo fmt --manifest-path crates/tategaki-core/Cargo.toml --all"
-        check = "cargo fmt --manifest-path ext/novelty-native/Cargo.toml --all -- --check && cargo fmt --manifest-path crates/tategaki-core/Cargo.toml --all -- --check"
+        fix = "for m in crates/*/Cargo.toml ext/novelty-native/Cargo.toml; do cargo fmt --manifest-path \"$m\" --all || exit 1; done"
+        check = "for m in crates/*/Cargo.toml ext/novelty-native/Cargo.toml; do cargo fmt --manifest-path \"$m\" --all -- --check || exit 1; done"
       }
     }
   }

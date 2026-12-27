@@ -3,6 +3,7 @@
 pub mod class;
 pub mod glyph;
 pub mod horizontal;
+pub mod layout;
 pub mod orientation;
 pub mod orientation_data;
 pub mod parser;

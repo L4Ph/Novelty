@@ -1,8 +1,8 @@
 //! Tokenizer: digits/letters runs (TCY / rotated), ruby markup and glyph mapping.
 
-use crate::content::Element;
-use crate::tategaki::glyph::glyph_map;
-use crate::tategaki::orientation::is_rotated;
+use crate::glyph::glyph_map;
+use crate::orientation::is_rotated;
+use novelty_content::Element;
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Token {

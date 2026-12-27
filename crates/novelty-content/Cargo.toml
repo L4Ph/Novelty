@@ -1,0 +1,20 @@
+[package]
+name = "novelty-content"
+version = "0.1.0"
+edition = "2024"
+license-file = "../../LICENSE"
+publish = false
+
+[lints.rust]
+warnings = "deny"
+unsafe_code = "forbid"
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }
+pedantic = "allow"
+nursery = "allow"
+cargo = "allow"
+multiple_crate_versions = "allow"
+
+[dependencies]
+serde_json = "1"

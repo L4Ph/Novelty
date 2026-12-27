@@ -14,3 +14,11 @@ novelty_backup*.db
 
 # Reylo のローカル解析キャッシュ
 ext/novelty-native/reylo/.cache/
+
+# Android release signing (never commit)
+android/key.properties
+android/app/key.properties
+android/*.jks
+android/*.keystore
+android/app/*.jks
+android/app/*.keystore

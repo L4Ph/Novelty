@@ -1,6 +1,6 @@
 //! Narou episode body parser (lookup scanner ported from narou_parser).
 
-use crate::content::{Element, decode_entities, strip_tags};
+use novelty_content::{Element, decode_entities, strip_tags};
 
 pub(super) fn push_text(elements: &mut Vec<Element>, text: &str) {
     let trimmed = text.trim();

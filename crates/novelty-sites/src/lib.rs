@@ -17,7 +17,7 @@ fn find_between<'a>(hay: &'a str, start: &str, end: &str) -> Option<&'a str> {
     Some(&hay[s..e])
 }
 
-pub(super) fn attr_value(tag: &str, attr: &str) -> Option<String> {
+pub(crate) fn attr_value(tag: &str, attr: &str) -> Option<String> {
     let pat = format!("{attr}=");
     let idx = tag.find(&pat)? + pat.len();
     let rest = &tag[idx..];
@@ -34,7 +34,7 @@ pub(super) fn attr_value(tag: &str, attr: &str) -> Option<String> {
     }
 }
 
-pub(super) fn episode_json(
+pub(crate) fn episode_json(
     index: i64,
     subtitle: Option<String>,
     url: Option<String>,

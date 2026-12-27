@@ -1,7 +1,7 @@
 //! Kakuyomu episode body parser (tag scanner over widget-episodeBody).
 
-use crate::content::{Element, decode_entities, strip_tags};
-use crate::parser::narou::push_text;
+use crate::narou::push_text;
+use novelty_content::{Element, decode_entities, strip_tags};
 
 /// Parses a kakuyomu episode body HTML (a `widget-episodeBody` div or `<p>` fragment).
 pub fn parse_kakuyomu_content(html: &str) -> Vec<Element> {

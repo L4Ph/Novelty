@@ -1,0 +1,7 @@
+# Copy to android/key.properties (or android/app/key.properties) and point
+# storeFile at your upload keystore. Never commit the real file or keystore.
+# NSH does not read this file directly; `mise run package-android` does.
+storePassword=example_password
+keyPassword=example_password
+keyAlias=example_alias
+storeFile=upload-keystore.jks

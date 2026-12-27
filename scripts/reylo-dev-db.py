@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Creates ext/novelty-native/reylo/dev.db from reylo/schema.sql for Reylo's compile-time type inference."""
+"""Creates crates/novelty-db/reylo/dev.db from reylo/schema.sql for Reylo's compile-time type inference."""
 import pathlib, sqlite3, sys
 
 root = pathlib.Path(__file__).resolve().parent.parent
-crate = root / "ext" / "novelty-native"
+crate = root / "crates" / "novelty-db"
 schema = (crate / "reylo" / "schema.sql").read_text()
 db = crate / "reylo" / "dev.db"
 if db.exists():

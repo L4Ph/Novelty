@@ -3,7 +3,7 @@
 use serde_json::{Value, json};
 use sqlx::sqlite::SqlitePool;
 
-use crate::db::{get_pool, now_ms, row_to_value, value_as_i64, value_as_str};
+use crate::{get_pool, now_ms, row_to_value, value_as_i64, value_as_str};
 
 const NOVEL_SELECT: &str = "";
 

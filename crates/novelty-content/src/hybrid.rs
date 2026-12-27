@@ -2,7 +2,7 @@
 
 use serde_json::{Value, json};
 
-use crate::content::Element;
+use crate::Element;
 
 pub fn to_hybrid(elements: &[Element]) -> String {
     let mut txt = String::new();

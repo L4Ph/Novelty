@@ -2,8 +2,8 @@
 
 use serde_json::{Value, json};
 
-use crate::content::{decode_entities, strip_tags};
-use crate::sites::{attr_value, episode_json, find_between};
+use crate::{attr_value, episode_json, find_between};
+use novelty_content::{decode_entities, strip_tags};
 
 /// Parses a narou table-of-contents page into episodes JSON.
 pub fn narou_parse_episodes(html: &str) -> Value {

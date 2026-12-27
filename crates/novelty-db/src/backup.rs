@@ -7,7 +7,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use serde_json::json;
 use sqlx::sqlite::{SqliteConnectOptions, SqlitePoolOptions};
 
-use crate::db::{
+use crate::{
     CURRENT_SCHEMA_VERSION, close_pool, db_path, get_pool, open_default, table_exists, user_version,
 };
 
@@ -113,7 +113,7 @@ pub async fn export_via_picker(suggested_name: Option<&str>) -> Result<Option<St
     let temp = dir.join(&name);
     let _ = std::fs::remove_file(&temp);
     vacuum_into(&temp).await?;
-    let result = crate::platform::save_file(&temp, &name).await;
+    let result = novelty_platform::save_file(&temp, &name).await;
     let _ = std::fs::remove_file(&temp);
     result
 }
@@ -132,7 +132,7 @@ pub async fn export_direct_via_picker(
         .map_or_else(backup_file_name, str::to_owned);
     let temp = dir.join(&name);
     std::fs::copy(&db_file, &temp).map_err(|e| e.to_string())?;
-    let result = crate::platform::save_file(&temp, &name).await;
+    let result = novelty_platform::save_file(&temp, &name).await;
     let _ = std::fs::remove_file(&temp);
     result
 }
@@ -151,7 +151,7 @@ pub async fn stage_import(picked: &Path) -> Result<PathBuf, String> {
 pub async fn pick_and_stage_import() -> Result<String, String> {
     let dir = nsh_core::cache_dir().ok_or_else(|| "cache directory unavailable".to_owned())?;
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-    let picked = crate::platform::pick_file(&dir).await?;
+    let picked = novelty_platform::pick_file(&dir).await?;
     let Some(picked) = picked else {
         return Ok(json!({"cancelled": true}).to_string());
     };

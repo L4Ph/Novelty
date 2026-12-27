@@ -1,13 +1,13 @@
 //! Parity tests against the Flutter app's fixtures and tategaki behaviour.
 
-use novelty_native::content::{Element, from_hybrid, to_hybrid};
-use novelty_native::parser::{parse_kakuyomu_content, parse_narou_content};
-use novelty_native::sites::{
+use novelty_content::{Element, from_hybrid, to_hybrid};
+use novelty_parsers::{parse_kakuyomu_content, parse_narou_content};
+use novelty_sites::{
     kakuyomu_parse_episode, kakuyomu_parse_first_episode, kakuyomu_parse_ranking,
     kakuyomu_parse_search, kakuyomu_parse_toc, kakuyomu_parse_work, narou_parse_api,
     narou_parse_episodes,
 };
-use novelty_native::tategaki::{Token, layout_vertical, parse_text};
+use novelty_tategaki::{Token, layout_vertical, parse_text};
 
 const NAROU_NOVEL: &str = include_str!("fixtures/narou/novel.json");
 const NAROU_SHORT: &str = include_str!("fixtures/narou/short.json");

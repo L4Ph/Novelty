@@ -2,8 +2,8 @@
 
 use serde_json::{Value, json};
 
-use crate::content::{decode_entities, strip_tags};
-use crate::sites::{attr_value, episode_json, find_between};
+use crate::{attr_value, episode_json, find_between};
+use novelty_content::{decode_entities, strip_tags};
 
 fn parse_apollo_state(html: &str) -> Result<Value, String> {
     let script = html
