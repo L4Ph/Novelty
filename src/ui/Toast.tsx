@@ -41,7 +41,7 @@ export function ToastViewport(props: { entries: ToastEntry[] }) {
                 paddingVertical: space.md,
                 opacity: entry().status === "present" ? 1 : 0,
                 translate: entry().status === "present" ? [0, 0] : [0, 8],
-                transitionProperty: "opacity, translate",
+                transitionProperty: "opacity, transform",
                 transitionDuration: reduceMotion() ? 0 : motion.fast,
                 transitionTimingFunction: motion.easeOut,
               }}

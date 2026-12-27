@@ -71,7 +71,7 @@ function variantStyle(variant: ButtonVariant, size: ButtonSize): ViewStyle {
     backgroundColor: v.bg(),
     borderWidth: v.border ? 1 : 0,
     borderColor: v.border ? v.border() : "transparent",
-    transitionProperty: "transform, background-color, border-color, opacity",
+    transitionProperty: "transform, colors, opacity",
     transitionDuration: motion.instant,
     transitionTimingFunction: motion.easeOut,
   };
@@ -182,7 +182,7 @@ export function IconButton(props: IconButtonProps) {
           backgroundColor: props.selected === true ? color.selected() : v.bg(),
           borderWidth: v.border ? 1 : 0,
           borderColor: v.border ? v.border() : "transparent",
-          transitionProperty: "transform, background-color, border-color, opacity",
+          transitionProperty: "transform, colors, opacity",
           transitionDuration: motion.instant,
           transitionTimingFunction: motion.easeOut,
         },

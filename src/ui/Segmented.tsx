@@ -41,7 +41,7 @@ export function Segmented(props: {
               borderRadius: radius.sm(),
               paddingHorizontal: space.md,
               backgroundColor: active ? color.bg() : "transparent",
-              transitionProperty: "background-color, transform",
+              transitionProperty: "colors, transform",
               transitionDuration: motion.instant,
             }}
             hoverStyle={{ backgroundColor: active ? color.bg() : color.rowHover() }}

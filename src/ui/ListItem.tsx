@@ -37,7 +37,7 @@ export function ListItem(props: ListItemProps) {
           gap: space.md,
           paddingHorizontal: space.lg,
           paddingVertical: space.sm,
-          transitionProperty: "background-color, transform",
+          transitionProperty: "colors, transform",
           transitionDuration: 120,
         }}
         hoverStyle={{ backgroundColor: color.rowHover() }}

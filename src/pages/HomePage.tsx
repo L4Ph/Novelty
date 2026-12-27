@@ -34,7 +34,7 @@ const tabStyle = (selected: boolean) => ({
   opacity: selected ? 1 : 0,
   translate: selected ? ([0, 0] as [number, number]) : ([0, 8] as [number, number]),
   pointerEvents: selected ? ("auto" as const) : ("none" as const),
-  transitionProperty: "opacity, translate",
+  transitionProperty: "opacity, transform",
   transitionDuration: reduceMotion() ? 0 : motion.base,
   transitionTimingFunction: motion.easeOut,
 });
