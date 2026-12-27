@@ -10,18 +10,7 @@ import { Loading } from "../ui/Loading";
 import { AppMenuItem, AppMenuSeparator, MenuPopup, MenuTriggerRow } from "../ui/Menu";
 import { ProgressBar } from "../ui/ProgressBar";
 import { Surface } from "../ui/Surface";
-import {
-  color,
-  divider,
-  dividerTop,
-  flex1,
-  focusRing,
-  radius,
-  row,
-  screen,
-  space,
-  type,
-} from "../ui/theme";
+import { color, divider, dividerTop, flex1, radius, row, space, type } from "../ui/theme";
 import {
   addNovelToLibrary,
   deleteEpisodeBody,
@@ -96,29 +85,35 @@ function EpisodeActions(props: {
   );
 }
 
+function novelStatus(n: data.Novel): string {
+  if (n.novelType === 2) return "短編";
+  if (n.end === 1) return "連載中";
+  return "完結";
+}
+
 export function DetailPage(props: { source: data.Source; workId: string }) {
   const storyExpanded = signal(false);
   const pageCount = signal(1);
 
   const refresh = computed(async () => {
-    props.source;
-    props.workId;
+    const src = props.source;
+    const wid = props.workId;
     const offline = untracked(() => settings().isOfflineMode);
     if (offline) return null;
     try {
-      const info = await data.fetchNovelInfo(props.source, props.workId);
+      const info = await data.fetchNovelInfo(src, wid);
       await data.saveNovelInfo(info);
-      const toc = await data.fetchTocPage(props.source, props.workId, 1, info);
-      if (toc.length) await data.saveToc(props.source, props.workId, toc);
+      const toc = await data.fetchTocPage(src, wid, 1, info);
+      if (toc.length) await data.saveToc(src, wid, toc);
       invalidateLibrary();
       return null;
     } catch (e) {
       if (e instanceof data.NotFoundError) {
-        await data.markPrivate(props.source, props.workId);
+        await data.markPrivate(src, wid);
         invalidateLibrary();
         return null;
       }
-      const cached = await data.novelDetail(props.source, props.workId);
+      const cached = await data.novelDetail(src, wid);
       return {
         error: data.toAppError(e, "最新の作品情報を取得できませんでした"),
         hasCache: cached.novel !== null,
@@ -263,7 +258,14 @@ export function DetailPage(props: { source: data.Source; workId: string }) {
     const n = d?.novel;
     if (!n) return <View />;
     return (
-      <View style={{ gap: space.lg, paddingHorizontal: space.lg, paddingBottom: space.lg, paddingTop: space.lg }}>
+      <View
+        style={{
+          gap: space.lg,
+          paddingHorizontal: space.lg,
+          paddingBottom: space.lg,
+          paddingTop: space.lg,
+        }}
+      >
         {n.isPrivate === true ? (
           <Surface tone="destructive-subtle" style={{ borderColor: color.destructive() }}>
             <Text style={{ ...type.footnote, color: color.destructive() }}>
@@ -274,12 +276,17 @@ export function DetailPage(props: { source: data.Source; workId: string }) {
         {refreshError() ? (
           <Surface tone="warning-subtle" style={{ gap: space.sm }}>
             <Text style={{ ...type.footnote, color: color.fg() }}>
-              {refreshError()!.hasCache
+              {refresh()?.hasCache === true
                 ? "最新の作品情報を取得できませんでした。キャッシュを表示しています。"
-                : refreshError()!.error.message}
+                : (refresh()?.error.message ?? "")}
             </Text>
             <View style={{ ...row, justifyContent: "flex-end" }}>
-              <Button label="再試行" variant="outline" size="sm" onPress={() => refresh.refetch()} />
+              <Button
+                label="再試行"
+                variant="outline"
+                size="sm"
+                onPress={() => refresh.refetch()}
+              />
             </View>
           </Surface>
         ) : null}
@@ -289,7 +296,7 @@ export function DetailPage(props: { source: data.Source; workId: string }) {
           </Text>
           <View style={{ ...row, flexWrap: "wrap", gap: space.sm }}>
             <Badge label={n.source === "narou" ? "なろう" : "カクヨム"} />
-            <Badge label={n.novelType === 2 ? "短編" : n.end === 1 ? "連載中" : "完結"} />
+            <Badge label={novelStatus(n)} />
             {data.metaText(n) ? (
               <Text style={{ ...type.caption, color: color.mutedFg() }}>{data.metaText(n)}</Text>
             ) : null}
@@ -321,19 +328,23 @@ export function DetailPage(props: { source: data.Source; workId: string }) {
         {progress() ? (
           <View style={{ gap: space.xs }}>
             <ProgressBar
-              value={progress()!.total > 0 ? (progress()!.current / progress()!.total) * 100 : 0}
+              value={
+                (progress()?.total ?? 0) > 0
+                  ? ((progress()?.current ?? 0) / (progress()?.total ?? 1)) * 100
+                  : 0
+              }
               label="ダウンロード進捗"
             />
             <Text style={{ ...type.caption, color: color.mutedFg() }}>
-              {`${progress()!.current} / ${progress()!.total} 話`}
+              {`${progress()?.current ?? 0} / ${progress()?.total ?? 0} 話`}
             </Text>
-            {progress()!.error ? (
+            {progress()?.error ? (
               <Text
                 role="alert"
                 accessibilityLiveRegion="assertive"
                 style={{ ...type.caption, color: color.destructive() }}
               >
-                {progress()!.error}
+                {progress()?.error}
               </Text>
             ) : null}
           </View>
@@ -379,7 +390,11 @@ export function DetailPage(props: { source: data.Source; workId: string }) {
         {n.story ? (
           <View style={{ gap: space.xs }}>
             {!isShort() ? (
-              <Text role="header" accessibilityLevel={2} style={{ ...type.bodyStrong, color: color.fg() }}>
+              <Text
+                role="header"
+                accessibilityLevel={2}
+                style={{ ...type.bodyStrong, color: color.fg() }}
+              >
                 あらすじ
               </Text>
             ) : null}
@@ -409,16 +424,26 @@ export function DetailPage(props: { source: data.Source; workId: string }) {
     );
   };
 
+  const readLabel = () => {
+    if (isShort()) return "読む";
+    const last = detail()?.lastReadEpisode;
+    return last ? `第${last}話から読む` : "第1話を読む";
+  };
+
   const readButton = () => (
-    <View style={[{ backgroundColor: color.bg(), paddingHorizontal: space.md, paddingTop: space.md, paddingBottom: "calc(env(safe-area-inset-bottom) + 12px)" }, dividerTop()]}>
+    <View
+      style={[
+        {
+          backgroundColor: color.bg(),
+          paddingHorizontal: space.md,
+          paddingTop: space.md,
+          paddingBottom: "calc(env(safe-area-inset-bottom) + 12px)",
+        },
+        dividerTop(),
+      ]}
+    >
       <Button
-        label={
-          isShort()
-            ? "読む"
-            : detail()?.lastReadEpisode
-              ? `第${detail()?.lastReadEpisode}話から読む`
-              : "第1話を読む"
-        }
+        label={readLabel()}
         icon="book-open"
         onPress={() =>
           nav.push({
@@ -450,8 +475,8 @@ export function DetailPage(props: { source: data.Source; workId: string }) {
       <If when={detailError() !== null}>
         <EmptyState
           icon="circle-alert"
-          title={detailError()!.title}
-          description={detailError()!.message}
+          title={detailError()?.title ?? "エラーが発生しました"}
+          description={detailError()?.message ?? ""}
           action={<Button label="再試行" variant="outline" onPress={() => detail.refetch()} />}
         />
       </If>
@@ -459,7 +484,9 @@ export function DetailPage(props: { source: data.Source; workId: string }) {
         <EmptyState
           icon="circle-alert"
           title={refreshError()?.error.title ?? "作品が見つかりませんでした"}
-          description={refreshError()?.error.message ?? "作品が削除されたか、URL が正しくありません。"}
+          description={
+            refreshError()?.error.message ?? "作品が削除されたか、URL が正しくありません。"
+          }
           action={
             refreshError() ? (
               <Button label="再試行" variant="outline" onPress={() => refresh.refetch()} />
@@ -489,7 +516,11 @@ export function DetailPage(props: { source: data.Source; workId: string }) {
                     dividerTop(),
                   ]}
                 >
-                  <Text role="header" accessibilityLevel={2} style={{ ...type.bodyStrong, color: color.fg() }}>
+                  <Text
+                    role="header"
+                    accessibilityLevel={2}
+                    style={{ ...type.bodyStrong, color: color.fg() }}
+                  >
                     {`全${totalEpisodes()}話`}
                   </Text>
                 </View>

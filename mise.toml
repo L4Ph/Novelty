@@ -21,17 +21,28 @@ run = "android emulator start medium_phone"
 description = "Run the app"
 run = "nsh run"
 
+[tasks.lint]
+description = "Lint TSX/JS with oxlint (including the NSH preset tests)"
+run = "npm run lint && npm run test:lint"
+
+[tasks.fmt-ts]
+description = "Format TSX/JS/JSON with oxfmt"
+run = "npm run fmt"
+
 [tasks.package-android]
 description = "Package a signed Android APK/AAB using android/key.properties"
 run = "./scripts/package-android.sh"
 
 [tasks.check]
-description = "Run rustfmt and clippy for every Rust crate"
+description = "Run rustfmt/clippy and oxfmt/oxlint"
 run = """
 for m in crates/*/Cargo.toml ext/novelty-native/Cargo.toml; do
   d=$(dirname "$m")
   (cd "$d" && cargo fmt --all -- --check && cargo clippy --all-targets -- -D warnings) || exit 1
 done
+npm run fmt:check
+npm run lint
+npm run test:lint
 """
 
 [tasks.test]

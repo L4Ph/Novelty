@@ -74,7 +74,7 @@ pub(crate) fn class_of_char(ch: char) -> Cls {
     Cls::Others
 }
 
-pub(crate) fn is_head_prohibited(cls: Cls) -> bool {
+pub(crate) const fn is_head_prohibited(cls: Cls) -> bool {
     matches!(
         cls,
         Cls::Closing
@@ -91,11 +91,11 @@ pub(crate) fn is_tail_prohibited(cls: Cls) -> bool {
     cls == Cls::Opening
 }
 
-pub(crate) fn is_closing_punctuation(cls: Cls) -> bool {
+pub(crate) const fn is_closing_punctuation(cls: Cls) -> bool {
     matches!(cls, Cls::Closing | Cls::Comma | Cls::Period)
 }
 
-pub(crate) fn is_cjk_like(cls: Cls) -> bool {
+pub(crate) const fn is_cjk_like(cls: Cls) -> bool {
     matches!(
         cls,
         Cls::Kana | Cls::Kanji | Cls::Sutegana | Cls::Prolonged | Cls::Space

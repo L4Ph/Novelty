@@ -8,15 +8,7 @@ import { Loading } from "../ui/Loading";
 import { ProgressBar } from "../ui/ProgressBar";
 import { RowButton } from "../ui/RowButton";
 import { Segmented } from "../ui/Segmented";
-import {
-  color,
-  divider,
-  flex1,
-  row,
-  screen,
-  space,
-  type,
-} from "../ui/theme";
+import { color, divider, flex1, row, screen, space, type } from "../ui/theme";
 import {
   activeDownloads,
   downloadKey,
@@ -141,12 +133,15 @@ export function DownloadsPage() {
     return out;
   };
 
-  const error = () =>
-    partial.error()
-      ? data.toAppError(partial.error(), "ダウンロード一覧を読み込めませんでした")
-      : completed.error()
-        ? data.toAppError(completed.error(), "ダウンロード一覧を読み込めませんでした")
-        : null;
+  const error = () => {
+    if (partial.error()) {
+      return data.toAppError(partial.error(), "ダウンロード一覧を読み込めませんでした");
+    }
+    if (completed.error()) {
+      return data.toAppError(completed.error(), "ダウンロード一覧を読み込めませんでした");
+    }
+    return null;
+  };
 
   return (
     <AppPage title="ダウンロード">
@@ -169,11 +164,11 @@ export function DownloadsPage() {
             />
           </View>
         </View>
-        {error() ? (
+        <If when={error() !== null}>
           <EmptyState
             icon="circle-alert"
-            title={error()!.title}
-            description={error()!.message}
+            title={error()?.title ?? "エラーが発生しました"}
+            description={error()?.message ?? ""}
             action={
               <Button
                 label="再試行"
@@ -185,14 +180,17 @@ export function DownloadsPage() {
               />
             }
           />
-        ) : tab() === "downloading" ? (
-          partial() === undefined && partial.loading() ? (
+        </If>
+        <If when={error() === null && tab() === "downloading"}>
+          <If when={partial() === undefined && partial.loading()}>
             <View style={{ ...flex1, justifyContent: "center" }}>
               <Loading />
             </View>
-          ) : rows().length === 0 ? (
+          </If>
+          <If when={partial() !== undefined && rows().length === 0}>
             <EmptyState icon="download" title="ダウンロード中の小説はありません" />
-          ) : (
+          </If>
+          <If when={rows().length > 0}>
             <List
               each={rows()}
               keyExtractor={(item: Row) =>
@@ -205,35 +203,40 @@ export function DownloadsPage() {
             >
               {(item: () => Row) => <DownloadRow item={item} />}
             </List>
-          )
-        ) : completed() === undefined && completed.loading() ? (
-          <View style={{ ...flex1, justifyContent: "center" }}>
-            <Loading />
-          </View>
-        ) : (completed()?.length ?? 0) === 0 ? (
-          <EmptyState icon="download" title="完了したダウンロードはありません" />
-        ) : (
-          <List
-            each={completed() ?? []}
-            keyExtractor={(s: data.DownloadSummary) => `${s.source}:${s.workId}`}
-            estimatedItemSize={86}
-            style={flex1}
-          >
-            {(s: () => data.DownloadSummary) => (
-              <NovelTile
-                novel={s().novel}
-                onPress={() =>
-                  nav.push({
-                    name: "detail",
-                    source: s().source,
-                    workId: s().workId,
-                    title: s().novel.title ?? "",
-                  })
-                }
-              />
-            )}
-          </List>
-        )}
+          </If>
+        </If>
+        <If when={error() === null && tab() === "completed"}>
+          <If when={completed() === undefined && completed.loading()}>
+            <View style={{ ...flex1, justifyContent: "center" }}>
+              <Loading />
+            </View>
+          </If>
+          <If when={completed() !== undefined && (completed()?.length ?? 0) === 0}>
+            <EmptyState icon="download" title="完了したダウンロードはありません" />
+          </If>
+          <If when={(completed()?.length ?? 0) > 0}>
+            <List
+              each={completed() ?? []}
+              keyExtractor={(s: data.DownloadSummary) => `${s.source}:${s.workId}`}
+              estimatedItemSize={86}
+              style={flex1}
+            >
+              {(s: () => data.DownloadSummary) => (
+                <NovelTile
+                  novel={s().novel}
+                  onPress={() =>
+                    nav.push({
+                      name: "detail",
+                      source: s().source,
+                      workId: s().workId,
+                      title: s().novel.title ?? "",
+                    })
+                  }
+                />
+              )}
+            </List>
+          </If>
+        </If>
       </View>
     </AppPage>
   );

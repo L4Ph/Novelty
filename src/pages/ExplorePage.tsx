@@ -1,5 +1,5 @@
 import { Disclosure } from "../ui/Disclosure";
-import { computed, List, Scroll, signal, Text, View } from "nsh";
+import { computed, List, Scroll, signal, View } from "nsh";
 import * as data from "../data";
 import { NovelTile } from "../components/NovelTile";
 import { Button, IconButton } from "../ui/Button";
@@ -9,7 +9,7 @@ import { Segmented } from "../ui/Segmented";
 import { SelectField } from "../ui/SelectField";
 import { SwitchRow } from "../ui/SwitchRow";
 import { Tabs } from "../ui/Tabs";
-import { color, divider, flex1, row, screen, space, type } from "../ui/theme";
+import { color, divider, flex1, row, screen, space } from "../ui/theme";
 import { libraryRevision, nav, settings } from "../store";
 
 export function ExplorePage(props: { onOpenLibrary: () => void }) {
@@ -91,12 +91,19 @@ export function ExplorePage(props: { onOpenLibrary: () => void }) {
           icon="cloud-off"
           title="オフラインモード中は検索・ランキングを利用できません"
           description="ライブラリの保存済み作品は読めます。"
-          action={<Button label="ライブラリに戻る" variant="outline" onPress={props.onOpenLibrary} />}
+          action={
+            <Button label="ライブラリに戻る" variant="outline" onPress={props.onOpenLibrary} />
+          }
         />
       </If>
       <If when={!settings().isOfflineMode}>
         <View style={screen()}>
-          <View style={[{ ...row, gap: space.sm, paddingHorizontal: space.md, paddingVertical: space.sm }, divider()]}>
+          <View
+            style={[
+              { ...row, gap: space.sm, paddingHorizontal: space.md, paddingVertical: space.sm },
+              divider(),
+            ]}
+          >
             <Segmented
               label="サイト"
               value={source()}
@@ -164,7 +171,14 @@ export function ExplorePage(props: { onOpenLibrary: () => void }) {
                     ]}
                   />
                 </View>
-                <View style={{ ...row, justifyContent: "flex-end", gap: space.sm, paddingHorizontal: space.lg }}>
+                <View
+                  style={{
+                    ...row,
+                    justifyContent: "flex-end",
+                    gap: space.sm,
+                    paddingHorizontal: space.lg,
+                  }}
+                >
                   <Button
                     label="リセット"
                     variant="outline"
@@ -190,11 +204,9 @@ export function ExplorePage(props: { onOpenLibrary: () => void }) {
           <If when={error() !== null}>
             <EmptyState
               icon="circle-alert"
-              title={error()!.title}
-              description={error()!.message}
-              action={
-                <Button label="再試行" variant="outline" onPress={() => ranking.refetch()} />
-              }
+              title={error()?.title ?? "エラーが発生しました"}
+              description={error()?.message ?? ""}
+              action={<Button label="再試行" variant="outline" onPress={() => ranking.refetch()} />}
             />
           </If>
           <If when={ranking() !== undefined && !error() && (ranking()?.novels.length ?? 0) === 0}>
@@ -205,23 +217,23 @@ export function ExplorePage(props: { onOpenLibrary: () => void }) {
             />
           </If>
           <List
-                each={ranking()?.novels ?? []}
-                keyExtractor={(n: data.Novel) => `${n.source}:${n.workId}`}
-                estimatedItemSize={86}
-                style={{ flex: 1 }}
-                onLoadMore={loadMore}
-                loadMoreThreshold={1.5}
-                footer={ranking.loading() ? <Loading label="読み込み中…" compact /> : null}
-              >
-                {(n: () => data.Novel, i: () => number) => (
-                  <NovelTile
-                    novel={n()}
-                    rank={i() + 1}
-                    inLibrary={libSet()?.has(`${n().source}:${n().workId}`) ?? false}
-                    onPress={() => openDetail(n())}
-                  />
-                )}
-              </List>
+            each={ranking()?.novels ?? []}
+            keyExtractor={(n: data.Novel) => `${n.source}:${n.workId}`}
+            estimatedItemSize={86}
+            style={{ flex: 1 }}
+            onLoadMore={loadMore}
+            loadMoreThreshold={1.5}
+            footer={ranking.loading() ? <Loading label="読み込み中…" compact /> : null}
+          >
+            {(n: () => data.Novel, i: () => number) => (
+              <NovelTile
+                novel={n()}
+                rank={i() + 1}
+                inLibrary={libSet()?.has(`${n().source}:${n().workId}`) ?? false}
+                onPress={() => openDetail(n())}
+              />
+            )}
+          </List>
         </View>
       </If>
     </View>

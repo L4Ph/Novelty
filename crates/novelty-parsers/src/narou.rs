@@ -1,4 +1,4 @@
-//! Narou episode body parser (lookup scanner ported from narou_parser).
+//! Narou episode body parser (lookup scanner ported from `narou_parser`).
 
 use novelty_content::{Element, decode_entities, strip_tags};
 
@@ -62,10 +62,7 @@ fn process_ruby_content(inner: &str, elements: &mut Vec<Element>) {
     };
     let base_part = &inner[..rt_start];
     let rest = &inner[rt_start + 4..];
-    let ruby_raw = match rest.find("</rt>") {
-        Some(end) => &rest[..end],
-        None => rest,
-    };
+    let ruby_raw = rest.find("</rt>").map_or(rest, |end| &rest[..end]);
     let base = decode_entities(&clean_ruby_base(base_part));
     let ruby = decode_entities(&strip_tags(ruby_raw));
     if let Some(mark) = kenten_mark(&base, &ruby) {
@@ -79,6 +76,7 @@ fn process_ruby_content(inner: &str, elements: &mut Vec<Element>) {
 }
 
 /// Parses a narou episode body HTML into content elements.
+#[must_use]
 pub fn parse_narou_content(html: &str) -> Vec<Element> {
     let mut elements = Vec::new();
     let bytes = html.as_bytes();

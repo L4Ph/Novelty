@@ -9,6 +9,7 @@ use crate::vertical::text_op;
 use novelty_content::Element;
 
 /// Horizontal (yokogaki) layout for a vertical scroll view.
+#[must_use]
 pub fn layout_horizontal(
     elements: &[Element],
     em: f32,
@@ -27,7 +28,7 @@ pub fn layout_horizontal(
     let mut x = 0.0_f32;
     let mut line = 0_usize;
 
-    let base_y = |line: usize| line as f32 * line_pitch + (line_pitch - em) * 0.5;
+    let base_y = |line: usize| (line_pitch - em).mul_add(0.5, line as f32 * line_pitch);
 
     let next_line = |x: &mut f32, line: &mut usize| {
         *x = 0.0;
@@ -74,7 +75,7 @@ pub fn layout_horizontal(
                     let ruby_width: f32 =
                         ruby_chars.iter().map(|c| char_extent(*c, ruby_size)).sum();
                     let mut rx = start_x + (base_width - ruby_width) / 2.0;
-                    let ry = y - ruby_size * 0.5;
+                    let ry = ruby_size.mul_add(-0.5, y);
                     for ch in &ruby_chars {
                         ops.push(text_op(&ch.to_string(), rx, ry, ruby_size));
                         rx += char_extent(*ch, ruby_size);
@@ -99,7 +100,7 @@ pub fn layout_horizontal(
                     ops.push(text_op(
                         &mark_char.to_string(),
                         mark_x,
-                        y - ruby_size * 0.6,
+                        ruby_size.mul_add(-0.6, y),
                         ruby_size,
                     ));
                     dx += w;

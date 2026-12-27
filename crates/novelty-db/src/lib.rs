@@ -3,6 +3,8 @@
 //! Queries are typed at compile time by Reylo (`reylo::sql` modules) against the
 //! schema in `reylo/schema.sql` and executed on sqlx's SQLite driver.
 
+#![allow(clippy::derive_partial_eq_without_eq)]
+
 pub mod backup;
 pub mod migrations;
 pub mod queries;
@@ -43,6 +45,8 @@ pub(crate) fn now_ms() -> i64 {
         .map_or(0, |d| i64::try_from(d.as_millis()).unwrap_or(i64::MAX))
 }
 
+/// # Errors
+/// Returns an error message when the operation fails.
 pub fn db_path() -> Result<PathBuf, String> {
     let dir = nsh_core::data_dir().ok_or_else(|| "data directory unavailable".to_owned())?;
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
@@ -65,7 +69,9 @@ fn write_migration_error(report: &Value) {
     if let Some(path) = error_report_path() {
         let _ = std::fs::write(path, report.to_string());
     }
-    let mut slot = ERROR.lock().unwrap_or_else(|e| e.into_inner());
+    let mut slot = ERROR
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     *slot = Some(report.to_string());
 }
 
@@ -73,7 +79,9 @@ fn clear_migration_error() {
     if let Some(path) = error_report_path() {
         let _ = std::fs::remove_file(path);
     }
-    let mut slot = ERROR.lock().unwrap_or_else(|e| e.into_inner());
+    let mut slot = ERROR
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     *slot = None;
 }
 
@@ -88,6 +96,7 @@ pub fn migration_error() -> Option<String> {
         .filter(|s| !s.is_empty())
 }
 
+#[must_use]
 pub fn error_report_path_string() -> Option<String> {
     error_report_path().map(|p| p.to_string_lossy().into_owned())
 }
@@ -99,8 +108,7 @@ pub(crate) async fn table_exists(pool: &SqlitePool, name: &str) -> bool {
     .bind(name)
     .fetch_one(pool)
     .await
-    .map(|c| c > 0)
-    .unwrap_or(false)
+    .is_ok_and(|c| c > 0)
 }
 
 pub(crate) async fn user_version(pool: &SqlitePool) -> Result<i64, String> {
@@ -166,6 +174,8 @@ pub(crate) async fn migrate_and_ensure(
 
 /// Opens (or reopens) the app database, migrating the legacy Flutter database
 /// and older schemas up to v20.
+/// # Errors
+/// Returns an error message when the operation fails.
 pub async fn open_default() -> Result<(), String> {
     let path = db_path()?;
     if !path.exists()
@@ -199,18 +209,16 @@ pub async fn open_default() -> Result<(), String> {
 
 /// Closes the open pool (used when swapping the database file).
 pub(crate) async fn close_pool() {
-    let old = {
-        if let Ok(mut slot) = pool_slot().lock() {
-            slot.take()
-        } else {
-            None
-        }
-    };
+    let old = pool_slot()
+        .lock()
+        .map_or_else(|_| None, |mut slot| slot.take());
     if let Some(old) = old {
         old.close().await;
     }
 }
 
+/// # Errors
+/// Returns an error message when the operation fails.
 pub async fn retry_open() -> Result<(), String> {
     close_pool().await;
     open_default().await
@@ -230,7 +238,7 @@ pub(crate) fn value_as_str(v: &Value, key: &str) -> Option<String> {
     v.get(key).and_then(Value::as_str).map(str::to_owned)
 }
 
-/// Converts snake_case object keys to camelCase recursively (for TSX models).
+/// Converts `snake_case` object keys to camelCase recursively (for TSX models).
 pub(crate) fn camelize(value: Value) -> Value {
     match value {
         Value::Object(map) => {
@@ -371,7 +379,7 @@ mod db_tests {
             .await
             .unwrap();
         sqlx::raw_sql(
-            r#"
+            r"
 CREATE TABLE novels (
   source TEXT NOT NULL, work_id TEXT NOT NULL, title TEXT, writer TEXT, story TEXT,
   general_firstup INTEGER, general_lastup INTEGER, novel_updated_at TEXT, cached_at INTEGER,
@@ -387,7 +395,7 @@ INSERT INTO library_entries VALUES ('narou', 'n1', 10);
 INSERT INTO reading_history VALUES ('narou', 'n1', 2, 20, 20);
 INSERT INTO episode_contents VALUES ('narou', 'n1', 1, '[]', 1, NULL);
 PRAGMA user_version = 19;
-"#,
+",
         )
         .execute(&pool)
         .await

@@ -8,14 +8,15 @@ publish = false
 
 [lints.rust]
 warnings = "deny"
-unsafe_code = "deny"
+unsafe_code = "forbid"
 
 [lints.clippy]
 all = { level = "deny", priority = -1 }
-pedantic = "allow"
-nursery = "allow"
-cargo = "allow"
+pedantic = { level = "deny", priority = -1 }
+nursery = { level = "deny", priority = -1 }
+cargo = { level = "deny", priority = -1 }
 multiple_crate_versions = "allow"
+assert_is_empty = "allow"
 
 [dependencies]
 nsh-core = "0.11.1"

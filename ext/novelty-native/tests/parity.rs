@@ -49,7 +49,7 @@ fn narou_api_contract_fixtures() {
     assert_eq!(search["novels"][0]["novelType"], 1);
 
     let ranking = narou_parse_api(NAROU_RANKING).unwrap();
-    assert_eq!(ranking["allCount"], 1273206);
+    assert_eq!(ranking["allCount"], 1_273_206);
     assert_eq!(ranking["novels"][0]["workId"], "n2710db");
     assert_eq!(ranking["novels"][0]["generalAllNo"], 662);
 

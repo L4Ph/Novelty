@@ -1,0 +1,29 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "printWidth": 100,
+  "tabWidth": 2,
+  "useTabs": false,
+  "semi": true,
+  "singleQuote": false,
+  "trailingComma": "all",
+  "ignorePatterns": [
+    "node_modules/**",
+    ".nsh/**",
+    "target/**",
+    "docs/**",
+    "crates/**",
+    "ext/**",
+    "lean/**",
+    "assets/**",
+    ".agents/**",
+    ".github/**",
+    "android/**",
+    "**/*.md",
+    "**/*.yml",
+    "**/*.yaml",
+    "theme.json",
+    "nsh.lock",
+    "package-lock.json",
+    "packages/nsh-oxlint-config/test/**"
+  ]
+}

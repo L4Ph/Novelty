@@ -147,7 +147,13 @@ export function SearchPage(props: { query: SearchQuery }) {
       <View style={screen()}>
         <If when={showForm()}>
           <Scroll style={flex1}>
-            <View style={{ gap: space.lg, padding: space.lg, paddingBottom: "calc(env(safe-area-inset-bottom) + 120px)" }}>
+            <View
+              style={{
+                gap: space.lg,
+                padding: space.lg,
+                paddingBottom: "calc(env(safe-area-inset-bottom) + 120px)",
+              }}
+            >
               <Segmented
                 label="検索サイト"
                 value={source()}
@@ -173,7 +179,11 @@ export function SearchPage(props: { query: SearchQuery }) {
                   <View style={{ ...row, flexWrap: "wrap", columnGap: space.lg }}>
                     <CheckRow label="タイトル" checked={title()} onChange={(v) => title.set(v)} />
                     <CheckRow label="あらすじ" checked={ex()} onChange={(v) => ex.set(v)} />
-                    <CheckRow label="キーワード" checked={keyword()} onChange={(v) => keyword.set(v)} />
+                    <CheckRow
+                      label="キーワード"
+                      checked={keyword()}
+                      onChange={(v) => keyword.set(v)}
+                    />
                     <CheckRow label="作者名" checked={wname()} onChange={(v) => wname.set(v)} />
                   </View>
                 </View>
@@ -240,11 +250,12 @@ export function SearchPage(props: { query: SearchQuery }) {
                 onPress={() => showForm.set(true)}
               />
               <View style={flex1} />
-              {loading() ? (
+              <If when={loading()}>
                 <Text style={{ ...type.caption, color: color.mutedFg() }}>検索中...</Text>
-              ) : items().length > 0 ? (
+              </If>
+              <If when={!loading() && items().length > 0}>
                 <Text style={{ ...type.caption, color: color.mutedFg() }}>{`${allCount()}件`}</Text>
-              ) : null}
+              </If>
             </View>
             {error() !== null ? (
               <View style={{ paddingHorizontal: space.lg, paddingBottom: space.sm, gap: space.xs }}>

@@ -1,0 +1,17 @@
+{
+  "name": "novelty",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "lint": "oxlint .",
+    "fmt": "oxfmt",
+    "fmt:check": "oxfmt --check",
+    "test:lint": "node --test packages/nsh-oxlint-config/test/rules.test.mjs",
+    "test": "npm run test:lint"
+  },
+  "devDependencies": {
+    "nsh-oxlint-config": "file:packages/nsh-oxlint-config",
+    "oxfmt": "^0.84.0",
+    "oxlint": "^1.99.0"
+  }
+}

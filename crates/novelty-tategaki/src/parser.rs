@@ -4,7 +4,7 @@ use crate::glyph::glyph_map;
 use crate::orientation::is_rotated;
 use novelty_content::Element;
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Token {
     Char(char),
     Tcy(String),
@@ -120,7 +120,8 @@ pub(crate) fn try_ruby_markup(
     ))
 }
 
-/// Converts content elements into tategaki tokens (the Flutter TategakiConverter).
+/// Converts content elements into tategaki tokens (the Flutter `TategakiConverter`).
+#[must_use]
 pub fn tokens_from_elements(elements: &[Element], ruby_enabled: bool) -> Vec<Token> {
     let mut out = Vec::new();
     for element in elements {

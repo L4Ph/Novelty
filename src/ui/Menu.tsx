@@ -5,15 +5,7 @@ import {
   MenuSeparator as BaseMenuSeparator,
 } from "nsh/base";
 import { Icon, type IconName } from "./Icon";
-import {
-  color,
-  flex1,
-  menuItem,
-  popupSurface,
-  row,
-  space,
-  type,
-} from "./theme";
+import { color, flex1, menuItem, popupSurface, row, space, type } from "./theme";
 
 export interface MenuPopupProps {
   open: boolean;

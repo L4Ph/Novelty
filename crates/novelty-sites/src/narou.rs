@@ -6,6 +6,7 @@ use crate::{attr_value, episode_json, find_between};
 use novelty_content::{decode_entities, strip_tags};
 
 /// Parses a narou table-of-contents page into episodes JSON.
+#[must_use]
 pub fn narou_parse_episodes(html: &str) -> Value {
     let mut episodes = Vec::new();
     let mut pos = 0;
@@ -44,51 +45,55 @@ pub fn narou_parse_episodes(html: &str) -> Value {
                 parts.iter().rev().find_map(|p| p.parse::<i64>().ok())
             })
             .unwrap_or(0);
-        let (update, revised) = match chunk.find("p-eplist__update") {
-            Some(i) => {
-                let tag_end = chunk[i..].find('>').map_or(chunk.len(), |g| i + g + 1);
-                let end = chunk[tag_end..]
-                    .find("</div>")
-                    .map_or(chunk.len(), |c| tag_end + c);
-                let raw = strip_tags(&chunk[tag_end..end]);
-                let update_text = {
-                    let mut out = String::new();
-                    let mut depth = 0;
-                    for ch in raw.chars() {
-                        match ch {
-                            '（' | '(' => depth += 1,
-                            '）' | ')' => depth = (depth - 1).max(0),
-                            _ if depth == 0 => out.push(ch),
-                            _ => {}
-                        }
+        let (update, revised) = chunk.find("p-eplist__update").map_or((None, None), |i| {
+            let tag_end = chunk[i..].find('>').map_or(chunk.len(), |g| i + g + 1);
+            let end = chunk[tag_end..]
+                .find("</div>")
+                .map_or(chunk.len(), |c| tag_end + c);
+            let raw = strip_tags(&chunk[tag_end..end]);
+            let update_text = {
+                let mut out = String::new();
+                let mut depth = 0;
+                for ch in raw.chars() {
+                    match ch {
+                        '（' | '(' => depth += 1,
+                        '）' | ')' => depth = (depth - 1).max(0),
+                        _ if depth == 0 => out.push(ch),
+                        _ => {}
                     }
-                    out.trim().to_owned()
-                };
-                let revised_attr = chunk[i..end]
-                    .find("<span")
-                    .and_then(|s| {
-                        let tag_end = chunk[i + s..].find('>').map(|g| i + s + g + 1)?;
-                        attr_value(&chunk[i + s..tag_end], "title")
-                    })
-                    .map(|t| t.replace(" 改稿", "").trim().to_owned());
-                (
-                    if update_text.is_empty() {
-                        None
-                    } else {
-                        Some(update_text)
-                    },
-                    revised_attr.filter(|r| !r.is_empty()),
-                )
-            }
-            None => (None, None),
-        };
-        episodes.push(episode_json(index, subtitle, url, update, revised));
+                }
+                out.trim().to_owned()
+            };
+            let revised_attr = chunk[i..end]
+                .find("<span")
+                .and_then(|s| {
+                    let tag_end = chunk[i + s..].find('>').map(|g| i + s + g + 1)?;
+                    attr_value(&chunk[i + s..tag_end], "title")
+                })
+                .map(|t| t.replace(" 改稿", "").trim().to_owned());
+            (
+                if update_text.is_empty() {
+                    None
+                } else {
+                    Some(update_text)
+                },
+                revised_attr.filter(|r| !r.is_empty()),
+            )
+        });
+        episodes.push(episode_json(
+            index,
+            subtitle.as_deref(),
+            url.as_deref(),
+            update.as_deref(),
+            revised.as_deref(),
+        ));
         pos = next.max(after);
     }
     Value::Array(episodes)
 }
 
 /// Parses a narou episode page into `{ title, index, bodyHtml }`.
+#[must_use]
 pub fn narou_parse_episode(html: &str, is_short: bool) -> Value {
     let title = if is_short {
         find_between(html, "p-novel__title\">", "</h1>")
@@ -185,6 +190,8 @@ fn novel_from_narou(item: &Value) -> Value {
 }
 
 /// Parses a narou API JSON response into `{ allCount, novels }`.
+/// # Errors
+/// Returns an error message when the operation fails.
 pub fn narou_parse_api(text: &str) -> Result<Value, String> {
     let value: Value = serde_json::from_str(text).map_err(|e| e.to_string())?;
     let items = match value {

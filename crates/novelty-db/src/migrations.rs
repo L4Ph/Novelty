@@ -136,24 +136,24 @@ INSERT OR IGNORE INTO library_entries (ncode, added_at) SELECT ncode, added_at F
     if table_exists(pool, "history").await {
         raw(
             pool,
-            r#"
+            r"
 INSERT OR IGNORE INTO novels (ncode, cached_at)
   SELECT ncode, viewed_at FROM history WHERE viewed_at IS NOT NULL;
 UPDATE novels SET cached_at = (SELECT viewed_at FROM history WHERE history.ncode = novels.ncode)
   WHERE EXISTS (SELECT 1 FROM history WHERE history.ncode = novels.ncode);
 INSERT OR IGNORE INTO reading_history (ncode, last_episode_id, viewed_at, updated_at)
   SELECT ncode, last_episode, viewed_at, updated_at FROM history;
-"#,
+",
         )
         .await?;
     }
     if table_exists(pool, "cached_episodes").await {
         raw(
             pool,
-            r#"
+            r"
 INSERT OR IGNORE INTO episodes (ncode, episode_id, content, fetched_at, revised_at)
   SELECT ncode, episode, content, cached_at, revised FROM cached_episodes;
-"#,
+",
         )
         .await?;
     }
@@ -167,7 +167,7 @@ INSERT OR IGNORE INTO episodes (ncode, episode_id, content, fetched_at, revised_
 async fn migrate_to_v16(pool: &SqlitePool, from: i64) -> Result<(), String> {
     raw(
         pool,
-        r#"
+        r"
 CREATE TABLE IF NOT EXISTS episode_list_entries (
   ncode TEXT NOT NULL, episode_id INTEGER NOT NULL, subtitle TEXT, url TEXT,
   published_at TEXT, revised_at TEXT, fetched_at INTEGER,
@@ -177,13 +177,13 @@ CREATE TABLE IF NOT EXISTS episode_contents (
   ncode TEXT NOT NULL, episode_id INTEGER NOT NULL, content TEXT,
   fetched_at INTEGER, revised_at TEXT, PRIMARY KEY (ncode, episode_id)
 );
-"#,
+",
     )
     .await?;
     if table_exists(pool, "episodes").await {
         raw(
             pool,
-            r#"
+            r"
 INSERT OR IGNORE INTO episode_list_entries (ncode, episode_id, subtitle, url, published_at, revised_at, fetched_at)
   SELECT ncode, episode_id, subtitle, url, published_at, revised_at, NULL FROM episodes;
 UPDATE episode_list_entries SET
@@ -200,7 +200,7 @@ UPDATE episode_contents SET
   revised_at = (SELECT revised_at FROM episodes e WHERE e.ncode = episode_contents.ncode AND e.episode_id = episode_contents.episode_id)
   WHERE EXISTS (SELECT 1 FROM episodes e WHERE e.ncode = episode_contents.ncode AND e.episode_id = episode_contents.episode_id);
 DROP TABLE IF EXISTS episodes;
-"#,
+",
         )
         .await?;
     }

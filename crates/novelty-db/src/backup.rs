@@ -11,16 +11,18 @@ use crate::{
     CURRENT_SCHEMA_VERSION, close_pool, db_path, get_pool, open_default, table_exists, user_version,
 };
 
+#[must_use]
 pub fn pending_import_path() -> Option<PathBuf> {
     db_path()
         .ok()
         .map(|p| p.with_file_name("novelty.db.import_pending"))
 }
 
+#[allow(clippy::many_single_char_names)]
 fn backup_file_name() -> String {
     let secs = SystemTime::now()
         .duration_since(UNIX_EPOCH)
-        .map_or(0, |d| d.as_secs() as i64);
+        .map_or(0, |d| i64::try_from(d.as_secs()).unwrap_or(i64::MAX));
     let days = secs.div_euclid(86_400);
     let rem = secs.rem_euclid(86_400);
     let (y, m, d) = civil_from_days(days);
@@ -28,7 +30,8 @@ fn backup_file_name() -> String {
     format!("novelty_backup_{y:04}{m:02}{d:02}_{h:02}{mi:02}{s:02}_v{CURRENT_SCHEMA_VERSION}.db")
 }
 
-fn civil_from_days(z: i64) -> (i64, i64, i64) {
+#[allow(clippy::many_single_char_names)]
+const fn civil_from_days(z: i64) -> (i64, i64, i64) {
     let z = z + 719_468;
     let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
     let doe = z - era * 146_097;
@@ -42,6 +45,8 @@ fn civil_from_days(z: i64) -> (i64, i64, i64) {
 }
 
 /// Checks that `path` is a readable Novelty backup this app can migrate.
+/// # Errors
+/// Returns an error message when the operation fails.
 pub async fn validate_backup(path: &Path) -> Result<(), String> {
     let meta = std::fs::metadata(path).map_err(|_| "ファイルが空か壊れています".to_owned())?;
     if meta.len() < 100 {
@@ -93,6 +98,8 @@ pub async fn validate_backup(path: &Path) -> Result<(), String> {
 }
 
 /// Copies the database consistently into `dest` with `VACUUM INTO`.
+/// # Errors
+/// Returns an error message when the operation fails.
 pub async fn vacuum_into(dest: &Path) -> Result<(), String> {
     let escaped = dest.to_string_lossy().replace('\'', "''");
     let pool = get_pool()?;
@@ -104,6 +111,8 @@ pub async fn vacuum_into(dest: &Path) -> Result<(), String> {
         .map_err(|e| e.to_string())
 }
 
+/// # Errors
+/// Returns an error message when the operation fails.
 pub async fn export_via_picker(suggested_name: Option<&str>) -> Result<Option<String>, String> {
     let dir = nsh_core::cache_dir().ok_or_else(|| "cache directory unavailable".to_owned())?;
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
@@ -118,6 +127,8 @@ pub async fn export_via_picker(suggested_name: Option<&str>) -> Result<Option<St
     result
 }
 
+/// # Errors
+/// Returns an error message when the operation fails.
 pub async fn export_direct_via_picker(
     suggested_name: Option<&str>,
 ) -> Result<Option<String>, String> {
@@ -138,6 +149,8 @@ pub async fn export_direct_via_picker(
 }
 
 /// Validates `picked` and stages it as `novelty.db.import_pending`.
+/// # Errors
+/// Returns an error message when the operation fails.
 pub async fn stage_import(picked: &Path) -> Result<PathBuf, String> {
     validate_backup(picked).await?;
     let pending = pending_import_path().ok_or_else(|| "data directory unavailable".to_owned())?;
@@ -148,6 +161,8 @@ pub async fn stage_import(picked: &Path) -> Result<PathBuf, String> {
     Ok(pending)
 }
 
+/// # Errors
+/// Returns an error message when the operation fails.
 pub async fn pick_and_stage_import() -> Result<String, String> {
     let dir = nsh_core::cache_dir().ok_or_else(|| "cache directory unavailable".to_owned())?;
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
@@ -168,6 +183,8 @@ pub async fn pick_and_stage_import() -> Result<String, String> {
 }
 
 /// Swaps the staged database in, keeping the previous one as `.bak`.
+/// # Errors
+/// Returns an error message when the operation fails.
 pub async fn apply_import(pending: &Path) -> Result<(), String> {
     if !pending.exists() {
         return Err(format!(

@@ -1,16 +1,7 @@
 import { Text, View, type JSX } from "nsh";
 import { Button as BaseButton } from "nsh/base";
 import { Icon, type IconName } from "./Icon";
-import {
-  color,
-  divider,
-  flex1,
-  focusRing,
-  row,
-  space,
-  touchTarget,
-  type,
-} from "./theme";
+import { color, divider, flex1, focusRing, row, space, touchTarget, type } from "./theme";
 
 export interface ListItemProps {
   title: string;

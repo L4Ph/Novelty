@@ -1,11 +1,4 @@
-import {
-  colorScheme,
-  platform,
-  token,
-  type InputStyle,
-  type TextStyle,
-  type ViewStyle,
-} from "nsh";
+import { colorScheme, platform, token, type InputStyle, type TextStyle, type ViewStyle } from "nsh";
 
 /** Semantic color tokens from theme.json (reactive when read in a style binding). */
 export const color = {
@@ -147,9 +140,6 @@ export const focusRing = (): ViewStyle => ({
 export const wash = (hex: string, strength: number): string => {
   const s = hex.replace("#", "");
   if (s.length < 6) return hex;
-  const r = parseInt(s.slice(0, 2), 16);
-  const g = parseInt(s.slice(2, 4), 16);
-  const b = parseInt(s.slice(4, 6), 16);
   const a = Math.round(strength * 255)
     .toString(16)
     .padStart(2, "0");

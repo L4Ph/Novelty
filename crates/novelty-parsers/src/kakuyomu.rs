@@ -4,6 +4,7 @@ use crate::narou::push_text;
 use novelty_content::{Element, decode_entities, strip_tags};
 
 /// Parses a kakuyomu episode body HTML (a `widget-episodeBody` div or `<p>` fragment).
+#[must_use]
 pub fn parse_kakuyomu_content(html: &str) -> Vec<Element> {
     let body = extract_div_by_class(html, "widget-episodeBody").unwrap_or_else(|| html.to_owned());
     let mut elements = Vec::new();
@@ -22,12 +23,10 @@ pub fn parse_kakuyomu_content(html: &str) -> Vec<Element> {
         };
         let inner = &body[tag_end..tag_end + close];
         let is_blank = open_tag.contains("blank") || strip_tags(inner).trim().is_empty();
-        if is_blank {
-            elements.push(Element::NewLine);
-        } else {
+        if !is_blank {
             parse_inline_html(inner, &mut elements);
-            elements.push(Element::NewLine);
         }
+        elements.push(Element::NewLine);
         pos = tag_end + close + 4;
     }
     elements

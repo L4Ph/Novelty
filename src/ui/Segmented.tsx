@@ -1,16 +1,7 @@
 import { Text } from "nsh";
 import { Toggle, ToggleGroup } from "nsh/base";
 import { Icon, type IconName } from "./Icon";
-import {
-  color,
-  focusRing,
-  motion,
-  radius,
-  row,
-  space,
-  touchTarget,
-  type,
-} from "./theme";
+import { color, focusRing, motion, radius, row, space, touchTarget, type } from "./theme";
 
 /** A single-choice segmented control wrapping ToggleGroup / Toggle. */
 export function Segmented(props: {
@@ -60,11 +51,7 @@ export function Segmented(props: {
           >
             <>
               {option.icon ? (
-                <Icon
-                  name={option.icon}
-                  size="sm"
-                  tone={active ? "primary" : "muted"}
-                />
+                <Icon name={option.icon} size="sm" tone={active ? "primary" : "muted"} />
               ) : null}
               <Text
                 style={{

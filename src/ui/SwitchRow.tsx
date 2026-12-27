@@ -1,15 +1,6 @@
 import { Text, View, type ViewRef } from "nsh";
 import { Switch } from "nsh/base";
-import {
-  color,
-  flex1,
-  focusRing,
-  radius,
-  row,
-  space,
-  touchTarget,
-  type,
-} from "./theme";
+import { color, flex1, focusRing, radius, row, space, touchTarget, type } from "./theme";
 
 /** A setting switch with label and optional description. */
 export function SwitchRow(props: {
@@ -34,7 +25,11 @@ export function SwitchRow(props: {
       <View style={{ ...flex1, gap: 2 }}>
         <Text style={{ ...type.body, color: color.fg() }}>{props.title}</Text>
         {props.subtitle ? (
-          <View ref={(node) => { subtitleRef = node; }}>
+          <View
+            ref={(node) => {
+              subtitleRef = node;
+            }}
+          >
             <Text style={{ ...type.footnote, color: color.mutedFg() }}>{props.subtitle}</Text>
           </View>
         ) : null}
@@ -48,7 +43,12 @@ export function SwitchRow(props: {
         accessibilityDescribedBy={props.subtitle ? subtitleRef : null}
         testID={props.testID}
         hitSlop={8}
-        style={{ minHeight: touchTarget, minWidth: 64, justifyContent: "center", alignItems: "flex-end" }}
+        style={{
+          minHeight: touchTarget,
+          minWidth: 64,
+          justifyContent: "center",
+          alignItems: "flex-end",
+        }}
         focusVisibleStyle={focusRing()}
         trackClass="bg-input checked:bg-primary transition-colors motion-reduce:transition-none"
         trackStyle={{ height: 28, width: 48, borderRadius: radius.full(), padding: 2 }}

@@ -20,9 +20,7 @@ export function AppPage(props: {
       header={<PageHeader title={props.title} headerRight={props.headerRight} />}
       headerTitle={
         props.headerTitle ?? (
-          <Text style={{ ...type.callout, fontWeight: 600, color: color.fg() }}>
-            {props.title}
-          </Text>
+          <Text style={{ ...type.callout, fontWeight: 600, color: color.fg() }}>{props.title}</Text>
         )
       }
       headerRight={props.headerRight}

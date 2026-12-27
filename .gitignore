@@ -1,5 +1,6 @@
 .nsh/
 target/
+node_modules/
 .env
 mise.local.toml
 novelty_backup*.db

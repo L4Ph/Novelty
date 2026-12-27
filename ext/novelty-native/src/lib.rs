@@ -62,10 +62,10 @@ impl Parsers {
     #[must_use]
     #[allow(clippy::needless_pass_by_value)]
     pub fn content_markup(hybrid: String, ruby_enabled: bool) -> String {
-        match from_hybrid(&hybrid) {
-            Ok(elements) => to_markup(&elements, ruby_enabled),
-            Err(_) => String::new(),
-        }
+        from_hybrid(&hybrid).map_or_else(
+            |_| String::new(),
+            |elements| to_markup(&elements, ruby_enabled),
+        )
     }
 
     /// Parses a narou table-of-contents page into episodes JSON.
@@ -84,18 +84,24 @@ impl Parsers {
 
     /// Parses a narou API JSON response into `{ allCount, novels }`.
     #[allow(clippy::needless_pass_by_value)]
+    /// # Errors
+    /// Returns an error message when the operation fails.
     pub fn narou_api(json: String) -> Result<String, String> {
         novelty_sites::narou_parse_api(&json).map(|v| v.to_string())
     }
 
     /// Parses a kakuyomu work page into a novel JSON.
     #[allow(clippy::needless_pass_by_value)]
+    /// # Errors
+    /// Returns an error message when the operation fails.
     pub fn kakuyomu_work(html: String, work_id: String) -> Result<String, String> {
         novelty_sites::kakuyomu_parse_work(&html, &work_id).map(|v| v.to_string())
     }
 
     /// Finds the first episode id in a kakuyomu work page.
     #[allow(clippy::needless_pass_by_value)]
+    /// # Errors
+    /// Returns an error message when the operation fails.
     pub fn kakuyomu_first_episode(html: String, work_id: String) -> Result<String, String> {
         novelty_sites::kakuyomu_parse_first_episode(&html, &work_id)
     }
@@ -116,12 +122,16 @@ impl Parsers {
 
     /// Parses a kakuyomu search page into `{ allCount, novels }`.
     #[allow(clippy::needless_pass_by_value)]
+    /// # Errors
+    /// Returns an error message when the operation fails.
     pub fn kakuyomu_search(html: String) -> Result<String, String> {
         novelty_sites::kakuyomu_parse_search(&html).map(|v| v.to_string())
     }
 
     /// Parses a kakuyomu ranking page into `{ hasNextPage, novels }`.
     #[allow(clippy::needless_pass_by_value)]
+    /// # Errors
+    /// Returns an error message when the operation fails.
     pub fn kakuyomu_ranking(html: String) -> Result<String, String> {
         novelty_sites::kakuyomu_parse_ranking(&html).map(|v| v.to_string())
     }
@@ -134,6 +144,8 @@ pub struct Db;
 #[module]
 impl Db {
     /// Opens (or reopens) the database, running schema migrations (v12..v20).
+    /// # Errors
+    /// Returns an error message when the operation fails.
     pub async fn open() -> Result<(), String> {
         novelty_db::open_default().await
     }
@@ -162,18 +174,24 @@ impl Db {
     }
 
     /// Retries opening the database after a migration failure.
+    /// # Errors
+    /// Returns an error message when the operation fails.
     pub async fn retry_open() -> Result<(), String> {
         novelty_db::retry_open().await
     }
 
     /// Exports the database through the system save picker; returns the saved name or null.
     #[allow(clippy::needless_pass_by_value)]
+    /// # Errors
+    /// Returns an error message when the operation fails.
     pub async fn backup_export(suggested_name: Option<String>) -> Result<Option<String>, String> {
         novelty_db::backup::export_via_picker(suggested_name.as_deref()).await
     }
 
     /// Copies the raw database file through the save picker (recovery screen).
     #[allow(clippy::needless_pass_by_value)]
+    /// # Errors
+    /// Returns an error message when the operation fails.
     pub async fn backup_export_direct(
         suggested_name: Option<String>,
     ) -> Result<Option<String>, String> {
@@ -181,52 +199,70 @@ impl Db {
     }
 
     /// Picks a backup file, validates it and stages it for import.
+    /// # Errors
+    /// Returns an error message when the operation fails.
     pub async fn backup_import_pick() -> Result<String, String> {
         novelty_db::backup::pick_and_stage_import().await
     }
 
     /// Swaps a staged backup in, migrating it on open.
     #[allow(clippy::needless_pass_by_value)]
+    /// # Errors
+    /// Returns an error message when the operation fails.
     pub async fn backup_import_apply(pending_path: String) -> Result<(), String> {
         novelty_db::backup::apply_import(std::path::Path::new(&pending_path)).await
     }
 
     /// Library novels joined with reading progress.
+    /// # Errors
+    /// Returns an error message when the operation fails.
     pub async fn library() -> Result<String, String> {
         novelty_db::queries::library().await
     }
 
     /// Searches library novels by title, writer or story.
     #[allow(clippy::needless_pass_by_value)]
+    /// # Errors
+    /// Returns an error message when the operation fails.
     pub async fn library_search(query: String) -> Result<String, String> {
         novelty_db::queries::library_search(&query).await
     }
 
     /// Reading history ordered by last viewed.
+    /// # Errors
+    /// Returns an error message when the operation fails.
     pub async fn history() -> Result<String, String> {
         novelty_db::queries::history().await
     }
 
     /// One novel with its TOC and library flag.
     #[allow(clippy::needless_pass_by_value)]
+    /// # Errors
+    /// Returns an error message when the operation fails.
     pub async fn novel(source: String, work_id: String) -> Result<String, String> {
         novelty_db::queries::novel(&source, &work_id).await
     }
 
     /// Inserts or updates a novel row.
     #[allow(clippy::needless_pass_by_value)]
+    /// # Errors
+    /// Returns an error message when the operation fails.
     pub async fn upsert_novel(novel: String) -> Result<(), String> {
         novelty_db::queries::upsert_novel(&novel).await
     }
 
     /// Replaces the stored TOC for a novel.
     #[allow(clippy::needless_pass_by_value)]
+    /// # Errors
+    /// Returns an error message when the operation fails.
     pub async fn set_toc(source: String, work_id: String, episodes: String) -> Result<(), String> {
         novelty_db::queries::set_toc(&source, &work_id, &episodes).await
     }
 
     /// Saves an episode body (Hybrid JSON) and its metadata.
     #[allow(clippy::too_many_arguments, clippy::needless_pass_by_value)]
+    /// # Errors
+    /// Returns an error message when the operation fails.
     pub async fn save_episode(
         source: String,
         work_id: String,
@@ -252,6 +288,8 @@ impl Db {
 
     /// Reads a cached episode (`{ content, subtitle, url, revisedAt, fetchedAt }`).
     #[allow(clippy::needless_pass_by_value)]
+    /// # Errors
+    /// Returns an error message when the operation fails.
     pub async fn get_episode(
         source: String,
         work_id: String,
@@ -268,12 +306,16 @@ impl Db {
 
     /// Adds a novel to the library.
     #[allow(clippy::needless_pass_by_value)]
+    /// # Errors
+    /// Returns an error message when the operation fails.
     pub async fn add_library(source: String, work_id: String) -> Result<(), String> {
         novelty_db::queries::add_library(&source, &work_id).await
     }
 
     /// Removes a novel from the library; optionally clears downloaded bodies.
     #[allow(clippy::needless_pass_by_value)]
+    /// # Errors
+    /// Returns an error message when the operation fails.
     pub async fn remove_library(
         source: String,
         work_id: String,
@@ -284,6 +326,8 @@ impl Db {
 
     /// Records that an episode was read.
     #[allow(clippy::needless_pass_by_value)]
+    /// # Errors
+    /// Returns an error message when the operation fails.
     pub async fn add_history(
         source: String,
         work_id: String,
@@ -300,24 +344,32 @@ impl Db {
 
     /// Removes a history entry.
     #[allow(clippy::needless_pass_by_value)]
+    /// # Errors
+    /// Returns an error message when the operation fails.
     pub async fn delete_history(source: String, work_id: String) -> Result<(), String> {
         novelty_db::queries::delete_history(&source, &work_id).await
     }
 
     /// Deletes a novel and all its data.
     #[allow(clippy::needless_pass_by_value)]
+    /// # Errors
+    /// Returns an error message when the operation fails.
     pub async fn delete_novel(source: String, work_id: String) -> Result<(), String> {
         novelty_db::queries::delete_novel(&source, &work_id).await
     }
 
     /// Deletes downloaded episode bodies for a novel.
     #[allow(clippy::needless_pass_by_value)]
+    /// # Errors
+    /// Returns an error message when the operation fails.
     pub async fn delete_downloaded(source: String, work_id: String) -> Result<(), String> {
         novelty_db::queries::delete_downloaded(&source, &work_id).await
     }
 
     /// Deletes one cached episode body.
     #[allow(clippy::needless_pass_by_value)]
+    /// # Errors
+    /// Returns an error message when the operation fails.
     pub async fn delete_episode_content(
         source: String,
         work_id: String,
@@ -328,16 +380,22 @@ impl Db {
 
     /// Marks a novel as private/deleted (placeholder row).
     #[allow(clippy::needless_pass_by_value)]
+    /// # Errors
+    /// Returns an error message when the operation fails.
     pub async fn mark_private(source: String, work_id: String) -> Result<(), String> {
         novelty_db::queries::mark_private(&source, &work_id).await
     }
 
     /// Database counts and content size.
+    /// # Errors
+    /// Returns an error message when the operation fails.
     pub async fn stats() -> Result<String, String> {
         novelty_db::queries::stats().await
     }
 
     /// Download summaries: status 1 = downloading, 2 = completed.
+    /// # Errors
+    /// Returns an error message when the operation fails.
     pub async fn downloads(status: i64) -> Result<String, String> {
         novelty_db::queries::download_summaries(status).await
     }
@@ -350,6 +408,8 @@ impl Db {
 
     /// Writes a preference value.
     #[allow(clippy::needless_pass_by_value)]
+    /// # Errors
+    /// Returns an error message when the operation fails.
     pub async fn pref_set(key: String, value: String) -> Result<(), String> {
         novelty_db::queries::pref_set(&key, &value).await
     }

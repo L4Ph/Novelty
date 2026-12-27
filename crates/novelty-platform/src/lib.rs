@@ -16,11 +16,17 @@ pub async fn save_file(source: &Path, suggested_name: &str) -> Result<Option<Str
 }
 
 #[cfg(not(target_os = "android"))]
+#[allow(clippy::unused_async)]
+/// # Errors
+/// Returns an error message when the operation fails.
 pub async fn pick_file(_cache_dir: &Path) -> Result<Option<String>, String> {
     Err("このプラットフォームではアプリ内バックアップに対応していません".to_owned())
 }
 
 #[cfg(not(target_os = "android"))]
+#[allow(clippy::unused_async)]
+/// # Errors
+/// Returns an error message when the operation fails.
 pub async fn save_file(_source: &Path, _suggested_name: &str) -> Result<Option<String>, String> {
     Err("このプラットフォームではアプリ内バックアップに対応していません".to_owned())
 }

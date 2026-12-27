@@ -1,0 +1,26 @@
+{
+  "name": "nsh-oxlint-config",
+  "version": "0.1.0",
+  "description": "Oxlint rules derived from the Native Shell (NSH) documentation.",
+  "license": "SEE LICENSE IN ../../LICENSE",
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "plugin.js",
+    "README.md"
+  ],
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.js"
+    },
+    "./plugin": "./plugin.js"
+  },
+  "scripts": {
+    "test": "node --test test/rules.test.mjs"
+  },
+  "peerDependencies": {
+    "oxlint": ">=1.99.0"
+  }
+}

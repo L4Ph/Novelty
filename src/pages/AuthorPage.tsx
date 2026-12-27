@@ -35,20 +35,23 @@ export function AuthorPage(props: { userId: number }) {
   return (
     <AppPage title={title()}>
       <View style={flex1}>
-        {result() === undefined && result.loading() ? (
+        <If when={result() === undefined && result.loading()}>
           <View style={{ flex: 1, justifyContent: "center" }}>
             <Loading />
           </View>
-        ) : error() ? (
+        </If>
+        <If when={error() !== null}>
           <EmptyState
             icon="circle-alert"
-            title={error()!.title}
-            description={error()!.message}
+            title={error()?.title ?? "エラーが発生しました"}
+            description={error()?.message ?? ""}
             action={<Button label="再試行" variant="outline" onPress={() => result.refetch()} />}
           />
-        ) : (result()?.length ?? 0) === 0 ? (
+        </If>
+        <If when={result() !== undefined && !error() && (result()?.length ?? 0) === 0}>
           <EmptyState icon="search" title="作品が見つかりませんでした" />
-        ) : (
+        </If>
+        <If when={(result()?.length ?? 0) > 0}>
           <List
             each={result() ?? []}
             keyExtractor={(n: data.Novel, i: number) => `${n.source}:${n.workId}:${i}`}
@@ -82,7 +85,7 @@ export function AuthorPage(props: { userId: number }) {
               />
             )}
           </List>
-        )}
+        </If>
       </View>
     </AppPage>
   );

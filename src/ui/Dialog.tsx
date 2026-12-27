@@ -49,9 +49,7 @@ export async function showError(error: AppError): Promise<void> {
     title: error.title,
     description,
     actions: [
-      ...(error.detail
-        ? [{ label: "詳細をコピー", id: "copy" as const }]
-        : []),
+      ...(error.detail ? [{ label: "詳細をコピー", id: "copy" as const }] : []),
       { label: "OK", role: "cancel" as const, id: "ok" },
     ],
   });

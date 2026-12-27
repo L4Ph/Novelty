@@ -3,21 +3,13 @@ import { AppPage } from "../components/AppPage";
 import { FaqAccordion, FaqSection } from "../ui/Accordion";
 import { ListItem } from "../ui/ListItem";
 import { SectionHeader } from "../ui/Surface";
-import {
-  color,
-  divider,
-  flex1,
-  focusRing,
-  row,
-  screen,
-  space,
-  type,
-} from "../ui/theme";
+import { color, screen, space, type } from "../ui/theme";
 import { nav, toast } from "../store";
 
 const FAQ_ITEMS: { question: string; answer: string[] }[] = [
   {
-    question: "「小説家になろう」のアカウントでログインできますか？（ブックマーク連携はできますか？）",
+    question:
+      "「小説家になろう」のアカウントでログインできますか？（ブックマーク連携はできますか？）",
     answer: [
       "ログイン機能やブックマークの直接同期機能は提供していません。",
       "プライバシー保護とセキュリティを優先したためです。",
@@ -47,7 +39,10 @@ const FAQ_ITEMS: { question: string; answer: string[] }[] = [
   },
   {
     question: "オフラインで読むことはできますか？",
-    answer: ["はい、可能です。", "小説をダウンロードしておけば、通信できない環境でも読むことができます。"],
+    answer: [
+      "はい、可能です。",
+      "小説をダウンロードしておけば、通信できない環境でも読むことができます。",
+    ],
   },
   {
     question: "縦書き表示には対応していますか？",
@@ -66,10 +61,7 @@ const FAQ_ITEMS: { question: string; answer: string[] }[] = [
   },
   {
     question: "推奨環境や対応プラットフォームを教えてください。",
-    answer: [
-      "現在は Android と iOS を対象に開発しています。",
-      "iOS は実機での検証が未実施です。",
-    ],
+    answer: ["現在は Android と iOS を対象に開発しています。", "iOS は実機での検証が未実施です。"],
   },
   {
     question: "アプリのインストール・アップデート方法は？",
@@ -92,7 +84,11 @@ export function AboutPage() {
       <Scroll style={screen()}>
         <View style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 32px)" }}>
           <View style={{ alignItems: "center", paddingVertical: space.xl, gap: space.xs }}>
-            <Text role="header" accessibilityLevel={1} style={{ ...type.display, color: color.primary() }}>
+            <Text
+              role="header"
+              accessibilityLevel={1}
+              style={{ ...type.display, color: color.primary() }}
+            >
               Novelty
             </Text>
             <Text style={{ ...type.caption, color: color.mutedFg() }}>

@@ -81,6 +81,8 @@ fn work_to_novel(work: &Value, apollo: &Value) -> Value {
 }
 
 /// Parses a kakuyomu work page into a novel JSON.
+/// # Errors
+/// Returns an error message when the operation fails.
 pub fn kakuyomu_parse_work(html: &str, work_id: &str) -> Result<Value, String> {
     let apollo = parse_apollo_state(html)?;
     let key = format!("Work:{work_id}");
@@ -105,11 +107,14 @@ fn kakuyomu_first_episode_id(html: &str, work_id: &str) -> Result<String, String
 }
 
 /// Parses a kakuyomu work page to find the first episode id (needed for the TOC URL).
+/// # Errors
+/// Returns an error message when the operation fails.
 pub fn kakuyomu_parse_first_episode(html: &str, work_id: &str) -> Result<String, String> {
     kakuyomu_first_episode_id(html, work_id)
 }
 
 /// Parses a kakuyomu episode sidebar HTML into episodes JSON.
+#[must_use]
 pub fn kakuyomu_parse_toc(html: &str) -> Value {
     let mut episodes = Vec::new();
     let mut pos = 0;
@@ -156,7 +161,13 @@ pub fn kakuyomu_parse_toc(html: &str) -> Value {
                 .to_owned();
             if text.is_empty() { None } else { Some(text) }
         });
-        episodes.push(episode_json(index, title, url, update, None));
+        episodes.push(episode_json(
+            index,
+            title.as_deref(),
+            url.as_deref(),
+            update.as_deref(),
+            None,
+        ));
         index += 1;
         pos = search_end.max(idx + 1);
     }
@@ -164,6 +175,7 @@ pub fn kakuyomu_parse_toc(html: &str) -> Value {
 }
 
 /// Parses a kakuyomu episode page into `{ title, bodyHtml }`.
+#[must_use]
 pub fn kakuyomu_parse_episode(html: &str) -> Value {
     let title = find_between(html, "widget-episodeTitle", ">")
         .and_then(|_| html.find("widget-episodeTitle"))
@@ -211,6 +223,8 @@ fn find_root_connection<'a>(apollo: &'a Value, prefix: &str) -> Option<&'a Value
 }
 
 /// Parses a kakuyomu search page into `{ allCount, novels }`.
+/// # Errors
+/// Returns an error message when the operation fails.
 pub fn kakuyomu_parse_search(html: &str) -> Result<Value, String> {
     let apollo = parse_apollo_state(html)?;
     let connection = find_root_connection(&apollo, "searchWorks(")
@@ -223,6 +237,8 @@ pub fn kakuyomu_parse_search(html: &str) -> Result<Value, String> {
 }
 
 /// Parses a kakuyomu ranking page into `{ hasNextPage, novels }`.
+/// # Errors
+/// Returns an error message when the operation fails.
 pub fn kakuyomu_parse_ranking(html: &str) -> Result<Value, String> {
     let apollo = parse_apollo_state(html)?;
     let connection = find_root_connection(&apollo, "rankedWorks(")

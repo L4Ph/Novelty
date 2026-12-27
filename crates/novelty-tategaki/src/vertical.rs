@@ -45,6 +45,7 @@ struct Measured {
     kind: Kind,
 }
 
+#[allow(clippy::too_many_lines)]
 fn measure(token: &Token, em: f32, max_advance: f32) -> Measured {
     match token {
         Token::Char(ch) => {
@@ -233,7 +234,7 @@ fn adjust(
     let mut shift = 0.0_f32;
     for (i, item) in placed.iter_mut().enumerate().skip(1) {
         if let Some((_, capacity)) = capacities.iter().find(|(idx, _)| *idx == i) {
-            shift -= reduction * (capacity / total);
+            shift = reduction.mul_add(-(capacity / total), shift);
         }
         item.inline_offset += shift;
     }
@@ -370,7 +371,7 @@ fn emit_item(p: &Placed, x: f32, em: f32, ops: &mut Vec<Value>) {
             for (i, ch) in base.iter().enumerate() {
                 let extent = char_extent(*ch, em);
                 let dx = x + (base_width - extent) / 2.0;
-                ops.push(text_op(&ch.to_string(), dx, y + i as f32 * em, em));
+                ops.push(text_op(&ch.to_string(), dx, (i as f32).mul_add(em, y), em));
             }
             if ruby.is_empty() {
                 return;
@@ -397,10 +398,10 @@ fn emit_item(p: &Placed, x: f32, em: f32, ops: &mut Vec<Value>) {
                 let dx = x + base_width + (ruby_width - extent) / 2.0;
                 let dy = match mode {
                     RubyMode::Jukugo => {
-                        let cell_top = y + i as f32 * em;
+                        let cell_top = (i as f32).mul_add(em, y);
                         cell_top + (em - ruby_advance) / 2.0
                     }
-                    _ => y + start + i as f32 * (ruby_advance + gap),
+                    _ => (i as f32).mul_add(ruby_advance + gap, y + start),
                 };
                 ops.push(text_op(&ch.to_string(), dx, dy, ruby_size));
             }
@@ -412,7 +413,7 @@ fn emit_item(p: &Placed, x: f32, em: f32, ops: &mut Vec<Value>) {
             for (i, ch) in base.iter().enumerate() {
                 let extent = char_extent(*ch, em);
                 let dx = x + (base_width - extent) / 2.0;
-                let dy = y + i as f32 * em;
+                let dy = (i as f32).mul_add(em, y);
                 ops.push(text_op(&ch.to_string(), dx, dy, em));
                 let mark_x = dx + extent;
                 let mark_y = dy + (em - mark_height) / 2.0;
@@ -425,6 +426,7 @@ fn emit_item(p: &Placed, x: f32, em: f32, ops: &mut Vec<Value>) {
 
 /// Vertical layout result: `{ width, height, contentWidth, contentHeight, pages }`.
 #[allow(clippy::too_many_arguments)]
+#[must_use]
 pub fn layout_vertical(
     elements: &[Element],
     em: f32,

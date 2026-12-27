@@ -21,15 +21,7 @@ import { AppPage } from "../components/AppPage";
 import { Button, IconButton } from "../ui/Button";
 import { EmptyState } from "../ui/EmptyState";
 import { Loading } from "../ui/Loading";
-import {
-  color,
-  flex1,
-  radius,
-  row,
-  screen,
-  space,
-  type,
-} from "../ui/theme";
+import { color, flex1, radius, row, space, type } from "../ui/theme";
 import { nav, recordReadingHistory, settings } from "../store";
 
 interface TextOp {
@@ -139,8 +131,12 @@ export function ReaderPage(props: { source: data.Source; workId: string; episode
 
   const totalPages = computed(() => Math.max(1, layout().pages.length));
   const safePage = computed(() => Math.min(page(), Math.max(0, layout().pages.length - 1)));
-  const maxScroll = computed(() => Math.max(0, layout().contentWidth - Math.max(1, widthSig() - 32)));
-  const safeScroll = computed(() => Math.max(0, Math.min(maxScroll(), userScroll() ?? maxScroll())));
+  const maxScroll = computed(() =>
+    Math.max(0, layout().contentWidth - Math.max(1, widthSig() - 32)),
+  );
+  const safeScroll = computed(() =>
+    Math.max(0, Math.min(maxScroll(), userScroll() ?? maxScroll())),
+  );
 
   const title = () => {
     const n = novel();
@@ -163,12 +159,9 @@ export function ReaderPage(props: { source: data.Source; workId: string; episode
     const next = list[idx + delta];
     if (!next) return;
     const n = novel();
-    const nextTitle =
-      n?.novelType === 2
-        ? (n.title ?? props.workId)
-        : next.subtitle
-          ? `第${next.index}話 ${next.subtitle}`
-          : `第${next.index}話`;
+    let nextTitle = `第${next.index}話`;
+    if (n?.novelType === 2) nextTitle = n.title ?? props.workId;
+    else if (next.subtitle) nextTitle = `第${next.index}話 ${next.subtitle}`;
     announce(nextTitle);
     episode.set(next.index);
   };
@@ -182,7 +175,9 @@ export function ReaderPage(props: { source: data.Source; workId: string; episode
 
   const handleTap = (x: number, width: number) => {
     if (sr() || width <= 0 || touch.moved) return;
-    const zone = x < width * 0.3 ? "start" : x > width * 0.7 ? "end" : "center";
+    let zone: "start" | "center" | "end" = "center";
+    if (x < width * 0.3) zone = "start";
+    else if (x > width * 0.7) zone = "end";
     if (zone === "center") {
       appbar.set(!appbar());
       return;
@@ -354,12 +349,7 @@ export function ReaderPage(props: { source: data.Source; workId: string; episode
           />
         </If>
         <If
-          when={
-            loaded() !== undefined &&
-            error() === null &&
-            content() === "" &&
-            !loaded.loading()
-          }
+          when={loaded() !== undefined && error() === null && content() === "" && !loaded.loading()}
         >
           <EmptyState
             icon="book-open"
@@ -434,12 +424,7 @@ export function ReaderPage(props: { source: data.Source; workId: string; episode
                     onPress={() => nav.push({ name: "reader-settings" })}
                     style={flex1}
                   />
-                  <Button
-                    label="閉じる"
-                    size="sm"
-                    onPress={() => nav.pop()}
-                    style={flex1}
-                  />
+                  <Button label="閉じる" size="sm" onPress={() => nav.pop()} style={flex1} />
                 </View>
               </View>
             </If>
@@ -503,30 +488,34 @@ export function ReaderPage(props: { source: data.Source; workId: string; episode
               />
             </If>
             <If when={!sr() && !vertical()}>
-              <Scroll style={flex1}>
-                <Canvas
-                  style={{ width: "100%", height: contentHeight() }}
-                  accessible
-                  accessibilityLabel={canvasLabel()}
-                  accessibilityActions={canvasActions}
-                  onAccessibilityAction={(e) => handleAccessibilityAction(e.actionName)}
-                  onLayout={(e) => {
-                    widthSig.set(e.bounds.size.width);
-                  }}
-                  onPress={(e) => handleTap(e.position.x, widthSig())}
-                  onTouchStart={handleTouchStart}
-                  onTouchEnd={handleTouchEnd}
-                  draw={(cx, { width, height }) => {
-                    cx.fillStyle = token("reader-background");
-                    cx.fillRect(0, 0, width, height);
-                    const ops = layout().pages[0] ?? [];
-                    cx.save();
-                    cx.translate(16, 16);
-                    drawOps(cx, ops, 0, 0);
-                    cx.restore();
-                  }}
-                />
-              </Scroll>
+              <View
+                style={flex1}
+                onTouchStartCapture={handleTouchStart}
+                onTouchEndCapture={handleTouchEnd}
+              >
+                <Scroll style={flex1}>
+                  <Canvas
+                    style={{ width: "100%", height: contentHeight() }}
+                    accessible
+                    accessibilityLabel={canvasLabel()}
+                    accessibilityActions={canvasActions}
+                    onAccessibilityAction={(e) => handleAccessibilityAction(e.actionName)}
+                    onLayout={(e) => {
+                      widthSig.set(e.bounds.size.width);
+                    }}
+                    onPress={(e) => handleTap(e.position.x, widthSig())}
+                    draw={(cx, { width, height }) => {
+                      cx.fillStyle = token("reader-background");
+                      cx.fillRect(0, 0, width, height);
+                      const ops = layout().pages[0] ?? [];
+                      cx.save();
+                      cx.translate(16, 16);
+                      drawOps(cx, ops, 0, 0);
+                      cx.restore();
+                    }}
+                  />
+                </Scroll>
+              </View>
             </If>
             <If when={fallback() !== null}>
               <View

@@ -1,16 +1,7 @@
 import { Text, View } from "nsh";
 import { Select } from "nsh/base";
 import { Icon } from "./Icon";
-import {
-  color,
-  focusRing,
-  inputShell,
-  menuItem,
-  popupSurface,
-  row,
-  space,
-  type,
-} from "./theme";
+import { color, focusRing, inputShell, menuItem, popupSurface, row, space, type } from "./theme";
 
 export interface SelectItemOption {
   value: string;
@@ -31,7 +22,8 @@ export interface SelectFieldProps {
 
 /** A labeled select wrapping nsh/base Select with the app's trigger and popup look. */
 export function SelectField(props: SelectFieldProps) {
-  const current = props.items.find((item) => item.value === props.value)?.title ?? props.placeholder ?? "";
+  const current =
+    props.items.find((item) => item.value === props.value)?.title ?? props.placeholder ?? "";
   return (
     <View style={{ flexDirection: "column", gap: space.xs }}>
       <Text style={{ ...type.footnote, fontWeight: 600, color: color.fg() }}>{props.label}</Text>

@@ -19,7 +19,9 @@ interface Hybrid {
   rb?: { type?: string; off?: number; base?: string; ruby?: string; mark?: string }[];
 }
 
-function legacyElements(items: unknown[]): { kind: string; text?: string; base?: string; ruby?: string }[] {
+function legacyElements(
+  items: unknown[],
+): { kind: string; text?: string; base?: string; ruby?: string }[] {
   const out: { kind: string; text?: string; base?: string; ruby?: string }[] = [];
   for (const raw of items) {
     if (raw === null || typeof raw !== "object") continue;

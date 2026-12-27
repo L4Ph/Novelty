@@ -4,36 +4,48 @@ use serde_json::{Value, json};
 
 use crate::Element;
 
+struct Span {
+    kenten: bool,
+    off: usize,
+    base: String,
+    ruby: String,
+    mark: String,
+}
+
+#[must_use]
 pub fn to_hybrid(elements: &[Element]) -> String {
-    let mut txt = String::new();
+    let mut reading = String::new();
     let mut rb = Vec::new();
     let mut off = 0_usize; // UTF-16 code units, matching the Dart writer
     for e in elements {
         match e {
             Element::Text(text) => {
-                txt.push_str(text);
+                reading.push_str(text);
                 off += text.encode_utf16().count();
             }
             Element::Ruby { base, ruby } => {
                 rb.push(json!({"type": "ruby", "off": off, "base": base, "ruby": ruby}));
-                txt.push_str(base);
+                reading.push_str(base);
                 off += base.encode_utf16().count();
             }
             Element::Kenten { base, mark } => {
                 rb.push(json!({"type": "kenten", "off": off, "base": base, "mark": mark}));
-                txt.push_str(base);
+                reading.push_str(base);
                 off += base.encode_utf16().count();
             }
             Element::NewLine => {
-                txt.push('\n');
+                reading.push('\n');
                 off += 1;
             }
         }
     }
-    json!({"txt": txt, "rb": rb}).to_string()
+    json!({"txt": reading, "rb": rb}).to_string()
 }
 
 /// Restores elements from Hybrid JSON or the legacy verbose array.
+/// # Errors
+/// Returns an error message when the operation fails.
+#[allow(clippy::too_many_lines)]
 pub fn from_hybrid(input: &str) -> Result<Vec<Element>, String> {
     if input.is_empty() {
         return Ok(Vec::new());
@@ -92,16 +104,10 @@ pub fn from_hybrid(input: &str) -> Result<Vec<Element>, String> {
         .and_then(Value::as_array)
         .ok_or_else(|| "Hybrid JSON has no rb".to_owned())?;
 
-    struct Span {
-        kenten: bool,
-        off: usize,
-        base: String,
-        ruby: String,
-        mark: String,
-    }
     let mut spans: Vec<Span> = Vec::new();
     for item in rb {
-        let off = item.get("off").and_then(Value::as_u64).unwrap_or(0) as usize;
+        let off = usize::try_from(item.get("off").and_then(Value::as_u64).unwrap_or(0))
+            .unwrap_or(usize::MAX);
         spans.push(Span {
             kenten: item.get("type").and_then(Value::as_str) == Some("kenten"),
             off,

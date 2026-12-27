@@ -5,15 +5,7 @@ import { RowButton } from "../ui/RowButton";
 import { confirmAction, showError } from "../ui/Dialog";
 import { EmptyState } from "../ui/EmptyState";
 import { Loading } from "../ui/Loading";
-import {
-  color,
-  divider,
-  flex1,
-  focusRing,
-  row as rowStyle,
-  space,
-  type,
-} from "../ui/theme";
+import { color, divider, flex1, row as rowStyle, space, type } from "../ui/theme";
 import { deleteHistoryEntry, historyRevision, nav } from "../store";
 
 type Row = { kind: "header"; label: string } | { kind: "item"; novel: data.Novel };
@@ -32,7 +24,6 @@ async function confirmDelete(novel: data.Novel) {
     await showError(data.toAppError(e, "履歴を削除できませんでした"));
   }
 }
-
 
 function HistoryRow(props: { item: () => Row }) {
   const current = () => props.item();
@@ -145,8 +136,8 @@ export function HistoryPage() {
       <If when={error() !== null}>
         <EmptyState
           icon="circle-alert"
-          title={error()!.title}
-          description={error()!.message}
+          title={error()?.title ?? "エラーが発生しました"}
+          description={error()?.message ?? ""}
           action={<Button label="再試行" variant="outline" onPress={() => rows.refetch()} />}
         />
       </If>
@@ -161,7 +152,9 @@ export function HistoryPage() {
         <List
           each={rows() ?? []}
           keyExtractor={(item: Row) =>
-            item.kind === "header" ? `header:${item.label}` : `${item.novel.source}:${item.novel.workId}`
+            item.kind === "header"
+              ? `header:${item.label}`
+              : `${item.novel.source}:${item.novel.workId}`
           }
           estimatedItemSize={72}
           style={{ flex: 1 }}

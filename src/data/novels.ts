@@ -86,13 +86,14 @@ export async function fetchTocPage(
     return parseJson("なろう目次", () => JSON.parse(Parsers.narouToc(html)) as EpisodeMeta[]);
   }
   const workHtml = await fetchText(`https://kakuyomu.jp/works/${workId}`);
-  const first = parseJson("カクヨム作品", () =>
-    Parsers.kakuyomuFirstEpisode(workHtml, workId),
-  );
+  const first = parseJson("カクヨム作品", () => Parsers.kakuyomuFirstEpisode(workHtml, workId));
   const tocHtml = await fetchText(
     `https://kakuyomu.jp/works/${workId}/episodes/${first}/episode_sidebar`,
   );
-  const all = parseJson("カクヨム目次", () => JSON.parse(Parsers.kakuyomuToc(tocHtml)) as EpisodeMeta[]);
+  const all = parseJson(
+    "カクヨム目次",
+    () => JSON.parse(Parsers.kakuyomuToc(tocHtml)) as EpisodeMeta[],
+  );
   const start = (page - 1) * 100;
   return all.slice(start, start + 100);
 }
@@ -106,6 +107,9 @@ export async function fetchAuthorNovels(userId: number): Promise<Novel[]> {
     st: "1",
   });
   const text = await fetchText(`https://api.syosetu.com/novelapi/api/?${params.toString()}`);
-  const result = parseJson("作者作品", () => JSON.parse(Parsers.narouApi(text)) as { novels: Novel[] });
+  const result = parseJson(
+    "作者作品",
+    () => JSON.parse(Parsers.narouApi(text)) as { novels: Novel[] },
+  );
   return result.novels;
 }

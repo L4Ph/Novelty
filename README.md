@@ -21,9 +21,12 @@ The app is being rewritten as a Native Shell (NSH) TSX + Rust mixed app targetin
 
 ```bash
 mise install
+npm install
 mise run run      # run the app (nsh run)
-mise run check    # cargo fmt + clippy
-mise run test     # cargo test --workspace
+mise run check    # rustfmt/clippy + oxfmt/oxlint (run `nsh check` separately)
+mise run lint     # oxlint + nsh-oxlint-config tests
+mise run fmt-ts   # oxfmt for TS/TSX/JS/JSON
+mise run test     # cargo test for every crate
 mise run lean     # build the Lean specification
 ```
 
@@ -49,6 +52,7 @@ Never commit `key.properties` or the keystore. The old Flutter release workflow 
 - `crates/novelty-db`: SQLite schema, migrations, queries and backups
 - `crates/novelty-platform`: platform file pick/save glue
 - `lean/`: specification of the typesetting rules (Lean 4)
+- `packages/nsh-oxlint-config`: Oxlint preset derived from the NSH documentation
 - `docs/`: ADRs, migration ledger, research notes
 
 ## License

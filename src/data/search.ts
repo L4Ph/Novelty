@@ -86,8 +86,7 @@ export async function fetchRankingPage(
   const html = await fetchText(`https://kakuyomu.jp/rankings/all/${path}?${params.toString()}`);
   const result = parseJson(
     "カクヨムランキング",
-    () =>
-      JSON.parse(Parsers.kakuyomuRanking(html)) as { hasNextPage: boolean; novels: Novel[] },
+    () => JSON.parse(Parsers.kakuyomuRanking(html)) as { hasNextPage: boolean; novels: Novel[] },
   );
   const filtered = result.novels.filter((novel) => {
     if (filter.showOnlyOngoing && novel.end !== 1) return false;

@@ -6,12 +6,7 @@ import { SliderRow } from "../ui/SliderRow";
 import { SectionHeader } from "../ui/Surface";
 import { SwitchRow } from "../ui/SwitchRow";
 import { color, screen, space, type } from "../ui/theme";
-import {
-  commitSetting,
-  previewSetting,
-  settings,
-  updateSetting,
-} from "../store";
+import { commitSetting, previewSetting, settings, updateSetting } from "../store";
 
 export function ReaderSettingsPage() {
   const s = () => settings();
@@ -21,7 +16,12 @@ export function ReaderSettingsPage() {
   return (
     <AppPage title="閲覧設定">
       <Scroll style={screen()}>
-        <View style={{ paddingVertical: space.sm, paddingBottom: "calc(env(safe-area-inset-bottom) + 32px)" }}>
+        <View
+          style={{
+            paddingVertical: space.sm,
+            paddingBottom: "calc(env(safe-area-inset-bottom) + 32px)",
+          }}
+        >
           <SectionHeader title="文字と行間" />
           <SliderRow
             label="文字サイズ"
@@ -89,7 +89,11 @@ export function ReaderSettingsPage() {
 
 export function AppearanceSettingsPage() {
   const modes: { value: string; title: string; description: string }[] = [
-    { value: "system", title: "システム設定に従う", description: "端末の外観に合わせて切り替えます" },
+    {
+      value: "system",
+      title: "システム設定に従う",
+      description: "端末の外観に合わせて切り替えます",
+    },
     { value: "light", title: "ライト", description: "明るい紙面のテーマ" },
     { value: "dark", title: "ダーク", description: "暗い場所向けのテーマ" },
   ];

@@ -3,15 +3,7 @@ import { genreName, metaText, type Novel } from "../data";
 import { Badge } from "../ui/Badge";
 import { Icon } from "../ui/Icon";
 import { RowButton } from "../ui/RowButton";
-import {
-  color,
-  divider,
-  flex1,
-  row,
-  rowTop,
-  space,
-  type,
-} from "../ui/theme";
+import { color, divider, flex1, row, rowTop, space, type } from "../ui/theme";
 
 function statusLabel(novel: Novel): string {
   if (novel.novelType === 2) return "短編";

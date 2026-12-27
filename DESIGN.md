@@ -109,6 +109,18 @@ item selected/check, Accordion chevron); everything else is `style` + tokens.
 - `GalleryPage` (development builds only, under More): every component in its
   variants, sizes and states, with a light/dark preview switch.
 
+## Code quality gates
+
+- Rust: every crate under `crates/` and `ext/novelty-native` denies warnings,
+  `unsafe_code` (forbid except the Android platform glue), and the Clippy
+  `all`, `pedantic`, `nursery` and `cargo` groups.
+- TSX/JS: `oxlint` with `packages/nsh-oxlint-config` (NSH-doc-derived rules:
+  semantic color tokens, no palette/arbitrary classes, `src/ui` boundary,
+  icons as SVG, no signal writes in effects, accessible pressables, stable
+  keys, no broad suppressions). `oxfmt` formats TS/TSX/JS/JSON.
+- `mise run check` runs both; `nsh check`, `mise run lint` and
+  `mise run fmt-ts` are available separately.
+
 ## State ownership
 
 Follows NSH Coding Guides: domain state lives in `src/store/` as module-level

@@ -36,10 +36,10 @@ pub(crate) fn attr_value(tag: &str, attr: &str) -> Option<String> {
 
 pub(crate) fn episode_json(
     index: i64,
-    subtitle: Option<String>,
-    url: Option<String>,
-    update: Option<String>,
-    revised: Option<String>,
+    subtitle: Option<&str>,
+    url: Option<&str>,
+    update: Option<&str>,
+    revised: Option<&str>,
 ) -> Value {
     json!({
         "index": index,

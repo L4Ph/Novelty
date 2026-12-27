@@ -126,19 +126,27 @@ export function StoragePage() {
             onPress={() => undefined}
           />
           <SectionHeader title="統計" />
-          {info() === undefined && info.loading() ? (
+          <If when={info() === undefined && info.loading()}>
             <Loading compact />
-          ) : error() ? (
+          </If>
+          <If when={error() !== null}>
             <Surface tone="destructive-subtle" style={{ marginHorizontal: space.lg }}>
               <Text style={{ ...type.footnote, color: color.destructive() }}>
-                {error()!.message}
+                {error()?.message ?? ""}
               </Text>
             </Surface>
-          ) : (
+          </If>
+          <If when={info() !== undefined && !error()}>
             <View style={{ gap: space.xs, paddingHorizontal: space.lg }}>
-              <Text style={{ ...type.body, color: color.fg() }}>{`作品: ${info()?.novels ?? 0}`}</Text>
-              <Text style={{ ...type.body, color: color.fg() }}>{`ライブラリ: ${info()?.library ?? 0}`}</Text>
-              <Text style={{ ...type.body, color: color.fg() }}>{`履歴: ${info()?.history ?? 0}`}</Text>
+              <Text
+                style={{ ...type.body, color: color.fg() }}
+              >{`作品: ${info()?.novels ?? 0}`}</Text>
+              <Text
+                style={{ ...type.body, color: color.fg() }}
+              >{`ライブラリ: ${info()?.library ?? 0}`}</Text>
+              <Text
+                style={{ ...type.body, color: color.fg() }}
+              >{`履歴: ${info()?.history ?? 0}`}</Text>
               <Text style={{ ...type.body, color: color.fg() }}>
                 {`保存済み本文: ${info()?.contents ?? 0}話`}
               </Text>
@@ -146,7 +154,7 @@ export function StoragePage() {
                 {`本文サイズ: ${((info()?.contentBytes ?? 0) / 1024).toFixed(1)} KB`}
               </Text>
             </View>
-          )}
+          </If>
         </View>
       </Scroll>
     </AppPage>

@@ -34,19 +34,16 @@ pub fn decode_entities(text: &str) -> String {
             "quot" => Some('"'),
             "apos" => Some('\''),
             "nbsp" => Some(' '),
-            _ => {
-                let code = if let Some(hex) = entity
-                    .strip_prefix("#x")
-                    .or_else(|| entity.strip_prefix("#X"))
-                {
-                    u32::from_str_radix(hex, 16).ok()
-                } else if let Some(dec) = entity.strip_prefix('#') {
-                    dec.parse::<u32>().ok()
-                } else {
-                    None
-                };
-                code.and_then(char::from_u32)
-            }
+            _ => entity
+                .strip_prefix("#x")
+                .or_else(|| entity.strip_prefix("#X"))
+                .and_then(|hex| u32::from_str_radix(hex, 16).ok())
+                .or_else(|| {
+                    entity
+                        .strip_prefix('#')
+                        .and_then(|dec| dec.parse::<u32>().ok())
+                })
+                .and_then(char::from_u32),
         };
         if let Some(ch) = decoded {
             out.push(ch);
@@ -60,6 +57,7 @@ pub fn decode_entities(text: &str) -> String {
     out
 }
 
+#[must_use]
 pub fn strip_tags(raw: &str) -> String {
     if !raw.contains('<') {
         return raw.to_owned();
@@ -83,6 +81,7 @@ pub fn strip_tags(raw: &str) -> String {
 }
 
 /// Converts elements to the markup understood by `tategaki_core::inline`.
+#[must_use]
 pub fn to_markup(elements: &[Element], ruby_enabled: bool) -> String {
     let mut out = String::new();
     for e in elements {

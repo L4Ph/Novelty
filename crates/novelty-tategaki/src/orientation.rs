@@ -2,11 +2,11 @@
 
 use crate::orientation_data::{ENDS, STARTS, VALUES};
 
-pub(crate) fn is_rotated(code: u32) -> bool {
+pub(crate) const fn is_rotated(code: u32) -> bool {
     let mut low = 0_usize;
     let mut high = STARTS.len();
     while low < high {
-        let mid = (low + high) / 2;
+        let mid = usize::midpoint(low, high);
         if code < STARTS[mid] {
             high = mid;
         } else if code > ENDS[mid] {

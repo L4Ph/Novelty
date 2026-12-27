@@ -33,7 +33,16 @@ setLocale("ja");
 
 function Splash() {
   return (
-    <View style={{ ...screen(), flex: 1, alignItems: "center", justifyContent: "center", padding: space.xl, gap: space.md }}>
+    <View
+      style={{
+        ...screen(),
+        flex: 1,
+        alignItems: "center",
+        justifyContent: "center",
+        padding: space.xl,
+        gap: space.md,
+      }}
+    >
       <Loading label="読書データを更新しています" />
       <Text style={{ ...type.footnote, textAlign: "center", color: color.mutedFg() }}>
         時間がかかる場合がありますが、画面を閉じずにお待ちください。
@@ -65,10 +74,7 @@ function App() {
         <Splash />
       </If>
       <If when={!boot.loading() && boot()?.error !== null && boot()?.error !== undefined}>
-        <RecoveryPage
-          report={boot()?.error ?? ""}
-          onRetry={() => boot.refetch()}
-        />
+        <RecoveryPage report={boot()?.error ?? ""} onRetry={() => boot.refetch()} />
       </If>
       <If when={!boot.loading() && boot() !== undefined && boot()?.error === null}>
         <NavStack state={nav} style={{ flex: 1 }}>
@@ -80,11 +86,7 @@ function App() {
                 return <DetailPage source={route.source} workId={route.workId} />;
               case "reader":
                 return (
-                  <ReaderPage
-                    source={route.source}
-                    workId={route.workId}
-                    episode={route.episode}
-                  />
+                  <ReaderPage source={route.source} workId={route.workId} episode={route.episode} />
                 );
               case "search":
                 return <SearchPage query={route.query} />;

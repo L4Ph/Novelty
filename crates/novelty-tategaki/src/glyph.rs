@@ -1,6 +1,6 @@
 //! Vertical glyph substitution and glyph metrics.
 
-pub(crate) fn glyph_map(ch: char) -> char {
+pub(crate) const fn glyph_map(ch: char) -> char {
     match ch {
         ' ' => '　',
         '↑' => '→',
@@ -8,9 +8,8 @@ pub(crate) fn glyph_map(ch: char) -> char {
         '←' => '↑',
         '→' => '↓',
         '。' => '︒',
-        '、' => '︑',
+        '、' | '､' => '︑',
         ',' => '︐',
-        '､' => '︑',
         '.' => '﹒',
         '!' => '︕',
         '?' => '︖',

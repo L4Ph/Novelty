@@ -62,7 +62,11 @@ export function RecoveryPage(props: { report: string; onRetry: () => void }) {
           borderBottomColor: color.border(),
         }}
       >
-        <Text role="header" accessibilityLevel={1} style={{ ...type.callout, fontWeight: 700, color: color.fg() }}>
+        <Text
+          role="header"
+          accessibilityLevel={1}
+          style={{ ...type.callout, fontWeight: 700, color: color.fg() }}
+        >
           データベースの更新に失敗しました
         </Text>
       </View>
@@ -82,10 +86,7 @@ export function RecoveryPage(props: { report: string; onRetry: () => void }) {
             borderColor: color.border(),
           }}
         >
-          <Text
-            role="alert"
-            style={{ padding: space.md, ...type.caption, color: color.fg() }}
-          >
+          <Text role="alert" style={{ padding: space.md, ...type.caption, color: color.fg() }}>
             {props.report}
           </Text>
         </Scroll>

@@ -99,7 +99,16 @@ export async function loadEpisodeContent(
         };
       }
       try {
-        await Db.saveEpisode(source, workId, episode.index, HYBRID_EMPTY, revised, null, null, null);
+        await Db.saveEpisode(
+          source,
+          workId,
+          episode.index,
+          HYBRID_EMPTY,
+          revised,
+          null,
+          null,
+          null,
+        );
       } catch (saveError) {
         console.log("save failure", saveError);
       }
@@ -139,7 +148,16 @@ export async function downloadSingleEpisode(
   } catch (e) {
     if (e instanceof RetrievalError || e instanceof NotFoundError) {
       try {
-        await Db.saveEpisode(source, workId, episode.index, HYBRID_EMPTY, revised, null, null, null);
+        await Db.saveEpisode(
+          source,
+          workId,
+          episode.index,
+          HYBRID_EMPTY,
+          revised,
+          null,
+          null,
+          null,
+        );
       } catch (saveError) {
         console.log("save failure", saveError);
       }
@@ -174,7 +192,11 @@ export async function downloadNovel(
       else failures += 1;
       onProgress(success, true);
     }
-    onProgress(success, false, failures > 0 ? `${failures}話のダウンロードに失敗しました` : undefined);
+    onProgress(
+      success,
+      false,
+      failures > 0 ? `${failures}話のダウンロードに失敗しました` : undefined,
+    );
     const detail = await novelDetail(source, workId);
     return { needsLibraryAddition: !detail.inLibrary, failures };
   } catch (e) {

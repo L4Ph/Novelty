@@ -17,12 +17,7 @@ export function PageHeader(props: { title: string; headerRight?: JSX.Element }) 
       }}
     >
       {nav.routes().length > 1 ? (
-        <IconButton
-          icon="arrow-left"
-          label="戻る"
-          iconTone="primary"
-          onPress={() => nav.pop()}
-        />
+        <IconButton icon="arrow-left" label="戻る" iconTone="primary" onPress={() => nav.pop()} />
       ) : null}
       <Text
         role="header"

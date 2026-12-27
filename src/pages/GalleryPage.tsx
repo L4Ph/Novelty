@@ -66,7 +66,6 @@ export function GalleryPage() {
   const menuOpen = signal(false);
   const loading = signal(false);
 
-
   const demoItems = [
     { value: "a", title: "項目 A" },
     { value: "b", title: "項目 B" },
@@ -115,31 +114,35 @@ export function GalleryPage() {
 
           <SectionHeader title="ボタン" />
           <View style={{ paddingHorizontal: space.lg, gap: space.sm }}>
-            {(["primary", "secondary", "outline", "ghost", "destructive"] as const).map((variant) => (
-              <View style={{ ...row, flexWrap: "wrap", gap: space.sm, paddingHorizontal: space.lg }}>
-                <Button label={`${variant} md`} variant={variant} onPress={() => undefined} />
-                <Button
-                  label={`${variant} sm`}
-                  variant={variant}
-                  size="sm"
-                  onPress={() => undefined}
-                />
-                <Button
-                  label={`${variant} lg`}
-                  variant={variant}
-                  size="lg"
-                  onPress={() => undefined}
-                />
-                <Button
-                  label="アイコン付き"
-                  variant={variant}
-                  icon="download"
-                  onPress={() => undefined}
-                />
-                <Button label="無効" variant={variant} disabled onPress={() => undefined} />
-                <Button label="処理中" variant={variant} busy onPress={() => undefined} />
-              </View>
-            ))}
+            {(["primary", "secondary", "outline", "ghost", "destructive"] as const).map(
+              (variant) => (
+                <View
+                  style={{ ...row, flexWrap: "wrap", gap: space.sm, paddingHorizontal: space.lg }}
+                >
+                  <Button label={`${variant} md`} variant={variant} onPress={() => undefined} />
+                  <Button
+                    label={`${variant} sm`}
+                    variant={variant}
+                    size="sm"
+                    onPress={() => undefined}
+                  />
+                  <Button
+                    label={`${variant} lg`}
+                    variant={variant}
+                    size="lg"
+                    onPress={() => undefined}
+                  />
+                  <Button
+                    label="アイコン付き"
+                    variant={variant}
+                    icon="download"
+                    onPress={() => undefined}
+                  />
+                  <Button label="無効" variant={variant} disabled onPress={() => undefined} />
+                  <Button label="処理中" variant={variant} busy onPress={() => undefined} />
+                </View>
+              ),
+            )}
           </View>
 
           <SectionHeader title="アイコンボタン" />
@@ -155,13 +158,23 @@ export function GalleryPage() {
               selected
               onPress={() => undefined}
             />
-            <IconButton icon="trash-2" label="削除" variant="destructive" onPress={() => undefined} />
+            <IconButton
+              icon="trash-2"
+              label="削除"
+              variant="destructive"
+              onPress={() => undefined}
+            />
             <IconButton icon="download" label="無効" disabled onPress={() => undefined} />
           </View>
 
           <SectionHeader title="フィールド" />
           <View style={{ paddingHorizontal: space.lg, gap: space.md }}>
-            <Field label="通常" value={fieldValue()} onChange={fieldValue.set} placeholder="入力してください" />
+            <Field
+              label="通常"
+              value={fieldValue()}
+              onChange={fieldValue.set}
+              placeholder="入力してください"
+            />
             <Field
               label="説明付き"
               value={fieldValue()}

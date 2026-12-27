@@ -5,25 +5,35 @@ import { color, radius, space, type } from "./theme";
 export function Surface(props: {
   children?: JSX.Element;
   style?: StyleProp<ViewStyle>;
-  tone?: "card" | "muted" | "primary-subtle" | "destructive-subtle" | "success-subtle" | "warning-subtle";
+  tone?:
+    | "card"
+    | "muted"
+    | "primary-subtle"
+    | "destructive-subtle"
+    | "success-subtle"
+    | "warning-subtle";
 }) {
-  const bg =
-    props.tone === "muted"
-      ? color.muted()
-      : props.tone === "primary-subtle"
-        ? color.primarySubtle()
-        : props.tone === "destructive-subtle"
-          ? color.destructiveSubtle()
-          : props.tone === "success-subtle"
-            ? color.successSubtle()
-            : props.tone === "warning-subtle"
-              ? color.warningSubtle()
-              : color.card();
+  const bg = () => {
+    switch (props.tone) {
+      case "muted":
+        return color.muted();
+      case "primary-subtle":
+        return color.primarySubtle();
+      case "destructive-subtle":
+        return color.destructiveSubtle();
+      case "success-subtle":
+        return color.successSubtle();
+      case "warning-subtle":
+        return color.warningSubtle();
+      default:
+        return color.card();
+    }
+  };
   return (
     <View
       style={[
         {
-          backgroundColor: bg,
+          backgroundColor: bg(),
           borderRadius: radius.md(),
           borderWidth: 1,
           borderColor: color.border(),
@@ -54,9 +64,18 @@ export function Separator(props: { style?: StyleProp<ViewStyle>; inset?: number 
 }
 
 /** Section heading (role=header level 2). */
-export function SectionHeader(props: { title: string; level?: number; style?: StyleProp<ViewStyle> }) {
+export function SectionHeader(props: {
+  title: string;
+  level?: number;
+  style?: StyleProp<ViewStyle>;
+}) {
   return (
-    <View style={[{ paddingHorizontal: space.lg, paddingTop: space.xl, paddingBottom: space.sm }, props.style]}>
+    <View
+      style={[
+        { paddingHorizontal: space.lg, paddingTop: space.xl, paddingBottom: space.sm },
+        props.style,
+      ]}
+    >
       <Text
         role="header"
         accessibilityLevel={props.level ?? 2}

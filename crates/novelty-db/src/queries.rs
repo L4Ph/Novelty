@@ -301,6 +301,8 @@ fn err(e: impl std::fmt::Display) -> String {
     e.to_string()
 }
 
+/// # Errors
+/// Returns an error message when the operation fails.
 pub async fn library() -> Result<String, String> {
     let pool = get_pool()?;
     let rows = library_rows::Query.run(&pool).await.map_err(err)?;
@@ -308,6 +310,8 @@ pub async fn library() -> Result<String, String> {
     Ok(Value::Array(out).to_string())
 }
 
+/// # Errors
+/// Returns an error message when the operation fails.
 pub async fn library_search(query: &str) -> Result<String, String> {
     let trimmed = query.trim();
     if trimmed.is_empty() {
@@ -327,6 +331,8 @@ pub async fn library_search(query: &str) -> Result<String, String> {
     Ok(Value::Array(out).to_string())
 }
 
+/// # Errors
+/// Returns an error message when the operation fails.
 pub async fn history() -> Result<String, String> {
     let pool = get_pool()?;
     let rows = history_rows::Query.run(&pool).await.map_err(err)?;
@@ -334,6 +340,8 @@ pub async fn history() -> Result<String, String> {
     Ok(Value::Array(out).to_string())
 }
 
+/// # Errors
+/// Returns an error message when the operation fails.
 pub async fn novel(source: &str, work_id: &str) -> Result<String, String> {
     let pool = get_pool()?;
     let novel = novel_row::Query { source, work_id }
@@ -377,6 +385,8 @@ pub async fn novel(source: &str, work_id: &str) -> Result<String, String> {
     .to_string())
 }
 
+/// # Errors
+/// Returns an error message when the operation fails.
 pub async fn upsert_novel(novel_json: &str) -> Result<(), String> {
     let novel: Value = serde_json::from_str(novel_json).map_err(err)?;
     let source = value_as_str(&novel, "source").ok_or("novel.source missing")?;
@@ -427,6 +437,8 @@ pub async fn upsert_novel(novel_json: &str) -> Result<(), String> {
     Ok(())
 }
 
+/// # Errors
+/// Returns an error message when the operation fails.
 pub async fn mark_private(source: &str, work_id: &str) -> Result<(), String> {
     let pool = get_pool()?;
     mark_private_stmt::Query {
@@ -440,6 +452,8 @@ pub async fn mark_private(source: &str, work_id: &str) -> Result<(), String> {
     Ok(())
 }
 
+/// # Errors
+/// Returns an error message when the operation fails.
 pub async fn set_toc(source: &str, work_id: &str, episodes_json: &str) -> Result<(), String> {
     let episodes: Vec<Value> = serde_json::from_str(episodes_json).map_err(err)?;
     let now = now_ms();
@@ -468,6 +482,8 @@ pub async fn set_toc(source: &str, work_id: &str, episodes_json: &str) -> Result
 }
 
 #[allow(clippy::too_many_arguments)]
+/// # Errors
+/// Returns an error message when the operation fails.
 pub async fn save_episode(
     source: &str,
     work_id: &str,
@@ -506,6 +522,8 @@ pub async fn save_episode(
     Ok(())
 }
 
+/// # Errors
+/// Returns an error message when the operation fails.
 pub async fn get_episode(source: &str, work_id: &str, episode_id: i64) -> Result<String, String> {
     let pool = get_pool()?;
     let row = get_episode_row::Query {
@@ -546,6 +564,8 @@ pub async fn episode_url(source: &str, work_id: &str, episode_id: i64) -> Option
     .and_then(|row| row.url)
 }
 
+/// # Errors
+/// Returns an error message when the operation fails.
 pub async fn add_library(source: &str, work_id: &str) -> Result<(), String> {
     let pool = get_pool()?;
     add_library_stmt::Query {
@@ -559,6 +579,8 @@ pub async fn add_library(source: &str, work_id: &str) -> Result<(), String> {
     Ok(())
 }
 
+/// # Errors
+/// Returns an error message when the operation fails.
 pub async fn remove_library(
     source: &str,
     work_id: &str,
@@ -578,6 +600,8 @@ pub async fn remove_library(
     Ok(())
 }
 
+/// # Errors
+/// Returns an error message when the operation fails.
 pub async fn add_history(source: &str, work_id: &str, episode_id: i64) -> Result<(), String> {
     let pool = get_pool()?;
     add_history_stmt::Query {
@@ -602,6 +626,8 @@ pub async fn last_read_episode(source: &str, work_id: &str) -> Option<i64> {
         .and_then(|row| row.last_episode_id)
 }
 
+/// # Errors
+/// Returns an error message when the operation fails.
 pub async fn delete_history(source: &str, work_id: &str) -> Result<(), String> {
     let pool = get_pool()?;
     delete_history_stmt::Query { source, work_id }
@@ -611,6 +637,8 @@ pub async fn delete_history(source: &str, work_id: &str) -> Result<(), String> {
     Ok(())
 }
 
+/// # Errors
+/// Returns an error message when the operation fails.
 pub async fn delete_novel(source: &str, work_id: &str) -> Result<(), String> {
     let pool = get_pool()?;
     delete_novel_contents::Query { source, work_id }
@@ -636,6 +664,8 @@ pub async fn delete_novel(source: &str, work_id: &str) -> Result<(), String> {
     Ok(())
 }
 
+/// # Errors
+/// Returns an error message when the operation fails.
 pub async fn delete_downloaded(source: &str, work_id: &str) -> Result<(), String> {
     let pool = get_pool()?;
     clear_downloaded_novel::Query { source, work_id }
@@ -645,6 +675,8 @@ pub async fn delete_downloaded(source: &str, work_id: &str) -> Result<(), String
     Ok(())
 }
 
+/// # Errors
+/// Returns an error message when the operation fails.
 pub async fn delete_episode_content(
     source: &str,
     work_id: &str,
@@ -662,6 +694,8 @@ pub async fn delete_episode_content(
     Ok(())
 }
 
+/// # Errors
+/// Returns an error message when the operation fails.
 pub async fn stats() -> Result<String, String> {
     let pool = get_pool()?;
     let row = stats_row::Query.run(&pool).await.map_err(err)?;
@@ -675,6 +709,8 @@ pub async fn stats() -> Result<String, String> {
     .to_string())
 }
 
+/// # Errors
+/// Returns an error message when the operation fails.
 pub async fn download_summaries(status: i64) -> Result<String, String> {
     let pool = get_pool()?;
     let rows = download_summary_rows::Query.run(&pool).await.map_err(err)?;
@@ -725,6 +761,8 @@ pub async fn pref_get(key: &str) -> Option<String> {
         .map(|row| row.value)
 }
 
+/// # Errors
+/// Returns an error message when the operation fails.
 pub async fn pref_set(key: &str, value: &str) -> Result<(), String> {
     let pool = get_pool()?;
     pref_set_stmt::Query { key, value }
@@ -735,11 +773,11 @@ pub async fn pref_set(key: &str, value: &str) -> Result<(), String> {
 }
 
 #[allow(dead_code)]
-fn _keep(pool: &SqlitePool) -> &SqlitePool {
+const fn _keep(pool: &SqlitePool) -> &SqlitePool {
     pool
 }
 
 #[allow(dead_code)]
-fn _unused(_: &str) -> &'static str {
+const fn _unused(_: &str) -> &'static str {
     NOVEL_SELECT
 }

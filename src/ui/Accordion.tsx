@@ -7,22 +7,10 @@ import {
   AccordionTrigger,
 } from "nsh/base";
 import { Icon } from "./Icon";
-import {
-  color,
-  divider,
-  flex1,
-  focusRing,
-  row,
-  space,
-  type,
-} from "./theme";
+import { color, divider, flex1, focusRing, row, space, type } from "./theme";
 
 /** A single FAQ-style accordion section. */
-export function FaqSection(props: {
-  value: string;
-  title: string;
-  children?: JSX.Element;
-}) {
+export function FaqSection(props: { value: string; title: string; children?: JSX.Element }) {
   return (
     <AccordionItem value={props.value} style={divider()}>
       <AccordionHeader level={2}>

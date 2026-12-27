@@ -111,3 +111,15 @@
   status: done
   note: "Split ext/novelty-native modules into crates: novelty-content, novelty-parsers, novelty-sites, novelty-tategaki, novelty-db (Reylo schema/dev.db moved with it), novelty-platform. ext/novelty-native is now only the nshm wrapper. mise/hk/scripts updated; Android x86_64 libnsh.so builds."
   evidence: "crates/novelty-*, ext/novelty-native/src/lib.rs, mise.toml, hk.pkl, scripts/reylo-dev-db.py"
+- id: rust-lint-strict
+  status: done
+  note: "Every Rust crate now denies warnings, unsafe_code (platform glue denied/allowed locally), and clippy all/pedantic/nursery/cargo; fixed all pedantic/nursery findings (missing # Errors docs, casts, match arms, literals)."
+  evidence: "crates/*/Cargo.toml, ext/novelty-native/Cargo.toml, mise run check"
+- id: oxlint-oxfmt-nsh-preset
+  status: done
+  note: "Added package.json, oxlint/oxfmt, packages/nsh-oxlint-config (Cloudflare-style preset + nsh JS plugin encoding NSH docs: raw colors, palette/arbitrary classes, nsh/base boundary, text icons, signal writes in effects, pressable labels, index keys, broad suppressions), root oxlint.config.ts, .oxfmtrc.json, rule tests, mise/hk/CI integration."
+  evidence: "packages/nsh-oxlint-config/*, oxlint.config.ts, .oxfmtrc.json, package.json, mise.toml, hk.pkl, .github/workflows/ci.yml"
+- id: reader-scroll-swipe-episode
+  status: done
+  note: "Horizontal reading inside Scroll now receives episode swipe via capture handlers; vertical scroll and vertical page-flip swipes verified again."
+  evidence: "src/pages/ReaderPage.tsx, emulator verification"

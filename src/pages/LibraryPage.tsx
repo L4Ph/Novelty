@@ -1,4 +1,4 @@
-import { computed, List, signal, Text, View } from "nsh";
+import { computed, List, signal, View } from "nsh";
 import { Disclosure } from "../ui/Disclosure";
 import * as data from "../data";
 import { NovelTile } from "../components/NovelTile";
@@ -11,12 +11,7 @@ import { Segmented } from "../ui/Segmented";
 import { SelectField } from "../ui/SelectField";
 import { SwitchRow } from "../ui/SwitchRow";
 import { color, divider, flex1, row, screen, space } from "../ui/theme";
-import {
-  libraryRevision,
-  nav,
-  removeNovelFromLibrary,
-  toast,
-} from "../store";
+import { libraryRevision, nav, removeNovelFromLibrary, toast } from "../store";
 
 async function confirmRemove(novel: data.Novel, deleteDownloads: boolean) {
   const title = novel.title ?? novel.workId;
@@ -110,7 +105,12 @@ export function LibraryPage(props: { onOpenExplore?: () => void }) {
 
   return (
     <View style={screen()}>
-      <View style={[{ ...row, gap: space.sm, paddingHorizontal: space.md, paddingVertical: space.sm }, divider()]}>
+      <View
+        style={[
+          { ...row, gap: space.sm, paddingHorizontal: space.md, paddingVertical: space.sm },
+          divider(),
+        ]}
+      >
         <View style={flex1}>
           <Segmented
             label="サイトで絞り込み"
@@ -168,7 +168,14 @@ export function LibraryPage(props: { onOpenExplore?: () => void }) {
                 ]}
               />
             </View>
-            <View style={{ ...row, justifyContent: "flex-end", gap: space.sm, paddingHorizontal: space.lg }}>
+            <View
+              style={{
+                ...row,
+                justifyContent: "flex-end",
+                gap: space.sm,
+                paddingHorizontal: space.lg,
+              }}
+            >
               <Button
                 label="リセット"
                 variant="outline"
@@ -185,22 +192,26 @@ export function LibraryPage(props: { onOpenExplore?: () => void }) {
       >
         <View />
       </Disclosure>
-      {result() === undefined && result.loading() ? (
+      <If when={result() === undefined && result.loading()}>
         <View style={{ ...flex1, justifyContent: "center" }}>
           <Loading />
         </View>
-      ) : error() ? (
+      </If>
+      <If when={error() !== null}>
         <EmptyState
           icon="circle-alert"
-          title={error()!.title}
-          description={error()!.message}
+          title={error()?.title ?? "エラーが発生しました"}
+          description={error()?.message ?? ""}
           action={<Button label="再試行" variant="outline" onPress={() => result.refetch()} />}
         />
-      ) : view().filtered.length === 0 ? (
+      </If>
+      <If when={result() !== undefined && !error() && view().filtered.length === 0}>
         <EmptyState
           icon="library"
           title={
-            view().all.length === 0 ? "ライブラリに小説がありません" : "条件に一致する小説がありません"
+            view().all.length === 0
+              ? "ライブラリに小説がありません"
+              : "条件に一致する小説がありません"
           }
           description={
             view().all.length === 0
@@ -213,7 +224,8 @@ export function LibraryPage(props: { onOpenExplore?: () => void }) {
             ) : undefined
           }
         />
-      ) : (
+      </If>
+      <If when={view().filtered.length > 0}>
         <List
           each={view().filtered}
           keyExtractor={(n: data.Novel) => `${n.source}:${n.workId}`}
@@ -235,7 +247,7 @@ export function LibraryPage(props: { onOpenExplore?: () => void }) {
             />
           )}
         </List>
-      )}
+      </If>
     </View>
   );
 }

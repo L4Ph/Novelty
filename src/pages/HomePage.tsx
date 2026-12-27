@@ -2,13 +2,8 @@ import { isAvailable, Icon as TabIcon, TabBar, type TabBarItem } from "nsh/mobil
 import { signal, View } from "nsh";
 import { AppPage } from "../components/AppPage";
 import { Tabs } from "../ui/Tabs";
-import { color, dividerTop, flex1 } from "../ui/theme";
-import {
-  compassSvg,
-  historySvg,
-  librarySvg,
-  more_horizontalSvg,
-} from "../ui/tabIcons";
+import { color, flex1 } from "../ui/theme";
+import { compassSvg, historySvg, librarySvg, more_horizontalSvg } from "../ui/tabIcons";
 import { ExplorePage } from "./ExplorePage";
 import { HistoryPage } from "./HistoryPage";
 import { LibraryPage } from "./LibraryPage";

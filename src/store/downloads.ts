@@ -21,10 +21,8 @@ export function downloadKey(source: data.Source, workId: string): string {
 }
 
 /** Progress of a novel's download while it is running, or its last error. */
-export const downloadState = (
-  source: data.Source,
-  workId: string,
-): DownloadState | undefined => downloadStates()[downloadKey(source, workId)];
+export const downloadState = (source: data.Source, workId: string): DownloadState | undefined =>
+  downloadStates()[downloadKey(source, workId)];
 
 /** Downloads currently running. */
 export const activeDownloads = (): DownloadState[] =>

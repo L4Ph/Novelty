@@ -1,15 +1,7 @@
 import { Text, type StyleProp, type ViewStyle } from "nsh";
 import { Button as BaseButton } from "nsh/base";
 import { Icon, type IconName, type IconTone } from "./Icon";
-import {
-  color,
-  control,
-  focusRing,
-  hitSlop as smallHitSlop,
-  motion,
-  radius,
-  row,
-} from "./theme";
+import { color, control, focusRing, hitSlop as smallHitSlop, motion, radius, row } from "./theme";
 
 export type ButtonVariant = "primary" | "secondary" | "outline" | "ghost" | "destructive";
 export type ButtonSize = keyof typeof control;
@@ -129,7 +121,9 @@ export function Button(props: ButtonProps) {
       disabledStyle={{ opacity: 0.4 }}
     >
       <>
-        {props.icon ? <Icon name={props.icon} size={size === "sm" ? "sm" : "md"} tone={v.iconTone} /> : null}
+        {props.icon ? (
+          <Icon name={props.icon} size={size === "sm" ? "sm" : "md"} tone={v.iconTone} />
+        ) : null}
         <Text style={{ fontSize: c.fontSize, fontWeight: 600, color: v.fg() }}>{props.label}</Text>
       </>
     </BaseButton>
@@ -165,8 +159,7 @@ export function IconButton(props: IconButtonProps) {
   const px = c.height;
   const slop = props.hitSlop ?? (size === "sm" ? smallHitSlop : undefined);
   const iconTone: IconTone =
-    props.iconTone ??
-    (props.selected === true && variant === "ghost" ? "primary" : v.iconTone);
+    props.iconTone ?? (props.selected === true && variant === "ghost" ? "primary" : v.iconTone);
   return (
     <BaseButton
       accessibilityLabel={props.accessibilityLabel ?? props.label}
@@ -200,11 +193,7 @@ export function IconButton(props: IconButtonProps) {
       focusVisibleStyle={focusRing()}
       disabledStyle={{ opacity: 0.4 }}
     >
-      <Icon
-        name={props.icon}
-        size={size === "sm" ? "sm" : "md"}
-        tone={iconTone}
-      />
+      <Icon name={props.icon} size={size === "sm" ? "sm" : "md"} tone={iconTone} />
     </BaseButton>
   );
 }

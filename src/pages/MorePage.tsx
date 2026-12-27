@@ -50,11 +50,7 @@ export function MorePage() {
           onPress={() => nav.push({ name: "storage" })}
         />
         <SectionHeader title="アプリ" />
-        <ListItem
-          title="アプリについて"
-          icon="info"
-          onPress={() => nav.push({ name: "about" })}
-        />
+        <ListItem title="アプリについて" icon="info" onPress={() => nav.push({ name: "about" })} />
         {development ? (
           <>
             <SectionHeader title="開発" />

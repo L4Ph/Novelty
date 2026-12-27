@@ -1,5 +1,7 @@
 //! Vertical/horizontal typesetting engine ported from the Flutter `tategaki` package.
 
+#![allow(clippy::cast_precision_loss)]
+
 pub mod class;
 pub mod glyph;
 pub mod horizontal;

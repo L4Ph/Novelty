@@ -38,14 +38,16 @@ export function Field(props: FieldProps) {
         accessibilityLabel={props.accessibilityLabel ?? props.label}
         accessibilityDescribedBy={hasHelp ? describedBy : null}
         accessibilityState={{ invalid: !!props.error }}
-        style={[
-          inputBox(),
-          props.error ? { borderColor: color.destructive() } : null,
-        ]}
+        style={[inputBox(), props.error ? { borderColor: color.destructive() } : null]}
         focusStyle={focusRing()}
       />
       {hasHelp ? (
-        <View ref={(node) => { describedBy = node; }} style={{ gap: 2 }}>
+        <View
+          ref={(node) => {
+            describedBy = node;
+          }}
+          style={{ gap: 2 }}
+        >
           {props.description ? (
             <Text style={{ ...type.caption, color: color.mutedFg() }}>{props.description}</Text>
           ) : null}
