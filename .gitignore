@@ -11,3 +11,6 @@ novelty_backup*.db
 # IDE
 .idea/
 *.iml
+
+# Reylo のローカル解析キャッシュ
+ext/novelty-native/reylo/.cache/

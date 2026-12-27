@@ -9,5 +9,6 @@
     "novelty-native": {
       "path": "ext/novelty-native"
     }
-  }
+  },
+  "theme": "theme.json"
 }

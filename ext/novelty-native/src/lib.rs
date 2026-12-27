@@ -1,15 +1,16 @@
 //! Novelty's Rust side: vertical typesetting, site parsers and SQLite storage.
 
-mod content;
+pub mod content;
 mod db;
 mod layout;
-mod parser;
-mod sites;
+pub mod parser;
+mod platform;
+pub mod sites;
+pub mod tategaki;
 
 use nsh_core::prelude::*;
-use serde_json::Value;
 
-use crate::content::{from_hybrid, to_hybrid, to_markup};
+use crate::content::to_hybrid;
 
 /// Vertical and horizontal typesetting for the reader.
 #[module]
@@ -17,26 +18,30 @@ pub struct Typesetter;
 
 #[module]
 impl Typesetter {
-    /// Lays `text` out and returns `{ width, height, pages: [[{ ch, kind, x, y, size }]] }`.
+    /// Lays Hybrid JSON content out and returns `{ width, height, contentWidth, contentHeight, pages: [[op]] }`.
+    ///
+    /// Each op is `{ t: "text", text, x, y, size, rotate?, scale?, boxWidth? }`.
     #[must_use]
     #[allow(clippy::too_many_arguments, clippy::needless_pass_by_value)]
     pub fn layout(
-        text: String,
+        hybrid: String,
         em: f32,
         line_height: f32,
         width: f32,
         height: f32,
         vertical: bool,
         ruby_enabled: bool,
+        page_flip: bool,
     ) -> String {
         layout::layout(
-            &text,
+            &hybrid,
             em,
             line_height,
             width,
             height,
             vertical,
             ruby_enabled,
+            page_flip,
         )
         .to_string()
     }
@@ -66,8 +71,8 @@ impl Parsers {
     #[must_use]
     #[allow(clippy::needless_pass_by_value)]
     pub fn content_markup(hybrid: String, ruby_enabled: bool) -> String {
-        match from_hybrid(&hybrid) {
-            Ok(elements) => to_markup(&elements, ruby_enabled),
+        match content::from_hybrid(&hybrid) {
+            Ok(elements) => content::to_markup(&elements, ruby_enabled),
             Err(_) => String::new(),
         }
     }
@@ -137,117 +142,223 @@ pub struct Db;
 
 #[module]
 impl Db {
-    /// Library novels joined with reading progress.
+    /// Opens (or reopens) the database, running schema migrations (v12..v20).
+    pub async fn open() -> Result<(), String> {
+        db::open_default().await
+    }
+
+    /// The last migration error report as JSON, if opening failed.
+    #[must_use]
     #[allow(clippy::needless_pass_by_value)]
-    pub fn library() -> Result<String, String> {
-        db::library()
+    pub fn migration_error() -> Option<String> {
+        db::migration_error()
+    }
+
+    /// Path of the saved migration error report.
+    #[must_use]
+    #[allow(clippy::needless_pass_by_value)]
+    pub fn error_report_path() -> Option<String> {
+        db::error_report_path_string()
+    }
+
+    /// The database file path, for the recovery screen.
+    #[must_use]
+    #[allow(clippy::needless_pass_by_value)]
+    pub fn db_file_path() -> Option<String> {
+        db::db_path().ok().map(|p| p.to_string_lossy().into_owned())
+    }
+
+    /// Retries opening the database after a migration failure.
+    pub async fn retry_open() -> Result<(), String> {
+        db::retry_open().await
+    }
+
+    /// Exports the database through the system save picker; returns the saved name or null.
+    #[allow(clippy::needless_pass_by_value)]
+    pub async fn backup_export(suggested_name: Option<String>) -> Result<Option<String>, String> {
+        db::backup::export_via_picker(suggested_name.as_deref()).await
+    }
+
+    /// Copies the raw database file through the save picker (recovery screen).
+    #[allow(clippy::needless_pass_by_value)]
+    pub async fn backup_export_direct(
+        suggested_name: Option<String>,
+    ) -> Result<Option<String>, String> {
+        db::backup::export_direct_via_picker(suggested_name.as_deref()).await
+    }
+
+    /// Picks a backup file, validates it and stages it for import.
+    pub async fn backup_import_pick() -> Result<String, String> {
+        db::backup::pick_and_stage_import().await
+    }
+
+    /// Swaps a staged backup in, migrating it on open.
+    #[allow(clippy::needless_pass_by_value)]
+    pub async fn backup_import_apply(pending_path: String) -> Result<(), String> {
+        db::backup::apply_import(std::path::Path::new(&pending_path)).await
+    }
+
+    /// Library novels joined with reading progress.
+    pub async fn library() -> Result<String, String> {
+        db::queries::library().await
+    }
+
+    /// Searches library novels by title, writer or story.
+    #[allow(clippy::needless_pass_by_value)]
+    pub async fn library_search(query: String) -> Result<String, String> {
+        db::queries::library_search(&query).await
     }
 
     /// Reading history ordered by last viewed.
-    #[allow(clippy::needless_pass_by_value)]
-    pub fn history() -> Result<String, String> {
-        db::history()
+    pub async fn history() -> Result<String, String> {
+        db::queries::history().await
     }
 
     /// One novel with its TOC and library flag.
     #[allow(clippy::needless_pass_by_value)]
-    pub fn novel(source: String, work_id: String) -> Result<String, String> {
-        db::novel(&source, &work_id)
+    pub async fn novel(source: String, work_id: String) -> Result<String, String> {
+        db::queries::novel(&source, &work_id).await
     }
 
     /// Inserts or updates a novel row.
     #[allow(clippy::needless_pass_by_value)]
-    pub fn upsert_novel(novel: String) -> Result<(), String> {
-        db::upsert_novel(&novel)
+    pub async fn upsert_novel(novel: String) -> Result<(), String> {
+        db::queries::upsert_novel(&novel).await
     }
 
     /// Replaces the stored TOC for a novel.
     #[allow(clippy::needless_pass_by_value)]
-    pub fn set_toc(source: String, work_id: String, episodes: String) -> Result<(), String> {
-        db::set_toc(&source, &work_id, &episodes)
+    pub async fn set_toc(source: String, work_id: String, episodes: String) -> Result<(), String> {
+        db::queries::set_toc(&source, &work_id, &episodes).await
     }
 
-    /// Saves an episode body (Hybrid JSON).
-    #[allow(clippy::needless_pass_by_value)]
-    pub fn save_episode(
+    /// Saves an episode body (Hybrid JSON) and its metadata.
+    #[allow(clippy::too_many_arguments, clippy::needless_pass_by_value)]
+    pub async fn save_episode(
         source: String,
         work_id: String,
         episode_id: i64,
         content: String,
         revised: Option<String>,
+        subtitle: Option<String>,
+        url: Option<String>,
+        published_at: Option<String>,
     ) -> Result<(), String> {
-        db::save_episode(&source, &work_id, episode_id, &content, revised.as_deref())
+        db::queries::save_episode(
+            &source,
+            &work_id,
+            episode_id,
+            &content,
+            revised.as_deref(),
+            subtitle.as_deref(),
+            url.as_deref(),
+            published_at.as_deref(),
+        )
+        .await
     }
 
-    /// Reads a cached episode (`{ content, subtitle, url }`).
+    /// Reads a cached episode (`{ content, subtitle, url, revisedAt, fetchedAt }`).
     #[allow(clippy::needless_pass_by_value)]
-    pub fn get_episode(source: String, work_id: String, episode_id: i64) -> Result<String, String> {
-        db::get_episode(&source, &work_id, episode_id)
+    pub async fn get_episode(
+        source: String,
+        work_id: String,
+        episode_id: i64,
+    ) -> Result<String, String> {
+        db::queries::get_episode(&source, &work_id, episode_id).await
+    }
+
+    /// Stored episode URL from the table of contents.
+    #[allow(clippy::needless_pass_by_value)]
+    pub async fn episode_url(source: String, work_id: String, episode_id: i64) -> Option<String> {
+        db::queries::episode_url(&source, &work_id, episode_id).await
     }
 
     /// Adds a novel to the library.
     #[allow(clippy::needless_pass_by_value)]
-    pub fn add_library(source: String, work_id: String) -> Result<(), String> {
-        db::add_library(&source, &work_id)
+    pub async fn add_library(source: String, work_id: String) -> Result<(), String> {
+        db::queries::add_library(&source, &work_id).await
     }
 
-    /// Removes a novel from the library.
+    /// Removes a novel from the library; optionally clears downloaded bodies.
     #[allow(clippy::needless_pass_by_value)]
-    pub fn remove_library(source: String, work_id: String) -> Result<(), String> {
-        db::remove_library(&source, &work_id)
+    pub async fn remove_library(
+        source: String,
+        work_id: String,
+        delete_downloads: bool,
+    ) -> Result<(), String> {
+        db::queries::remove_library(&source, &work_id, delete_downloads).await
     }
 
     /// Records that an episode was read.
     #[allow(clippy::needless_pass_by_value)]
-    pub fn add_history(source: String, work_id: String, episode_id: i64) -> Result<(), String> {
-        db::add_history(&source, &work_id, episode_id)
-    }
-
-    /// Removes a history entry.
-    #[allow(clippy::needless_pass_by_value)]
-    pub fn delete_history(source: String, work_id: String) -> Result<(), String> {
-        db::delete_history(&source, &work_id)
-    }
-
-    /// Deletes a novel and all its data.
-    #[allow(clippy::needless_pass_by_value)]
-    pub fn delete_novel(source: String, work_id: String) -> Result<(), String> {
-        db::delete_novel(&source, &work_id)
-    }
-
-    /// Deletes downloaded episode bodies for a novel.
-    #[allow(clippy::needless_pass_by_value)]
-    pub fn delete_downloaded(source: String, work_id: String) -> Result<(), String> {
-        db::delete_downloaded(&source, &work_id)
-    }
-
-    /// Deletes one cached episode body.
-    #[allow(clippy::needless_pass_by_value)]
-    pub fn delete_episode_content(
+    pub async fn add_history(
         source: String,
         work_id: String,
         episode_id: i64,
     ) -> Result<(), String> {
-        db::delete_episode_content(&source, &work_id, episode_id)
+        db::queries::add_history(&source, &work_id, episode_id).await
+    }
+
+    /// Last read episode id for a novel.
+    #[allow(clippy::needless_pass_by_value)]
+    pub async fn last_read_episode(source: String, work_id: String) -> Option<i64> {
+        db::queries::last_read_episode(&source, &work_id).await
+    }
+
+    /// Removes a history entry.
+    #[allow(clippy::needless_pass_by_value)]
+    pub async fn delete_history(source: String, work_id: String) -> Result<(), String> {
+        db::queries::delete_history(&source, &work_id).await
+    }
+
+    /// Deletes a novel and all its data.
+    #[allow(clippy::needless_pass_by_value)]
+    pub async fn delete_novel(source: String, work_id: String) -> Result<(), String> {
+        db::queries::delete_novel(&source, &work_id).await
+    }
+
+    /// Deletes downloaded episode bodies for a novel.
+    #[allow(clippy::needless_pass_by_value)]
+    pub async fn delete_downloaded(source: String, work_id: String) -> Result<(), String> {
+        db::queries::delete_downloaded(&source, &work_id).await
+    }
+
+    /// Deletes one cached episode body.
+    #[allow(clippy::needless_pass_by_value)]
+    pub async fn delete_episode_content(
+        source: String,
+        work_id: String,
+        episode_id: i64,
+    ) -> Result<(), String> {
+        db::queries::delete_episode_content(&source, &work_id, episode_id).await
+    }
+
+    /// Marks a novel as private/deleted (placeholder row).
+    #[allow(clippy::needless_pass_by_value)]
+    pub async fn mark_private(source: String, work_id: String) -> Result<(), String> {
+        db::queries::mark_private(&source, &work_id).await
     }
 
     /// Database counts and content size.
-    #[allow(clippy::needless_pass_by_value)]
-    pub fn stats() -> Result<String, String> {
-        db::stats()
+    pub async fn stats() -> Result<String, String> {
+        db::queries::stats().await
+    }
+
+    /// Download summaries: status 1 = downloading, 2 = completed.
+    pub async fn downloads(status: i64) -> Result<String, String> {
+        db::queries::download_summaries(status).await
     }
 
     /// Reads a preference value.
-    #[must_use]
     #[allow(clippy::needless_pass_by_value)]
-    pub fn pref_get(key: String) -> Option<String> {
-        db::pref_get(&key)
+    pub async fn pref_get(key: String) -> Option<String> {
+        db::queries::pref_get(&key).await
     }
 
     /// Writes a preference value.
     #[allow(clippy::needless_pass_by_value)]
-    pub fn pref_set(key: String, value: String) -> Result<(), String> {
-        db::pref_set(&key, &value)
+    pub async fn pref_set(key: String, value: String) -> Result<(), String> {
+        db::queries::pref_set(&key, &value).await
     }
 }
 
@@ -257,7 +368,3 @@ fn native(registry: &mut Registry) {
     registry.module::<Parsers>();
     registry.module::<Db>();
 }
-
-// Keep the JSON helper referenced for tests/tools.
-#[allow(dead_code)]
-fn _assert_value(_: Value) {}

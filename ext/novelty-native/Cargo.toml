@@ -8,7 +8,7 @@ publish = false
 
 [lints.rust]
 warnings = "deny"
-unsafe_code = "forbid"
+unsafe_code = "deny"
 
 [lints.clippy]
 all = { level = "deny", priority = -1 }
@@ -19,6 +19,12 @@ multiple_crate_versions = "allow"
 
 [dependencies]
 nsh-core = "0.11.1"
-rusqlite = { version = "0.44", features = ["bundled"] }
+reylo = { version = "0.13", default-features = false, features = ["sqlx_0_9", "sqlite"] }
+serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-tategaki-core = { path = "../../crates/tategaki-core" }
+sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "sqlite"] }
+tokio = { version = "1", features = ["rt", "sync", "time", "macros"] }
+
+[target.'cfg(target_os = "android")'.dependencies]
+nsh-platform-android = { version = "0.11.1", default-features = false }
+ndk-context = "0.1.1"

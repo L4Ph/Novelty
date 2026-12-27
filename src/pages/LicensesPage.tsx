@@ -1,0 +1,31 @@
+import { Scroll, Text, View } from "nsh";
+import { AppPage } from "../components/AppPage";
+import { color, divider, screen } from "../ui/theme";
+
+const LICENSES = [
+  { name: "Native Shell (NSH)", license: "Apache License 2.0" },
+  { name: "Noto Sans JP", license: "SIL Open Font License 1.1" },
+  { name: "源暎こぶり明朝 (GenEi Koburi Mincho)", license: "SIL Open Font License 1.1" },
+  { name: "rusqlite / SQLite", license: "MIT License / Public Domain" },
+  { name: "serde_json", license: "MIT OR Apache-2.0" },
+];
+
+export function LicensesPage() {
+  return (
+    <AppPage title="オープンソースライセンス">
+      <Scroll style={screen()}>
+        <View style={{ paddingBottom: 24 }}>
+          <Text style={{ padding: 16, fontSize: 12, color: color.mutedFg() }}>
+            © 2026 L4Ph — このアプリは以下のオープンソースソフトウェアを使用しています。
+          </Text>
+          {LICENSES.map((l) => (
+            <View style={{ paddingHorizontal: 16, paddingVertical: 12, ...divider() }}>
+              <Text style={{ fontSize: 15, fontWeight: 600, color: color.fg() }}>{l.name}</Text>
+              <Text style={{ marginTop: 2, fontSize: 12, color: color.mutedFg() }}>{l.license}</Text>
+            </View>
+          ))}
+        </View>
+      </Scroll>
+    </AppPage>
+  );
+}

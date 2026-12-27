@@ -57,30 +57,44 @@
   evidence: "ext/novelty-native/src/db.rs"
 - id: app-library-settings-ui
   status: done
-  note: "本棚・見つける(ランキング/検索)・履歴・詳細/目次/ダウンロード・閲覧/表示設定・データとストレージ・アプリについて。エミュレータで確認"
-  evidence: "src/screens.tsx, App.tsx"
+  note: "本棚・見つける(ランキング/検索)・履歴・詳細/目次/ダウンロード・閲覧/表示設定・データとストレージ・アプリについて。ui 層・store・テーマトークン化。エミュレータで確認"
+  evidence: "src/pages/*.tsx, src/ui/*, src/store.ts, src/components/*, App.tsx, theme.json, DESIGN.md"
 - id: app-backup
-  status: pending
-  note: "DB のエクスポート/インポート(ファイルピッカー連携)"
+  status: done
+  note: "DB のエクスポート/インポート(VACUUM INTO / Android SAF、v19 バックアップの v20 移行込み)"
+  evidence: "ext/novelty-native/src/db/backup.rs, src/pages/StoragePage.tsx, エミュレータで v19 インポート→v20 動作確認"
 - id: app-maintenance
-  status: pending
-  note: "DB メンテナンス/マイグレーション復旧画面"
+  status: done
+  note: "マイグレーション失敗時の復旧画面・エラーレポート・リトライ・直接エクスポート"
+  evidence: "src/pages/RecoveryPage.tsx, ext/novelty-native/src/db/mod.rs, db/migrations.rs"
 - id: app-author-novels
-  status: pending
+  status: done
   note: "作者の他の作品画面"
+  evidence: "src/pages/AuthorPage.tsx"
 - id: app-download-queue
-  status: pending
-  note: "ダウンロード中のキュー表示(完了一覧は実装済み)"
+  status: done
+  note: "ダウンロード中の進捗・完了タブ"
+  evidence: "src/pages/DownloadsPage.tsx, src/store.ts"
 - id: reader-scroll-mode
-  status: pending
-  note: "isPageFlip=false のスクロール読み(現行はページ送りのみ)"
+  status: done
+  note: "縦書きスクロール(isPageFlip=false)とページ送り、横書きスクロール"
+  evidence: "src/pages/ReaderPage.tsx, エミュレータで確認"
 - id: reader-tcy
-  status: pending
-  note: "縦中横/回転(UTR #50)"
+  status: done
+  note: "縦中横/回転(UTR #50)の簡易版を tategaki/orientation.rs に移植"
+  evidence: "ext/novelty-native/src/tategaki/orientation.rs, tategaki/orientation_data.rs"
 - id: app-remove-flutter
   status: done
   note: "lib/ と Dart の packages/、Flutter の各プラットフォームを削除"
   evidence: "git show --stat HEAD"
+- id: ext-module-split
+  status: done
+  note: "ext/novelty-native を content/parser/sites/tategaki/db/platform のモジュールに分割"
+  evidence: "ext/novelty-native/src/{content,parser,sites,tategaki,db,platform}/"
+- id: reylo-sql
+  status: done
+  note: "SQL クエリを Reylo のコンパイル時型付きクエリモジュールで記述（reylo/schema.sql + dev.db で推論）"
+  evidence: "ext/novelty-native/reylo/schema.sql, src/db/queries.rs, scripts/reylo-dev-db.py"
 - id: emulator-parity
   status: done
   note: "Android エミュレータ(medium_phone, x86_64)で確認: 起動/本棚/見つける(なろう・カクヨムのランキング)/検索/詳細・目次・ライブラリ追加/縦書き・横書きリーダー(ページ送り・前後の話・ダークテーマ)/閲覧設定/表示設定/履歴/データとストレージ/オフラインモードのキャッシュ閲覧/オフライン時の未保存エラー"

@@ -39,6 +39,15 @@ NSH は v0.11.1（2026-12-26）、Apache-2.0。iOS/Android/macOS/Windows/Linux/W
    読む。Flutter 版は書き換え完了まで機能追加を止め、バグ修正のみ。
 7. **NSH のバージョンを固定する。** v0.11 系は若く API が動く前提。追随は移行完了後に
    まとめる。nightly は追わない。
+8. **状態とテーマの置き場所を決める。** アプリ全体の状態は `src/store.ts` の
+   プライベート signal + accessor/mutator、画面固有は各ページのローカル signal。
+   見た目は `theme.json` のセマンティックトークンと `src/ui/theme.ts` の `style` ヘルパー
+   で書き、画面コードに raw hex や Tailwind クラスを書かない。
+9. **DB の SQL は Reylo で書く。** `ext/novelty-native` のクエリは
+   `#[reylo::sql(...)]` の型付きクエリモジュールとして `reylo/schema.sql`（schema v20）と
+   開発用 SQLite（`scripts/reylo-dev-db.py` で生成）からコンパイル時に検査する。
+   `ext/novelty-native` は `content/` `parser/` `sites/` `tategaki/` `db/` `platform/`
+   に分割する。
 
 ## 帰結
 
