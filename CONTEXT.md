@@ -7,7 +7,7 @@
 
 ### NovelSource（サイト種別）
 
-小説提供サイトを識別する列挙型（`lib/sites/novel_source.dart`）。
+小説提供サイトを識別する列挙型。
 `dbId` / `label` / `baseUrl` を保持する。
 
 | enum | dbId | label | baseUrl |
@@ -32,10 +32,10 @@
 
 ### NovelSite（サイト実装）
 
-`NovelSource` ごとの実装（`lib/sites/`）。マスタデータ（`genres` / `rankingTypes`）と
+`NovelSource` ごとの実装。マスタデータ（`genres` / `rankingTypes`）と
 読書コア（`fetchNovelInfo` / `fetchToc` / `fetchEpisode`）、探索（`searchNovels` / `fetchRanking`）を提供する。
 レジストリ `novelSiteRegistry`（`Map<NovelSource, NovelSite>`）で管理する。
-アプリルートが `AppServices.sites` として配る（テストでは `Scope` に差し替えを入れる）。
+アプリルートが `AppServices.sites` として配る。
 
 - なろうの取得は従来の `ApiService` が担当し、サイト実装（`NarouSite`）はマスタデータのみ保持する。
 
@@ -51,7 +51,7 @@
 
 ### Hybrid（本文キャッシュ形式）
 
-`episode_contents.content` の永続化形式（`lib/database/database.dart:120` の `ContentConverter`、 `packages/novel_parser_core/lib/src/models/hybrid_converter.dart`）。`txt` は `PlainText.text` + `RubyText.base` + `"\n"` を連結した読み上げテキスト（検索対象）、`rb` は `[{"type":String,"off":int,"base":String,"ruby"?:String,"mark"?:String}]` の注釈配列（`type` 省略時は `"ruby"`、`"kenten"` は傍点で `mark` を持つ）。`newLine` は `txt` 内の `"\n"` として表現する。旧 `runtimeType` 形式も読込可能。
+`episode_contents.content` の永続化形式（`ContentConverter` / `hybrid_converter`）。`txt` は `PlainText.text` + `RubyText.base` + `"\n"` を連結した読み上げテキスト（検索対象）、`rb` は `[{"type":String,"off":int,"base":String,"ruby"?:String,"mark"?:String}]` の注釈配列（`type` 省略時は `"ruby"`、`"kenten"` は傍点で `mark` を持つ）。`newLine` は `txt` 内の `"\n"` として表現する。旧 `runtimeType` 形式も読込可能。
 
 - **避ける**: `plain` 列の物理化や子テーブル `episode_rubies` に正規化しない（本文概念は1列で保つ）。
 
@@ -61,5 +61,7 @@
 - Hybrid JSON と FTS 廃止: [ADR-0002](./docs/adr/0002-compact-hybrid.md)
 - ルーティングを内製 `tiny_router` に: [ADR-0003](./docs/adr/0003-in-house-router.md)
 - 状態管理を内製 `tiny_state` に: [ADR-0004](./docs/adr/0004-in-house-state.md)
+- Flutter をやめ Rust コア + wgpu へ: [ADR-0005](./docs/adr/0005-rust-wgpu-core.md)、台帳 [docs/migration/to-nsh.yaml](./docs/migration/to-nsh.yaml)
+- シェルを NSH にし、フルで書き換える(TSX + Rust mixed、Canvas リーダー、iOS/Android): [ADR-0006](./docs/adr/0006-nsh-shell.md)
 - カクヨムは公式APIなし・公開HTMLの取得解析のみ（robots.txt遵守）
 - フェーズ分割（P1〜P4）: エピック #240

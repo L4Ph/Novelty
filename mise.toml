@@ -1,118 +1,47 @@
 [tools]
 android-cli = "latest"
-flutter = "3.44.8"
-java = "temurin-21"
 hk = "latest"
+java = "temurin-21"
 pinact = "latest"
+rust = "1.101.0"
 
 [env]
 ANDROID_HOME = "{{env.HOME}}/android-sdk"
 ANDROID_SDK_ROOT = "{{env.HOME}}/android-sdk"
 
-[tasks.setup]
-description = "Android/Flutterの開発環境をセットアップします (local.propertiesの同期など)"
-run = """
-cat <<EOF > android/local.properties
-sdk.dir=$ANDROID_HOME
-flutter.sdk=$FLUTTER_SDK
-EOF
-echo "android/local.properties has been updated with SDK path: $FLUTTER_SDK"
-"""
-
-[tasks.get]
-description = "パッケージの依存関係を取得します"
-depends = ["setup"]
-run = "flutter pub get"
-
 [tasks.emulator-list]
-description = "利用可能なエミュレータ(AVD)を一覧表示します（Android CLI）"
+description = "利用可能なエミュレータ(AVD)を一覧表示します"
 run = "android emulator list"
 
 [tasks.emulator]
 description = "Androidエミュレータを起動します"
-run = "emulator -avd pixel_16 -gpu host"
+run = "android emulator start medium_phone"
 
 [tasks.run]
 description = "アプリケーションを実行します"
-depends = ["setup"]
-run = "flutter run"
+run = "nsh run"
 
 [tasks.check]
-description = "コードの静的解析とフォーマットをチェックします"
-run = "dart analyze && dart format --output=none --set-exit-if-changed ."
-
-[tasks.check-all]
-description = "全パッケージの静的解析とフォーマットをチェックします"
+description = "Rust のフォーマットと clippy を検査します"
 run = """
-dart analyze
-dart format --output=none --set-exit-if-changed .
-for package in tategaki tiny_router tiny_state; do
-  (cd "packages/$package" && mise exec -- flutter analyze)
-done
-for package in narou_parser kakuyomu_parser novel_parser_core tiny_http; do
-  (cd "packages/$package" && mise exec -- dart analyze)
-done
+(cd ext/novelty-native && cargo fmt --all -- --check && cargo clippy --all-targets -- -D warnings)
+(cd crates/tategaki-core && cargo fmt --all -- --check && cargo clippy --all-targets -- -D warnings)
 """
-
-[tasks.test-all]
-description = "全パッケージのテストを実行します"
-run = """
-flutter test
-for package in tategaki tiny_router tiny_state; do
-  (cd "packages/$package" && mise exec -- flutter test)
-done
-for package in narou_parser kakuyomu_parser novel_parser_core tiny_http; do
-  (cd "packages/$package" && mise exec -- dart test)
-done
-"""
-
-[tasks.codegen-check]
-description = "生成コードが最新か確認します（差分があれば失敗）"
-run = "mise run codegen && git diff --exit-code -- '*.g.dart' '*.mocks.dart'"
-
-[tasks.build]
-description = "リリース用APK (分割) と App Bundleをビルドします"
-depends = ["setup"]
-run = """
-flutter build apk --release --split-per-abi
-flutter build appbundle --release
-"""
-
-[tasks.clean]
-description = "ビルドアーティファクトを削除します"
-run = "flutter clean"
 
 [tasks.test]
-description = "ユニットテストを実行します"
-run = "flutter test"
-
-[tasks.analyze]
-description = "コードの静的解析を行います"
-run = "flutter analyze"
-
-[tasks.format]
-description = "コードのフォーマットを整えます"
-run = "dart format ."
-
-[tasks.doctor]
-description = "Flutterの開発環境を確認します"
-run = "flutter doctor"
-
-[tasks.codegen]
-description = "build_runnerでコード生成を1回実行します"
-run = "flutter pub run build_runner build --delete-conflicting-outputs"
-
-[tasks.watch]
-description = "build_runnerをウォッチモードで実行します"
-run = "flutter pub run build_runner watch --delete-conflicting-outputs"
-
-[tasks.release]
-description = "GitHubリリースを作成し、デプロイします"
+description = "Rust のテストを実行します"
 run = """
-VERSION="v$(yq -r .version pubspec.yaml | cut -d+ -f1)"
-gh release create "$VERSION" --title "$VERSION" --generate-notes \
-  build/app/outputs/bundle/release/app-release.aab \
-  build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk \
-  build/app/outputs/flutter-apk/app-arm64-v8a-release.apk \
-  build/app/outputs/flutter-apk/app-x86_64-release.apk
+(cd crates/tategaki-core && cargo test)
+(cd ext/novelty-native && cargo test)
+"""
+
+[tasks.lean]
+description = "Lean の仕様をビルドします"
+run = "cd lean && lake build"
+
+[tasks.fmt]
+description = "Rust のフォーマットを整えます"
+run = """
+(cd ext/novelty-native && cargo fmt --all)
+(cd crates/tategaki-core && cargo fmt --all)
 """

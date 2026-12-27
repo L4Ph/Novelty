@@ -1,0 +1,59 @@
+# Flutter -> NSH (TSX + Rust mixed, Canvas reader) 移行の台帳。status: pending | done | skipped
+# 旧 feat/native-rust-wgpu-core の Android スパイクは origin に残っている。
+- id: core-inline
+  status: done
+  note: "Lean Jlreq.Inline / App.Ruby の移植と lean_vectors.json 差分テスト"
+  evidence: "crates/tategaki-core/tests/lean_vectors.rs"
+- id: core-class-aki
+  status: done
+  note: "JLREQ 30 文字クラス・禁則・アキ(Lean Jlreq.Class の移植)"
+  evidence: "crates/tategaki-core/src/class.rs, crates/tategaki-core/tests/lean_vectors.rs"
+- id: core-vertical-layout
+  status: done
+  note: "縦書き段組み・ルビ・禁則追い出し/ぶら下げ・ページ分割 -> Placement 列"
+  evidence: "crates/tategaki-core/tests/layout.rs"
+- id: render-wgpu-pipelines
+  status: skipped
+  note: "Canvas 描画に変更(ADR-0006)。wgpu レンダラは origin/feat/native-rust-wgpu-core に残す"
+- id: lean-kenten-newline
+  status: pending
+  note: "傍点記法(＃base《mark》)と改行の空列規則を Lean 仕様(Jlreq/Inline, App/Ruby)に反映"
+- id: core-orientation-tcy
+  status: pending
+  note: "半角数字・欧文の縦中横/回転(UTR #50)、ジョブ glyph_map"
+- id: core-kenten
+  status: done
+  note: "傍点のレイアウトと描画(＃base《mark》記法、各親文字の右に小サイズの点グリフ。Lean 仕様への反映は未)"
+  evidence: "crates/tategaki-core/tests/layout.rs"
+- id: core-column-adjustment
+  status: pending
+  note: "JLREQ §3.8 行の調整と付録 B〜E 転記(Lean 化を含む)"
+- id: core-hybrid-content
+  status: pending
+  note: "Hybrid JSON の Lean 仕様化(decode∘encode)と Rust 実装"
+- id: render-atlas-cache
+  status: skipped
+  note: "Canvas 描画では不要(wgpu に戻す場合のみ)"
+- id: shell-nsh-app
+  status: done
+  note: "NSH の mixed 雛形(App.tsx/src の TSX、ext/novelty-native の Rust nshm)。nsh 0.11 系に固定"
+  evidence: "nsh.json, tsconfig.json, App.tsx, src/Reader.tsx, ext/novelty-native/src/lib.rs"
+- id: reader-canvas
+  status: pending
+  note: "tategaki-core の Placement を NSH Canvas に描く(TSX)。雛形は src/Reader.tsx。ページめくり/スクロール/テーマ/フォント選択/縦中横は未"
+- id: platform-desktop-host
+  status: skipped
+  note: "デスクトップは対象外(ADR-0006)"
+- id: app-parsers
+  status: pending
+  note: "narou/kakuyomu パーサーの Rust 移植(取得ルールは現行 Dart のものが正)"
+- id: app-db-layer
+  status: pending
+  note: "SQLite(schema v20)の Rust 側実装と既存データ読込"
+- id: app-library-settings-ui
+  status: pending
+  note: "本棚・検索・設定・探索・DL 管理の NSH UI(ネイティブビューと標準部品、IME/a11y はプラットフォーム任せ)"
+- id: app-remove-flutter
+  status: done
+  note: "lib/ と Dart の packages/、Flutter の各プラットフォームを削除"
+  evidence: "git show --stat HEAD"

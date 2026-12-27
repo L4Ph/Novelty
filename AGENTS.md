@@ -1,41 +1,37 @@
 # Project Overview
 
-This is a Flutter project called "Novelty," a cross-platform novel viewer for the website "小説家になろう" (Let's Become a Novelist). The application is designed to provide an optimal reading experience, built from the ground up with a focus on simplicity and modern features. It is a client application for the "小説家になろう" website and is developed using the Flutter framework, ensuring a consistent and comfortable user experience across iOS, Android, and desktop platforms (Windows, macOS, Linux).
+Novelty is a novel viewer for the websites "小説家になろう" (Let's Become a Novelist) and "カクヨム" (Kakuyomu), built with [Native Shell](https://nsh.dev/) (NSH) as a TSX + Rust (mixed) app targeting iOS and Android. It is an unofficial client focused on an optimal vertical-text reading experience.
 
-The project uses a modern and robust technology stack, including:
-- **Framework:** Flutter
-- **State:** plain `ChangeNotifier` controllers + a `Scope` from `packages/tiny_state` (ADR-0004)
-- **Routing:** `tiny_router` (in-house, ADR-0003)
-- **Database:** Drift (SQLite)
-- **API Client:** tiny_http
+The project stack:
+- **Framework:** Native Shell (NSH) mixed app (`nsh.json`, `App.tsx`, `src/` TSX)
+- **Rust side:** `ext/novelty-native` nshm, exposing `crates/tategaki-core` typesetting to TSX
+- **Reader rendering:** NSH `Canvas` drawn from `tategaki-core` placements
+- **Spec oracle:** Lean 4 under `lean/`
+- **Database:** SQLite (schema v20)
 - **CI/CD:** GitHub Actions
+- **Tasks:** mise
+
+See `docs/adr/0005-rust-wgpu-core.md` and `docs/adr/0006-nsh-shell.md` for the migration decisions, and `docs/migration/to-nsh.yaml` for the ledger.
 
 ## Building and Running
 
-To set up the development environment and run the project, follow these steps:
-
 ### Prerequisites
-- Flutter (stable channel)
-- mise (task runner and environment manager)
+- mise (task runner and environment manager; installs `nsh` and Rust)
+- Android SDK / JDK and Xcode for device targets
 
 ### Setup
-1. **Clone the repository:**
-   ```bash
-   git clone https://github.com/L4Ph/Novelty.git
-   cd Novelty
-   ```
-2. **Install dependencies:**
-   ```bash
-   mise run get
-   ```
-3. **Run code generation:**
-   ```bash
-   mise run codegen
-   ```
-
-### Running the Application
 ```bash
-mise run run
+git clone https://github.com/L4Ph/Novelty.git
+cd Novelty
+mise install
+```
+
+### Running
+```bash
+mise run run    # nsh run
+mise run check  # cargo fmt + clippy
+mise run test   # cargo test --workspace
+mise run lean   # cd lean && lake build
 ```
 
 ## Agent skills

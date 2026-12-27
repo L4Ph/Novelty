@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "packages": [
+    {
+      "name": "novelty-native",
+      "version": "0.1.0",
+      "path": "ext/novelty-native",
+      "module": "novelty-native"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "name": "Novelty",
+  "id": "moe.l4ph.novelty",
+  "version": "1.18.1",
+  "build": 161,
+  "nsh": ">=0.11, <0.12",
+  "icon": "assets/app_icon/icon.png",
+  "dependencies": {
+    "novelty-native": {
+      "path": "ext/novelty-native"
+    }
+  }
+}

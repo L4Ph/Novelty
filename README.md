@@ -1,8 +1,10 @@
 # Novelty
 
-「小説家になろう」「カクヨム」を読むためにゼロから設計した、Flutter製のクロスプラットフォーム小説ビューアーです。
+「小説家になろう」「カクヨム」を読むためにゼロから設計した、縦書き小説ビューアーです。
 
 オフラインファーストで、縦書き表示・高度な検索・ランキング・バックアップに対応しています。
+
+Native Shell (NSH) の TSX + Rust（mixed）アプリとして書き換え中です（iOS / Android 対象）。
 
 ## 主な機能
 
@@ -15,23 +17,28 @@
 
 小説家になろう / カクヨム（`NovelSource` による抽象化で、サイト追加に対応しています）
 
-## 入手
-
-- [GitHub Releases](https://github.com/L4Ph/Novelty/releases) からダウンロード
-- [Google Play ベータ](https://play.google.com/apps/testing/moe.l4ph.novelty)（Google グループへの参加が必要）
-
 ## 開発
 
 ```bash
-mise run get      # 依存関係の取得
-mise run codegen  # コード生成
-mise run run      # アプリ起動
+mise install
+mise run run      # アプリ起動 (nsh run)
+mise run check    # cargo fmt + clippy
+mise run test     # cargo test --workspace
+mise run lean     # Lean 仕様のビルド
 ```
+
+## 構成
+
+- `App.tsx`, `src/`: NSH アプリの UI（TSX）
+- `ext/novelty-native`: Rust nshm（組版を TSX に公開）
+- `crates/tategaki-core`: 縦書き組版ルール（no_std）
+- `lean/`: 組版ルールの仕様（Lean 4）
+- `docs/`: ADR・移行台帳・調査メモ
 
 ## ライセンス
 
-- アプリ本体: [PolyForm Noncommercial 1.0.0](./LICENSE)
-- `packages/` 以下: [MIT License](./packages/LICENSE)
+- [PolyForm Strict 1.0.0](./LICENSE)
+- 同梱フォント（`assets/fonts/`）: [SIL Open Font License 1.1](./assets/fonts/OFL.txt)
 
 ## 不具合報告・要望
 
