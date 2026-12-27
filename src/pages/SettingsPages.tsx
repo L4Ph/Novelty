@@ -3,9 +3,15 @@ import * as data from "../data";
 import { AppPage } from "../components/AppPage";
 import { RadioRow } from "../ui/RadioRow";
 import { SliderRow } from "../ui/SliderRow";
+import { SectionHeader } from "../ui/Surface";
 import { SwitchRow } from "../ui/SwitchRow";
-import { color, screen } from "../ui/theme";
-import { settings, updateSetting } from "../store";
+import { color, screen, space, type } from "../ui/theme";
+import {
+  commitSetting,
+  previewSetting,
+  settings,
+  updateSetting,
+} from "../store";
 
 export function ReaderSettingsPage() {
   const s = () => settings();
@@ -15,7 +21,8 @@ export function ReaderSettingsPage() {
   return (
     <AppPage title="閲覧設定">
       <Scroll style={screen()}>
-        <View style={{ paddingVertical: 8, paddingBottom: 32 }}>
+        <View style={{ paddingVertical: space.sm, paddingBottom: "calc(env(safe-area-inset-bottom) + 32px)" }}>
+          <SectionHeader title="文字と行間" />
           <SliderRow
             label="文字サイズ"
             value={s().fontSize}
@@ -23,8 +30,9 @@ export function ReaderSettingsPage() {
             max={30}
             step={0.5}
             format={(v) => v.toFixed(1)}
-            onChange={(v) => {
-              void updateSetting("fontSize", v);
+            onChange={(v) => previewSetting("fontSize", v)}
+            onChangeEnd={() => {
+              void commitSetting("fontSize");
             }}
           />
           <SliderRow
@@ -34,16 +42,20 @@ export function ReaderSettingsPage() {
             max={3}
             step={0.1}
             format={(v) => v.toFixed(1)}
-            onChange={(v) => {
-              void updateSetting("lineHeight", v);
+            onChange={(v) => previewSetting("lineHeight", v)}
+            onChangeEnd={() => {
+              void commitSetting("lineHeight");
             }}
           />
           {s().isRubyEnabled && s().lineHeight < data.MIN_LINE_HEIGHT_WITH_RUBY ? (
-            <Text style={{ paddingHorizontal: 16, fontSize: 12, color: color.destructive() }}>
+            <Text
+              role="alert"
+              style={{ paddingHorizontal: space.lg, ...type.caption, color: color.destructive() }}
+            >
               ルビが重なる可能性があります
             </Text>
           ) : null}
-          <View style={{ height: 12 }} />
+          <SectionHeader title="組版" />
           <SwitchRow
             title="縦書き"
             checked={s().isVertical}
@@ -54,6 +66,7 @@ export function ReaderSettingsPage() {
           {s().isVertical ? (
             <SwitchRow
               title="ページ送り"
+              subtitle="オフにすると縦スクロールで読みます"
               checked={s().isPageFlip}
               onChange={(checked) => {
                 void updateSetting("isPageFlip", checked);
@@ -75,26 +88,15 @@ export function ReaderSettingsPage() {
 }
 
 export function AppearanceSettingsPage() {
-  const modes: { value: string; title: string }[] = [
-    { value: "system", title: "システム設定に従う" },
-    { value: "light", title: "ライト" },
-    { value: "dark", title: "ダーク" },
+  const modes: { value: string; title: string; description: string }[] = [
+    { value: "system", title: "システム設定に従う", description: "端末の外観に合わせて切り替えます" },
+    { value: "light", title: "ライト", description: "明るい紙面のテーマ" },
+    { value: "dark", title: "ダーク", description: "暗い場所向けのテーマ" },
   ];
   return (
     <AppPage title="表示設定">
-      <View style={{ ...screen(), paddingTop: 8 }}>
-        <Text
-          role="header"
-          style={{
-            paddingHorizontal: 16,
-            paddingVertical: 8,
-            fontSize: 13,
-            fontWeight: 700,
-            color: color.mutedFg(),
-          }}
-        >
-          テーマ
-        </Text>
+      <View style={{ ...screen(), paddingTop: space.sm }}>
+        <SectionHeader title="テーマ" />
         <RadioRow
           label="テーマ"
           options={modes}

@@ -1,101 +1,109 @@
-# Flutter -> NSH (TSX + Rust mixed, Canvas reader) 移行の台帳。status: pending | done | skipped
-# 旧 feat/native-rust-wgpu-core の Android スパイクは origin に残っている。
-# 契約: 納品先は feat/nsh-rewrite ブランチ（PR なし・issue なし）。
-# 検証: mise run check / mise run test / nsh check / Android エミュレータ実機確認（adb）。
+# Flutter -> NSH (TSX + Rust mixed, Canvas reader) migration ledger. status: pending | done | skipped
+# The old feat/native-rust-wgpu-core Android spike remains on origin.
+# Contract: deliver on the feat/nsh-rewrite branch (no PR, no issue).
+# Verification: mise run check / mise run test / nsh check / Android emulator via adb.
 - id: core-inline
   status: done
-  note: "Lean Jlreq.Inline / App.Ruby の移植と lean_vectors.json 差分テスト"
+  note: "Ported Lean Jlreq.Inline / App.Ruby with lean_vectors.json diff tests"
   evidence: "crates/tategaki-core/tests/lean_vectors.rs"
 - id: core-class-aki
   status: done
-  note: "JLREQ 30 文字クラス・禁則・アキ(Lean Jlreq.Class の移植)"
+  note: "JLREQ 30 character classes, kinsoku and spacing (ported Lean Jlreq.Class)"
   evidence: "crates/tategaki-core/src/class.rs, crates/tategaki-core/tests/lean_vectors.rs"
 - id: core-vertical-layout
   status: done
-  note: "縦書き段組み・ルビ・禁則追い出し/ぶら下げ・ページ分割 -> Placement 列"
+  note: "Vertical multi-column layout, ruby, kinsoku push-out/hanging, pagination -> Placement list"
   evidence: "crates/tategaki-core/tests/layout.rs"
 - id: render-wgpu-pipelines
   status: skipped
-  note: "Canvas 描画に変更(ADR-0006)。wgpu レンダラは origin/feat/native-rust-wgpu-core に残す"
+  note: "Switched to Canvas rendering (ADR-0006). The wgpu renderer stays on origin/feat/native-rust-wgpu-core"
 - id: lean-kenten-newline
   status: pending
-  note: "傍点記法(＃base《mark》)と改行の空列規則を Lean 仕様(Jlreq/Inline, App/Ruby)に反映"
+  note: "Reflect kenten syntax and blank-line rules in the Lean spec (Jlreq/Inline, App/Ruby)"
 - id: core-orientation-tcy
   status: pending
-  note: "半角数字・欧文の縦中横/回転(UTR #50)、ジョブ glyph_map"
+  note: "Half-width digits/Western text tate-chu-yoko/rotation (UTR #50), job glyph_map"
 - id: core-kenten
   status: done
-  note: "傍点のレイアウトと描画(＃base《mark》記法、各親文字の右に小サイズの点グリフ。Lean 仕様への反映は未)"
+  note: "Kenten layout/drawing (syntax, small dot glyph per base char; Lean spec not yet updated)"
   evidence: "crates/tategaki-core/tests/layout.rs"
 - id: core-column-adjustment
   status: pending
-  note: "JLREQ §3.8 行の調整と付録 B〜E 転記(Lean 化を含む)"
+  note: "JLREQ §3.8 line adjustment and appendices B-E (including Lean)"
 - id: core-hybrid-content
   status: pending
-  note: "Hybrid JSON の Lean 仕様化(decode∘encode)と Rust 実装"
+  note: "Lean spec for Hybrid JSON (decode∘encode) and Rust implementation"
 - id: render-atlas-cache
   status: skipped
-  note: "Canvas 描画では不要(wgpu に戻す場合のみ)"
+  note: "Not needed for Canvas rendering (only when returning to wgpu)"
 - id: shell-nsh-app
   status: done
-  note: "NSH の mixed 雛形(App.tsx/src の TSX、ext/novelty-native の Rust nshm)。nsh 0.11 系に固定"
+  note: "NSH mixed template (TSX App.tsx/src, Rust nshm ext/novelty-native). Pinned to nsh 0.11"
   evidence: "nsh.json, tsconfig.json, App.tsx, src/Reader.tsx, ext/novelty-native/src/lib.rs"
 - id: reader-canvas
   status: done
-  note: "tategaki-core の Placement を NSH Canvas に描く(src/screens.tsx)。縦書き/横書き、タップ/スワイプでページ送り、前後の話、テーマ・フォントサイズ・行間・ルビ表示設定。エミュレータで確認"
+  note: "Draws tategaki-core placements on NSH Canvas. Vertical/horizontal, tap/swipe page turns, prev/next episode, theme/font size/line height/ruby settings. Verified on emulator"
   evidence: "src/screens.tsx, ext/novelty-native/src/layout.rs"
 - id: platform-desktop-host
   status: skipped
-  note: "デスクトップは対象外(ADR-0006)"
+  note: "Desktop is out of scope (ADR-0006)"
 - id: app-parsers
   status: done
-  note: "narou/kakuyomu の本文・目次・作品情報・検索・ランキングの Rust 移植と Hybrid JSON 変換"
+  note: "Ported narou/kakuyomu body, TOC, work info, search and rankings to Rust with Hybrid JSON conversion"
   evidence: "ext/novelty-native/src/parser.rs, sites.rs, content.rs, tests"
 - id: app-db-layer
   status: done
-  note: "SQLite(schema v20 互換)の Rust 実装。library/history/episodes/contents/preferences"
+  note: "Rust SQLite implementation compatible with schema v20: library/history/episodes/contents/preferences"
   evidence: "ext/novelty-native/src/db.rs"
 - id: app-library-settings-ui
   status: done
-  note: "本棚・見つける(ランキング/検索)・履歴・詳細/目次/ダウンロード・閲覧/表示設定・データとストレージ・アプリについて。ui 層・store・テーマトークン化。エミュレータで確認"
+  note: "Library, Explore (rankings/search), History, Detail/TOC/downloads, reader/appearance settings, storage, About. UI layer, store, theme tokens. Verified on emulator"
   evidence: "src/pages/*.tsx, src/ui/*, src/store.ts, src/components/*, App.tsx, theme.json, DESIGN.md"
 - id: app-backup
   status: done
-  note: "DB のエクスポート/インポート(VACUUM INTO / Android SAF、v19 バックアップの v20 移行込み)"
-  evidence: "ext/novelty-native/src/db/backup.rs, src/pages/StoragePage.tsx, エミュレータで v19 インポート→v20 動作確認"
+  note: "DB export/import (VACUUM INTO / Android SAF, including v19 backup migration to v20)"
+  evidence: "ext/novelty-native/src/db/backup.rs, src/pages/StoragePage.tsx, emulator: v19 import -> v20 migration verified"
 - id: app-maintenance
   status: done
-  note: "マイグレーション失敗時の復旧画面・エラーレポート・リトライ・直接エクスポート"
+  note: "Recovery screen on migration failure, error report, retry and direct export"
   evidence: "src/pages/RecoveryPage.tsx, ext/novelty-native/src/db/mod.rs, db/migrations.rs"
 - id: app-author-novels
   status: done
-  note: "作者の他の作品画面"
+  note: "Author's other works screen"
   evidence: "src/pages/AuthorPage.tsx"
 - id: app-download-queue
   status: done
-  note: "ダウンロード中の進捗・完了タブ"
+  note: "Download progress and completed tabs"
   evidence: "src/pages/DownloadsPage.tsx, src/store.ts"
 - id: reader-scroll-mode
   status: done
-  note: "縦書きスクロール(isPageFlip=false)とページ送り、横書きスクロール"
-  evidence: "src/pages/ReaderPage.tsx, エミュレータで確認"
+  note: "Vertical scroll (isPageFlip=false) and page flip, horizontal scroll"
+  evidence: "src/pages/ReaderPage.tsx, verified on emulator"
 - id: reader-tcy
   status: done
-  note: "縦中横/回転(UTR #50)の簡易版を tategaki/orientation.rs に移植"
+  note: "Ported a simplified tate-chu-yoko/rotation (UTR #50) to tategaki/orientation.rs"
   evidence: "ext/novelty-native/src/tategaki/orientation.rs, tategaki/orientation_data.rs"
 - id: app-remove-flutter
   status: done
-  note: "lib/ と Dart の packages/、Flutter の各プラットフォームを削除"
+  note: "Removed lib/, Dart packages/ and Flutter platforms"
   evidence: "git show --stat HEAD"
 - id: ext-module-split
   status: done
-  note: "ext/novelty-native を content/parser/sites/tategaki/db/platform のモジュールに分割"
+  note: "Split ext/novelty-native into content/parser/sites/tategaki/db/platform modules"
   evidence: "ext/novelty-native/src/{content,parser,sites,tategaki,db,platform}/"
 - id: reylo-sql
   status: done
-  note: "SQL クエリを Reylo のコンパイル時型付きクエリモジュールで記述（reylo/schema.sql + dev.db で推論）"
+  note: "SQL queries as Reylo compile-time typed query modules (inferred from reylo/schema.sql + dev.db)"
   evidence: "ext/novelty-native/reylo/schema.sql, src/db/queries.rs, scripts/reylo-dev-db.py"
 - id: emulator-parity
   status: done
-  note: "Android エミュレータ(medium_phone, x86_64)で確認: 起動/本棚/見つける(なろう・カクヨムのランキング)/検索/詳細・目次・ライブラリ追加/縦書き・横書きリーダー(ページ送り・前後の話・ダークテーマ)/閲覧設定/表示設定/履歴/データとストレージ/オフラインモードのキャッシュ閲覧/オフライン時の未保存エラー"
+  note: "Verified on Android emulator (medium_phone, x86_64): launch, library, explore (narou/kakuyomu rankings), search, detail/TOC/library add, vertical/horizontal reader (page turns, prev/next, dark theme), reader/appearance settings, history, storage, offline cached reading, offline unsaved error"
   evidence: "adb screenshots (novelty5..novelty37), nsh run --target android"
+- id: ui-design-system-rewrite
+  status: done
+  note: "Rebuilt tokens (theme.json), TSX ui layer, data repositories, domain stores, all pages, dev-only gallery, and English docs. Tokens cover warm paper palette, 4/8/12/full radius, 4pt spacing, 12-28 type scale, control sizes, elevation, motion and role-based icon tones."
+  evidence: "theme.json, src/ui/*, src/data/*, src/store/*, src/pages/*, App.tsx, DESIGN.md, docs/screenshots/"
+- id: emulator-design-parity
+  status: done
+  note: "Android emulator (medium_phone, x86_64): v19 backup import -> v20 migration, library/explore (narou + kakuyomu rankings)/search (1457 results)/detail/TOC/downloads/history/author/storage (stats, export picker, import)/about FAQ/licenses/gallery/settings, light+dark, max font scale 1.5, offline mode cached reader and error, reader vertical scroll/page flip/horizontal/swipe episode transitions/tap zones/ruby, recovery screen with corrupt DB and restore, TalkBack accessible reader view, toast/menu/dialog."
+  evidence: "docs/screenshots/*.png, adb emulator-5554"

@@ -1,4 +1,4 @@
-import { Collapsible, Tab, Tabs } from "nsh/base";
+import { Disclosure } from "../ui/Disclosure";
 import { computed, List, Scroll, signal, Text, View } from "nsh";
 import * as data from "../data";
 import { NovelTile } from "../components/NovelTile";
@@ -8,7 +8,8 @@ import { Loading } from "../ui/Loading";
 import { Segmented } from "../ui/Segmented";
 import { SelectField } from "../ui/SelectField";
 import { SwitchRow } from "../ui/SwitchRow";
-import { color, divider, flex1, row, screen } from "../ui/theme";
+import { Tabs } from "../ui/Tabs";
+import { color, divider, flex1, row, screen, space, type } from "../ui/theme";
 import { libraryRevision, nav, settings } from "../store";
 
 export function ExplorePage(props: { onOpenLibrary: () => void }) {
@@ -80,6 +81,9 @@ export function ExplorePage(props: { onOpenLibrary: () => void }) {
     nav.push({ name: "detail", source: n.source, workId: n.workId, title: n.title ?? "" });
   };
 
+  const error = () =>
+    ranking.error() ? data.toAppError(ranking.error(), "ランキングを取得できませんでした") : null;
+
   return (
     <View style={screen()}>
       <If when={settings().isOfflineMode}>
@@ -87,14 +91,12 @@ export function ExplorePage(props: { onOpenLibrary: () => void }) {
           icon="cloud-off"
           title="オフラインモード中は検索・ランキングを利用できません"
           description="ライブラリの保存済み作品は読めます。"
+          action={<Button label="ライブラリに戻る" variant="outline" onPress={props.onOpenLibrary} />}
         />
-        <View style={{ alignItems: "center", paddingBottom: 24 }}>
-          <Button label="ライブラリに戻る" variant="outline" onPress={props.onOpenLibrary} />
-        </View>
       </If>
       <If when={!settings().isOfflineMode}>
         <View style={screen()}>
-          <View style={[{ ...row, gap: 8, paddingHorizontal: 12, paddingVertical: 8 }, divider()]}>
+          <View style={[{ ...row, gap: space.sm, paddingHorizontal: space.md, paddingVertical: space.sm }, divider()]}>
             <Segmented
               label="サイト"
               value={source()}
@@ -113,53 +115,29 @@ export function ExplorePage(props: { onOpenLibrary: () => void }) {
             <IconButton
               icon="sliders-horizontal"
               label="絞り込み"
-              variant={filterOpen() ? "secondary" : "ghost"}
+              selected={filterOpen()}
+              expanded={filterOpen()}
               onPress={() => filterOpen.set(!filterOpen())}
             />
           </View>
           <Scroll horizontal scrollbar={false} style={divider()}>
             <Tabs
-              orientation="horizontal"
-              accessibilityLabel="ランキング種別"
-              style={{ ...row, gap: 4, paddingHorizontal: 12 }}
-              indicatorStyle={{ bottom: 0, height: 2, backgroundColor: color.primary() }}
-            >
-              {data.RANKING_TYPES[source()].map((type) => (
-                <Tab
-                  selected={rankingType() === type.id}
-                  onPress={() => {
-                    rankingType.set(type.id);
-                    pageCount.set(1);
-                  }}
-                  style={{
-                    minHeight: 44,
-                    justifyContent: "center",
-                    paddingHorizontal: 12,
-                    backgroundColor: "transparent",
-                  }}
-                  activeStyle={{ opacity: 0.7 }}
-                >
-                  <Text
-                    style={{
-                      fontSize: 14,
-                      fontWeight: 500,
-                      color: rankingType() === type.id ? color.fg() : color.mutedFg(),
-                    }}
-                  >
-                    {type.label}
-                  </Text>
-                </Tab>
-              ))}
-            </Tabs>
+              label="ランキング種別"
+              value={rankingType()}
+              options={data.RANKING_TYPES[source()].map((t) => ({ value: t.id, label: t.label }))}
+              onChange={(value) => {
+                rankingType.set(value);
+                pageCount.set(1);
+              }}
+            />
           </Scroll>
-          <Collapsible
+          <Disclosure
             open={filterOpen()}
-            reveal
             content={
               <View
                 style={{
-                  gap: 8,
-                  paddingBottom: 12,
+                  gap: space.sm,
+                  paddingBottom: space.md,
                   backgroundColor: color.card(),
                   ...divider(),
                 }}
@@ -172,7 +150,7 @@ export function ExplorePage(props: { onOpenLibrary: () => void }) {
                     pageCount.set(1);
                   }}
                 />
-                <View style={{ paddingHorizontal: 16 }}>
+                <View style={{ paddingHorizontal: space.lg }}>
                   <SelectField
                     label="ジャンル"
                     value={genreId()}
@@ -186,7 +164,7 @@ export function ExplorePage(props: { onOpenLibrary: () => void }) {
                     ]}
                   />
                 </View>
-                <View style={{ ...row, justifyContent: "flex-end", gap: 8, paddingHorizontal: 16 }}>
+                <View style={{ ...row, justifyContent: "flex-end", gap: space.sm, paddingHorizontal: space.lg }}>
                   <Button
                     label="リセット"
                     variant="outline"
@@ -197,55 +175,53 @@ export function ExplorePage(props: { onOpenLibrary: () => void }) {
                       pageCount.set(1);
                     }}
                   />
-                  <Button label="適用" size="sm" onPress={() => filterOpen.set(false)} />
+                  <Button label="閉じる" size="sm" onPress={() => filterOpen.set(false)} />
                 </View>
               </View>
             }
           >
             <View />
-          </Collapsible>
-          <If when={ranking() === undefined && ranking.loading()}>
-            <Loading />
-          </If>
-          <If when={ranking.error()}>
-            <View style={flex1}>
-              <EmptyState
-                icon="circle-alert"
-                title="ランキングを取得できませんでした"
-                description={String(ranking.error() ?? "")}
-              />
-              <View style={{ alignItems: "center", paddingBottom: 24 }}>
-                <Button label="再試行" variant="outline" onPress={() => ranking.refetch()} />
-              </View>
+          </Disclosure>
+          <If when={ranking.loading() && !ranking()}>
+            <View style={{ ...flex1, justifyContent: "center" }}>
+              <Loading />
             </View>
           </If>
-          <If when={ranking() !== undefined && !ranking.error() && ranking()?.novels.length === 0}>
+          <If when={error() !== null}>
+            <EmptyState
+              icon="circle-alert"
+              title={error()!.title}
+              description={error()!.message}
+              action={
+                <Button label="再試行" variant="outline" onPress={() => ranking.refetch()} />
+              }
+            />
+          </If>
+          <If when={ranking() !== undefined && !error() && (ranking()?.novels.length ?? 0) === 0}>
             <EmptyState
               icon="compass"
               title="作品が見つかりませんでした"
               description="絞り込み条件を変えてください。"
             />
           </If>
-          <If when={(ranking()?.novels.length ?? 0) > 0}>
-            <List
-              each={ranking()?.novels ?? []}
-              keyExtractor={(n: data.Novel) => `${n.source}:${n.workId}`}
-              estimatedItemSize={86}
-              style={{ flex: 1 }}
-              onLoadMore={loadMore}
-              loadMoreThreshold={1.5}
-              footer={ranking.loading() ? <Loading label="読み込み中…" /> : null}
-            >
-              {(n: () => data.Novel, i: () => number) => (
-                <NovelTile
-                  novel={n()}
-                  rank={i() + 1}
-                  inLibrary={libSet()?.has(`${n().source}:${n().workId}`) ?? false}
-                  onPress={() => openDetail(n())}
-                />
-              )}
-            </List>
-          </If>
+          <List
+                each={ranking()?.novels ?? []}
+                keyExtractor={(n: data.Novel) => `${n.source}:${n.workId}`}
+                estimatedItemSize={86}
+                style={{ flex: 1 }}
+                onLoadMore={loadMore}
+                loadMoreThreshold={1.5}
+                footer={ranking.loading() ? <Loading label="読み込み中…" compact /> : null}
+              >
+                {(n: () => data.Novel, i: () => number) => (
+                  <NovelTile
+                    novel={n()}
+                    rank={i() + 1}
+                    inLibrary={libSet()?.has(`${n().source}:${n().workId}`) ?? false}
+                    onPress={() => openDetail(n())}
+                  />
+                )}
+              </List>
         </View>
       </If>
     </View>

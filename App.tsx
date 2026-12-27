@@ -1,44 +1,41 @@
-import { computed, effect, mount, Overlay, Text, View } from "nsh";
-import { NavStack, Toast, ToastStack } from "nsh/base";
+import { computed, effect, mount, Text, View } from "nsh";
+import { NavStack } from "nsh/base";
 import { Window } from "nsh/desktop";
-import { Db } from "novelty-native";
+import { setLocale } from "nsh/i18n";
 import "./assets/fonts/NotoSansJP.ttf";
+import * as data from "./src/data";
 import { AboutPage } from "./src/pages/AboutPage";
 import { AppearanceSettingsPage, ReaderSettingsPage } from "./src/pages/SettingsPages";
 import { AuthorPage } from "./src/pages/AuthorPage";
 import { DetailPage } from "./src/pages/DetailPage";
 import { DownloadsPage } from "./src/pages/DownloadsPage";
+import { GalleryPage } from "./src/pages/GalleryPage";
 import { HomePage } from "./src/pages/HomePage";
 import { LicensesPage } from "./src/pages/LicensesPage";
 import { ReaderPage } from "./src/pages/ReaderPage";
 import { RecoveryPage } from "./src/pages/RecoveryPage";
 import { SearchPage } from "./src/pages/SearchPage";
 import { StoragePage } from "./src/pages/StoragePage";
-import { radius, color } from "./src/ui/theme";
+import { BlockingDialog } from "./src/ui/Dialog";
+import { Loading } from "./src/ui/Loading";
+import { ToastViewport } from "./src/ui/Toast";
+import { color, flex1, screen, space, type } from "./src/ui/theme";
 import {
   advanceToasts,
   blockingLabel,
   bootstrap,
   nav,
   toastEntries,
+  toastPaused,
 } from "./src/store";
+
+setLocale("ja");
 
 function Splash() {
   return (
-    <View
-      style={{
-        flex: 1,
-        backgroundColor: color.bg(),
-        alignItems: "center",
-        justifyContent: "center",
-        padding: 24,
-        gap: 12,
-      }}
-    >
-      <Text style={{ fontSize: 16, fontWeight: 700, textAlign: "center", color: color.fg() }}>
-        読書データを最新の状態に更新しています。
-      </Text>
-      <Text style={{ fontSize: 13, textAlign: "center", color: color.mutedFg() }}>
+    <View style={{ ...screen(), flex: 1, alignItems: "center", justifyContent: "center", padding: space.xl, gap: space.md }}>
+      <Loading label="読書データを更新しています" />
+      <Text style={{ ...type.footnote, textAlign: "center", color: color.mutedFg() }}>
         時間がかかる場合がありますが、画面を閉じずにお待ちください。
       </Text>
     </View>
@@ -48,28 +45,32 @@ function Splash() {
 function App() {
   const boot = computed(async () => {
     try {
-      await Db.open();
+      await data.openDatabase();
       await bootstrap();
       return { error: null as string | null };
     } catch (e) {
-      return { error: Db.migrationError() ?? String(e) };
+      const report = data.migrationError() ?? (e instanceof Error ? e.message : String(e));
+      return { error: report };
     }
   });
 
   effect(() => {
-    const timer = setInterval(() => advanceToasts(false), 250);
+    const timer = setInterval(() => advanceToasts(toastPaused()), 250);
     return () => clearInterval(timer);
   });
 
-  const booting = () => boot() === undefined && boot.loading();
-
   return (
-    <View style={{ flex: 1, backgroundColor: color.bg() }}>
-      {booting() ? <Splash /> : null}
-      {boot()?.error ? (
-        <RecoveryPage report={boot()?.error ?? ""} onRetry={() => boot.refetch()} />
-      ) : null}
-      {boot() !== undefined && !boot()?.error ? (
+    <View style={{ ...flex1, backgroundColor: color.bg() }}>
+      <If when={boot.loading()}>
+        <Splash />
+      </If>
+      <If when={!boot.loading() && boot()?.error !== null && boot()?.error !== undefined}>
+        <RecoveryPage
+          report={boot()?.error ?? ""}
+          onRetry={() => boot.refetch()}
+        />
+      </If>
+      <If when={!boot.loading() && boot() !== undefined && boot()?.error === null}>
         <NavStack state={nav} style={{ flex: 1 }}>
           {(route) => {
             switch (route.name) {
@@ -101,61 +102,14 @@ function App() {
                 return <AboutPage />;
               case "licenses":
                 return <LicensesPage />;
+              case "gallery":
+                return <GalleryPage />;
             }
           }}
         </NavStack>
-      ) : null}
-      {blockingLabel() !== null ? (
-        <View
-          style={{
-            position: "absolute",
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            backgroundColor: "rgba(0, 0, 0, 0.55)",
-            alignItems: "center",
-            justifyContent: "center",
-            padding: 24,
-            gap: 10,
-          }}
-        >
-          <Text style={{ fontSize: 16, fontWeight: 700, textAlign: "center", color: "#ffffff" }}>
-            {blockingLabel() ?? ""}
-          </Text>
-          <Text style={{ fontSize: 13, textAlign: "center", color: "#d0d7de" }}>
-            時間がかかる場合がありますが、画面を閉じずにお待ちください。
-          </Text>
-        </View>
-      ) : null}
-      <Overlay placement="bottom" align="center" margin={96}>
-        <ToastStack placement="bottomCenter" style={{ alignItems: "center" }}>
-          <Each of={toastEntries()}>
-            {(t: () => { id: string; message: string; status: "starting" | "present" | "ending" }) => (
-              <Toast
-                transitionStatus={t().status}
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  gap: 8,
-                  borderRadius: radius.lg(),
-                  borderWidth: 1,
-                  borderColor: color.border(),
-                  backgroundColor: color.popover(),
-                  paddingHorizontal: 16,
-                  paddingVertical: 10,
-                  opacity: t().status === "present" ? 1 : 0,
-                  transform: t().status === "present" ? "translateY(0px)" : "translateY(8px)",
-                  transitionProperty: "opacity, transform",
-                  transitionDuration: 180,
-                }}
-              >
-                <Text style={{ fontSize: 13, color: color.popoverFg() }}>{t().message}</Text>
-              </Toast>
-            )}
-          </Each>
-        </ToastStack>
-      </Overlay>
+      </If>
+      <BlockingDialog label={blockingLabel()} />
+      <ToastViewport entries={toastEntries()} />
     </View>
   );
 }

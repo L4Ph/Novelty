@@ -1,53 +1,53 @@
 # Novelty
 
-「小説家になろう」「カクヨム」を読むためにゼロから設計した、縦書き小説ビューアーです。
+A vertical-text novel viewer designed from scratch for "小説家になろう" (Let's Become a Novelist) and "カクヨム" (Kakuyomu).
 
-オフラインファーストで、縦書き表示・高度な検索・ランキング・バックアップに対応しています。
+Offline-first, with vertical writing, advanced search, rankings and backups.
 
-Native Shell (NSH) の TSX + Rust（mixed）アプリとして書き換え中です（iOS / Android 対象）。
+The app is being rewritten as a Native Shell (NSH) TSX + Rust mixed app targeting iOS and Android.
 
-## 主な機能
+## Features
 
-- **縦書き／横書き**: 日本語小説に最適化した縦書き表示。フォント・行間・文字サイズを調整できます
-- **オフライン閲覧**: 一度ダウンロードした作品は、通信環境がなくても読めます
-- **作品探索**: なろう・カクヨムのランキング切り替えと、条件を指定した検索
-- **データ管理**: ライブラリや閲覧履歴のバックアップと復元
+- **Vertical / horizontal reading**: vertical typesetting tuned for Japanese novels. Adjust font, line height and text size.
+- **Offline reading**: downloaded works stay readable without a network connection.
+- **Discovery**: switch between narou and kakuyomu rankings, and search with detailed filters.
+- **Data management**: export and restore library and reading history backups.
 
-## 対応サイト
+## Supported sites
 
-小説家になろう / カクヨム（`NovelSource` による抽象化で、サイト追加に対応しています）
+小説家になろう / カクヨム (abstracted through `NovelSource` so new sites can be added).
 
-## 開発
+## Development
 
 ```bash
 mise install
-mise run run      # アプリ起動 (nsh run)
+mise run run      # run the app (nsh run)
 mise run check    # cargo fmt + clippy
 mise run test     # cargo test --workspace
-mise run lean     # Lean 仕様のビルド
+mise run lean     # build the Lean specification
 ```
 
-## 構成
+## Layout
 
-- `App.tsx`, `src/`: NSH アプリの UI（TSX）
-- `ext/novelty-native`: Rust nshm（組版を TSX に公開）
-- `crates/tategaki-core`: 縦書き組版ルール（no_std）
-- `lean/`: 組版ルールの仕様（Lean 4）
-- `docs/`: ADR・移行台帳・調査メモ
+- `App.tsx`, `src/`: NSH app UI (TSX)
+- `ext/novelty-native`: Rust nshm (typesetting, parsers, SQLite exposed to TSX)
+- `crates/tategaki-core`: vertical typesetting rules (no_std)
+- `lean/`: specification of the typesetting rules (Lean 4)
+- `docs/`: ADRs, migration ledger, research notes
 
-## ライセンス
+## License
 
 - [PolyForm Strict 1.0.0](./LICENSE)
-- 同梱フォント（`assets/fonts/`）: [SIL Open Font License 1.1](./assets/fonts/OFL.txt)
+- Bundled fonts (`assets/fonts/`): [SIL Open Font License 1.1](./assets/fonts/OFL.txt)
 
-## 不具合報告・要望
+## Issues
 
-[Issue](https://github.com/L4Ph/Novelty/issues) にて受け付けています（プルリクエストは受け付けていません）。
+Report bugs and requests on [Issues](https://github.com/L4Ph/Novelty/issues) (pull requests are not accepted).
 
 ---
 
-「小説家になろう」は株式会社ヒナプロジェクトの登録商標です。
+"小説家になろう" is a registered trademark of Hina Project Inc.
 
-「カクヨム」は株式会社KADOKAWAのサービスです。
+"カクヨム" is a service of KADOKAWA Corporation.
 
-本アプリは各社とは無関係の非公式クライアントアプリです。
+This app is an unofficial client and is not affiliated with either company.

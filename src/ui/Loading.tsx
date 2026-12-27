@@ -1,27 +1,44 @@
-import { Text, View } from "nsh";
+import { reduceMotion, Text, View } from "nsh";
 import { Progress } from "nsh/base";
-import { center, color, radius } from "./theme";
+import { center, color, radius, space, type } from "./theme";
 
-/** Inline loading state. */
-export function Loading(props: { label?: string }) {
+/** Inline loading state. Wrap in a flex-centered view for full-screen loading. */
+export function Loading(props: { label?: string; compact?: boolean }) {
+  const label = props.label ?? "読み込み中";
   return (
-    <View style={{ ...center, gap: 12, paddingHorizontal: 24, paddingVertical: 32 }}>
+    <View
+      style={{
+        ...center,
+        gap: props.compact === true ? space.sm : space.md,
+        paddingHorizontal: space.xl,
+        paddingVertical: props.compact === true ? space.sm : space.xxl,
+      }}
+    >
       <Progress
         indeterminate
-        accessibilityLabel={props.label ?? "読み込み中"}
+        accessibilityLabel={label}
         style={{ width: 160 }}
-        trackStyle={{ height: 6, borderRadius: radius.sm(), backgroundColor: color.muted(), overflow: "hidden" }}
+        trackStyle={{
+          height: 6,
+          borderRadius: radius.full(),
+          backgroundColor: color.muted(),
+          overflow: "hidden",
+        }}
         indicatorStyle={{
           height: 6,
           width: "33%",
-          borderRadius: radius.sm(),
+          borderRadius: radius.full(),
           backgroundColor: color.primary(),
-          animationName: "pulse",
-          animationDuration: "1.2s",
-          animationIterationCount: "infinite",
+          animationName: reduceMotion() ? undefined : "pulse",
+          animationDuration: reduceMotion() ? undefined : "1.2s",
+          animationIterationCount: reduceMotion() ? undefined : "infinite",
         }}
       />
-      <Text style={{ fontSize: 14, color: color.mutedFg() }}>
+      <Text
+        role="status"
+        accessibilityLiveRegion="polite"
+        style={{ ...type.footnote, color: color.mutedFg() }}
+      >
         {props.label ?? "読み込み中…"}
       </Text>
     </View>

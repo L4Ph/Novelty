@@ -5,13 +5,13 @@ Novelty is a novel viewer for the websites "小説家になろう" (Let's Become
 The project stack:
 - **Framework:** Native Shell (NSH) mixed app (`nsh.json`, `App.tsx`, `src/` TSX)
 - **Rust side:** `ext/novelty-native` nshm, exposing `crates/tategaki-core` typesetting to TSX
-- **Reader rendering:** NSH `Canvas` drawn from `tategaki-core` placements
+- **Reader rendering:** NSH `Canvas` drawn from `tategaki-core` placements, with an accessible text view when a screen reader is enabled
 - **Spec oracle:** Lean 4 under `lean/`
 - **Database:** SQLite (schema v20)
 - **CI/CD:** GitHub Actions
 - **Tasks:** mise
 
-See `docs/adr/0005-rust-wgpu-core.md` and `docs/adr/0006-nsh-shell.md` for the migration decisions, and `docs/migration/to-nsh.yaml` for the ledger.
+See `docs/adr/0005-rust-wgpu-core.md` and `docs/adr/0006-nsh-shell.md` for the migration decisions, and `docs/migration/to-nsh.yaml` for the ledger. The design system and accessibility criteria live in `DESIGN.md` (English).
 
 ## Building and Running
 

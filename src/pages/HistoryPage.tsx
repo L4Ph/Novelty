@@ -1,28 +1,110 @@
-import { AlertDialog} from "nsh/base";
-import { computed, Text, View , List } from "nsh";
+import { computed, List, Text, View } from "nsh";
 import * as data from "../data";
-import { IconButton } from "../ui/Button";
+import { Button, IconButton } from "../ui/Button";
+import { RowButton } from "../ui/RowButton";
+import { confirmAction, showError } from "../ui/Dialog";
 import { EmptyState } from "../ui/EmptyState";
 import { Loading } from "../ui/Loading";
-import { color, divider, flex1, focusRing, row as rowStyle, rowPress } from "../ui/theme";
-import { deleteHistoryEntry, historyRevision, nav, toast } from "../store";
+import {
+  color,
+  divider,
+  flex1,
+  focusRing,
+  row as rowStyle,
+  space,
+  type,
+} from "../ui/theme";
+import { deleteHistoryEntry, historyRevision, nav } from "../store";
 
 type Row = { kind: "header"; label: string } | { kind: "item"; novel: data.Novel };
 
 async function confirmDelete(novel: data.Novel) {
-  const result = await AlertDialog.show({
+  const ok = await confirmAction({
     title: "履歴から削除",
     description: `「${novel.title ?? novel.workId}」の閲覧履歴を削除します。`,
-    actions: [
-      { label: "キャンセル", role: "cancel", id: "cancel" },
-      { label: "削除", role: "destructive", id: "delete" },
-    ],
+    confirmLabel: "削除",
+    destructive: true,
   });
-  if (result.action !== "delete") return;
+  if (!ok) return;
   try {
     await deleteHistoryEntry(novel.source, novel.workId);
   } catch (e) {
-    toast(`履歴を削除できませんでした: ${e}`);
+    await showError(data.toAppError(e, "履歴を削除できませんでした"));
+  }
+}
+
+
+function HistoryRow(props: { item: () => Row }) {
+  const current = () => props.item();
+  const novel = () => (current() as { kind: "item"; novel: data.Novel }).novel;
+  return (
+    <View>
+      <If when={current().kind === "header"}>
+        <View
+          style={{
+            backgroundColor: color.bg(),
+            paddingHorizontal: space.lg,
+            paddingBottom: space.xs,
+            paddingTop: space.lg,
+          }}
+        >
+          <Text
+            role="header"
+            accessibilityLevel={2}
+            style={{ ...type.footnote, fontWeight: 600, color: color.mutedFg() }}
+          >
+            {(current() as { kind: "header"; label: string }).label}
+          </Text>
+        </View>
+      </If>
+      <If when={current().kind === "item"}>
+        <View style={[{ ...rowStyle, backgroundColor: color.bg() }, divider()]}>
+          <RowButton
+            onPress={() => openNovel(novel())}
+            accessibilityLabel={`${novel().title ?? "タイトルなし"}。第${novel().lastEpisodeId ?? 1}話`}
+            style={{
+              ...flex1,
+              gap: space.xs,
+              minHeight: 56,
+              paddingHorizontal: space.lg,
+              paddingVertical: space.md,
+            }}
+          >
+            <>
+              <Text
+                style={{
+                  ...type.bodyStrong,
+                  color: color.fg(),
+                  numberOfLines: 2,
+                }}
+              >
+                {novel().title ?? "タイトルなし"}
+              </Text>
+              <Text style={{ ...type.caption, color: color.mutedFg() }}>
+                {`第${novel().lastEpisodeId ?? 1}話 ・ ${data.formatTimeHm(novel().viewedAt ?? 0)}`}
+              </Text>
+            </>
+          </RowButton>
+          <View style={{ paddingRight: space.sm }}>
+            <IconButton
+              icon="trash-2"
+              label="履歴から削除"
+              onPress={() => {
+                void confirmDelete(novel());
+              }}
+            />
+          </View>
+        </View>
+      </If>
+    </View>
+  );
+}
+
+function openNovel(n: data.Novel) {
+  nav.push({ name: "detail", source: n.source, workId: n.workId, title: n.title ?? "" });
+  const last = n.lastEpisodeId;
+  if (last !== null && last !== undefined && last > 0) {
+    nav.push({ name: "reader", source: n.source, workId: n.workId, episode: last });
   }
 }
 
@@ -50,13 +132,8 @@ export function HistoryPage() {
     return out;
   });
 
-  const open = (n: data.Novel) => {
-    nav.push({ name: "detail", source: n.source, workId: n.workId, title: n.title ?? "" });
-    const last = n.lastEpisodeId;
-    if (last !== null && last !== undefined && last > 0) {
-      nav.push({ name: "reader", source: n.source, workId: n.workId, episode: last });
-    }
-  };
+  const error = () =>
+    rows.error() ? data.toAppError(rows.error(), "履歴を読み込めませんでした") : null;
 
   return (
     <View style={{ flex: 1 }}>
@@ -65,14 +142,15 @@ export function HistoryPage() {
           <Loading />
         </View>
       </If>
-      <If when={rows.error()}>
+      <If when={error() !== null}>
         <EmptyState
           icon="circle-alert"
-          title="履歴を読み込めませんでした"
-          description={String(rows.error() ?? "")}
+          title={error()!.title}
+          description={error()!.message}
+          action={<Button label="再試行" variant="outline" onPress={() => rows.refetch()} />}
         />
       </If>
-      <If when={rows() !== undefined && !rows.error() && (rows() ?? []).length === 0}>
+      <If when={rows() !== undefined && !error() && (rows() ?? []).length === 0}>
         <EmptyState
           icon="history"
           title="履歴がありません"
@@ -82,67 +160,13 @@ export function HistoryPage() {
       <If when={(rows() ?? []).length > 0}>
         <List
           each={rows() ?? []}
-          keyExtractor={(row: Row) =>
-            row.kind === "header" ? `header:${row.label}` : `${row.novel.source}:${row.novel.workId}`
+          keyExtractor={(item: Row) =>
+            item.kind === "header" ? `header:${item.label}` : `${item.novel.source}:${item.novel.workId}`
           }
           estimatedItemSize={72}
           style={{ flex: 1 }}
         >
-          {(item: () => Row) =>
-            item().kind === "header" ? (
-              <View
-                style={{
-                  backgroundColor: color.bg(),
-                  paddingHorizontal: 16,
-                  paddingBottom: 4,
-                  paddingTop: 16,
-                }}
-              >
-                <Text role="header" style={{ fontSize: 12, fontWeight: 700, color: color.mutedFg() }}>
-                  {(item() as { kind: "header"; label: string }).label}
-                </Text>
-              </View>
-            ) : (
-              (() => {
-                const novel = (item() as { kind: "item"; novel: data.Novel }).novel;
-                return (
-                  <View style={[{ ...rowStyle, backgroundColor: color.bg() }, divider()]}>
-                    <View
-                      role="button"
-                      onPress={() => open(novel)}
-                      style={{ ...flex1, gap: 4, paddingHorizontal: 16, paddingVertical: 12 }}
-                      activeStyle={rowPress()}
-                      hoverStyle={rowPress()}
-                      focusVisibleStyle={focusRing()}
-                    >
-                      <Text
-                        style={{
-                          fontSize: 16,
-                          fontWeight: 600,
-                          color: color.fg(),
-                          numberOfLines: 2,
-                        }}
-                      >
-                        {novel.title ?? "タイトルなし"}
-                      </Text>
-                      <Text style={{ fontSize: 12, color: color.mutedFg() }}>
-                        {`第${novel.lastEpisodeId ?? 1}章 ・ ${data.formatTimeHm(novel.viewedAt ?? 0)}`}
-                      </Text>
-                    </View>
-                    <View style={{ paddingRight: 8 }}>
-                      <IconButton
-                        icon="trash-2"
-                        label="履歴から削除"
-                        onPress={() => {
-                          void confirmDelete(novel);
-                        }}
-                      />
-                    </View>
-                  </View>
-                );
-              })()
-            )
-          }
+          {(item: () => Row) => <HistoryRow item={item} />}
         </List>
       </If>
     </View>

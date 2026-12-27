@@ -11,8 +11,6 @@ import download from "../../assets/icons/download.svg";
 import trash2 from "../../assets/icons/trash-2.svg";
 import bookOpen from "../../assets/icons/book-open.svg";
 import x from "../../assets/icons/x.svg";
-import minus from "../../assets/icons/minus.svg";
-import plus from "../../assets/icons/plus.svg";
 import sun from "../../assets/icons/sun.svg";
 import moon from "../../assets/icons/moon.svg";
 import monitor from "../../assets/icons/monitor.svg";
@@ -24,14 +22,13 @@ import settings from "../../assets/icons/settings.svg";
 import library from "../../assets/icons/library.svg";
 import compass from "../../assets/icons/compass.svg";
 import history from "../../assets/icons/history.svg";
-import list from "../../assets/icons/list.svg";
 import cloudOff from "../../assets/icons/cloud-off.svg";
 import copy from "../../assets/icons/copy.svg";
 import refreshCw from "../../assets/icons/refresh-cw.svg";
 import circleAlert from "../../assets/icons/circle-alert.svg";
 import circleCheck from "../../assets/icons/circle-check.svg";
 import externalLink from "../../assets/icons/external-link.svg";
-import { color as palette } from "./theme";
+import { color, iconSize } from "./theme";
 
 const ICONS = {
   "arrow-left": arrowLeft,
@@ -42,12 +39,10 @@ const ICONS = {
   "chevron-down": chevronDown,
   check,
   heart,
-  "download": download,
+  download,
   "trash-2": trash2,
   "book-open": bookOpen,
   x,
-  minus,
-  plus,
   sun,
   moon,
   monitor,
@@ -59,7 +54,6 @@ const ICONS = {
   library,
   compass,
   history,
-  list,
   "cloud-off": cloudOff,
   copy,
   "refresh-cw": refreshCw,
@@ -69,18 +63,34 @@ const ICONS = {
 } as const;
 
 export type IconName = keyof typeof ICONS;
-export type IconSize = "sm" | "md" | "lg";
+export type IconSize = keyof typeof iconSize;
+export type IconTone =
+  | "default"
+  | "muted"
+  | "primary"
+  | "on-primary"
+  | "destructive"
+  | "success"
+  | "warning";
 
-const SIZES: Record<IconSize, number> = { sm: 16, md: 20, lg: 24 };
+const TONES: Record<IconTone, () => string> = {
+  default: color.icon,
+  muted: color.iconMuted,
+  primary: color.iconPrimary,
+  "on-primary": color.iconOnPrimary,
+  destructive: color.iconDestructive,
+  success: color.iconSuccess,
+  warning: color.iconWarning,
+};
 
-/** One Lucide icon, tinted with a token color (defaults to foreground). */
-export function Icon(props: { name: IconName; size?: IconSize; color?: string }) {
-  const px = SIZES[props.size ?? "md"];
+/** One Lucide icon, tinted by role (defaults to the normal icon color). */
+export function Icon(props: { name: IconName; size?: IconSize; tone?: IconTone }) {
+  const px = iconSize[props.size ?? "md"];
   return (
     <Image
       src={ICONS[props.name]}
       accessibilityElementsHidden
-      style={{ width: px, height: px, tintColor: props.color ?? palette.fg() }}
+      style={{ width: px, height: px, tintColor: TONES[props.tone ?? "default"]() }}
     />
   );
 }

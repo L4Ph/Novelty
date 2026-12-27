@@ -1,8 +1,18 @@
-import { Accordion, AccordionItem, AccordionPanel, AccordionTrigger } from "nsh/base";
-import { openUrl, Scroll, signal, Text, View } from "nsh";
+import { appInfo, openUrl, Scroll, signal, Text, View } from "nsh";
 import { AppPage } from "../components/AppPage";
-import { LinkRow, SectionHeader } from "../ui/LinkRow";
-import { color, divider, screen } from "../ui/theme";
+import { FaqAccordion, FaqSection } from "../ui/Accordion";
+import { ListItem } from "../ui/ListItem";
+import { SectionHeader } from "../ui/Surface";
+import {
+  color,
+  divider,
+  flex1,
+  focusRing,
+  row,
+  screen,
+  space,
+  type,
+} from "../ui/theme";
 import { nav, toast } from "../store";
 
 const FAQ_ITEMS: { question: string; answer: string[] }[] = [
@@ -17,8 +27,8 @@ const FAQ_ITEMS: { question: string; answer: string[] }[] = [
   {
     question: "iOS(iPhone/iPad)版はありますか？",
     answer: [
-      "技術的には対応しており、ソースコードからビルドすれば動作するはずですが、未検証です。",
-      "App Store での公開も現在未定です。将来的には対応を検討しています。",
+      "iOS も対象として開発していますが、実機での検証は未実施です。",
+      "App Store での公開は現在未定です。将来的には対応を検討しています。",
     ],
   },
   {
@@ -57,8 +67,8 @@ const FAQ_ITEMS: { question: string; answer: string[] }[] = [
   {
     question: "推奨環境や対応プラットフォームを教えてください。",
     answer: [
-      "現在はAndroidを主対象として開発・動作確認しています。",
-      "Windows、macOS、Linuxでも動作しますが、最適化はAndroidが優先です。",
+      "現在は Android と iOS を対象に開発しています。",
+      "iOS は実機での検証が未実施です。",
     ],
   },
   {
@@ -73,60 +83,73 @@ const FAQ_ITEMS: { question: string; answer: string[] }[] = [
 
 export function AboutPage() {
   const openFaq = signal<string[]>([]);
+  const info = appInfo();
   const launch = (url: string) => {
-    openUrl(url).catch(() => toast(`Could not launch ${url}`));
+    openUrl(url).catch(() => toast("リンクを開けませんでした", "error"));
   };
   return (
     <AppPage title="アプリについて">
       <Scroll style={screen()}>
-        <View style={{ paddingBottom: 32 }}>
-          <View style={{ alignItems: "center", paddingVertical: 24 }}>
-            <Text style={{ fontSize: 28, fontWeight: 700, color: color.primary() }}>Novelty</Text>
-            <Text style={{ marginTop: 4, fontSize: 12, color: color.mutedFg() }}>バージョン 1.18.1</Text>
+        <View style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 32px)" }}>
+          <View style={{ alignItems: "center", paddingVertical: space.xl, gap: space.xs }}>
+            <Text role="header" accessibilityLevel={1} style={{ ...type.display, color: color.primary() }}>
+              Novelty
+            </Text>
+            <Text style={{ ...type.caption, color: color.mutedFg() }}>
+              {`バージョン ${info.version ?? "1.18.1"} (${info.build ?? 0})`}
+            </Text>
           </View>
-          <LinkRow title="更新情報" onPress={() => launch("https://github.com/L4Ph/Novelty/releases")} />
-          <LinkRow title="ソースコード" onPress={() => launch("https://github.com/L4Ph/Novelty")} />
-          <LinkRow
+          <SectionHeader title="リンク" />
+          <ListItem
+            title="更新情報"
+            external
+            onPress={() => launch("https://github.com/L4Ph/Novelty/releases")}
+          />
+          <ListItem
+            title="ソースコード"
+            external
+            onPress={() => launch("https://github.com/L4Ph/Novelty")}
+          />
+          <ListItem
             title="ライセンス"
+            external
             onPress={() => launch("https://github.com/L4Ph/Novelty/blob/main/LICENSE")}
           />
-          <LinkRow title="オープンソースライセンス" onPress={() => nav.push({ name: "licenses" })} />
-          <LinkRow
+          <ListItem
+            title="オープンソースライセンス"
+            onPress={() => nav.push({ name: "licenses" })}
+          />
+          <ListItem
             title="プライバシーポリシー"
+            external
             onPress={() => launch("https://github.com/L4Ph/Novelty/blob/main/PRIVACY_POLICY.md")}
           />
-          <LinkRow
+          <SectionHeader title="ベータ版" />
+          <ListItem
             title="ベータ版に参加（Google Play）"
+            external
             onPress={() => launch("https://play.google.com/apps/testing/moe.l4ph.novelty")}
           />
-          <LinkRow
+          <ListItem
             title="ベータ版のGoogleグループ"
+            external
             onPress={() => launch("https://groups.google.com/g/novelty-app")}
           />
-          <LinkRow
+          <ListItem
             title="Obtainium（GitHub Releasesから自動更新）"
+            external
             onPress={() => launch("https://obtainium.imranr.dev/")}
           />
           <SectionHeader title="よくある質問" />
-          <Accordion value={openFaq()} onChange={({ value }) => openFaq.set(value)} style={{ gap: 0 }}>
+          <FaqAccordion value={openFaq()} onChange={openFaq.set}>
             {FAQ_ITEMS.map((item, i) => (
-              <AccordionItem value={`faq-${i}`} style={divider()}>
-                <AccordionTrigger
-                  style={{ paddingHorizontal: 16, paddingVertical: 14 }}
-                  activeStyle={{ opacity: 0.7 }}
-                >
-                  <Text style={{ fontSize: 14, fontWeight: 500, color: color.fg() }}>
-                    {item.question}
-                  </Text>
-                </AccordionTrigger>
-                <AccordionPanel style={{ paddingHorizontal: 16, paddingBottom: 14 }}>
-                  <Text style={{ fontSize: 13, lineHeight: 20, color: color.mutedFg() }}>
-                    {item.answer.join("\n")}
-                  </Text>
-                </AccordionPanel>
-              </AccordionItem>
+              <FaqSection value={`faq-${i}`} title={item.question}>
+                <Text style={{ ...type.footnote, lineHeight: 20, color: color.mutedFg() }}>
+                  {item.answer.join("\n")}
+                </Text>
+              </FaqSection>
             ))}
-          </Accordion>
+          </FaqAccordion>
         </View>
       </Scroll>
     </AppPage>

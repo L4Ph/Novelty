@@ -1,86 +1,83 @@
-# マルチプロバイダ対応のアーキテクチャ（サイト抽象レイヤー）
+# Multi-provider architecture (site abstraction layer)
 
-Novelty が複数の小説提供サイト（プロバイダ）を扱うための設計を説明する。
-実装は ADR-0001（複数プロバイダ抽象化）に基づく。
+How Novelty handles multiple novel sites (providers). Implementation follows ADR-0001.
 
-## 3層のマスタデータ
+## Three layers of master data
 
-1. **`NovelSource` enum（身分）**: `dbId` / `label` / `baseUrl`
-2. **サイト実装が提供するマスタデータ（コード定義）**: ジャンル（`GenreMaster`）・ランキング種別（`RankingTypeMaster`）
-3. **レジストリ**: `Map<NovelSource, NovelSite>`
+1. **`NovelSource` enum (identity)**: `dbId` / `label` / `baseUrl`
+2. **Site-provided master data (code-defined)**: genres (`GenreMaster`) and ranking types (`RankingTypeMaster`)
+3. **Registry**: `Map<NovelSource, NovelSite>`
 
 ```
 lib/sites/
 ├── novel_source.dart            # NovelSource enum
-├── novel_site.dart              # NovelSite 抽象 + GenreMaster / RankingTypeMaster
+├── novel_site.dart              # NovelSite abstraction + GenreMaster / RankingTypeMaster
 ├── novel_site_registry.dart     # Map<NovelSource, NovelSite>
 ├── narou/
-│   └── narou_site.dart          # なろう（マスタデータのみ）
+│   └── narou_site.dart          # narou (master data only)
 └── kakuyomu/
-    └── kakuyomu_site.dart       # カクヨム（マスタデータ + 読書コア + 探索）
+    └── kakuyomu_site.dart       # kakuyomu (master data + reading core + discovery)
 ```
 
-## NovelSite の責務
+## NovelSite responsibilities
 
-| カテゴリ | メソッド | 説明 |
+| Category | Method | Description |
 |---|---|---|
-| マスタデータ | `genres` / `rankingTypes` | ジャンル・ランキング種別の一覧 |
-| 読書コア | `fetchNovelInfo(workId)` | 作品情報 |
-| | `fetchToc(workId)` | 目次（エピソード一覧） |
-| | `fetchEpisode(workId, index, {url})` | エピソード本文（`index` は目次順連番） |
-| 探索 | `searchNovels(query)` | キーワード検索 |
-| | `fetchRanking(rankingType, {page})` | ランキング |
+| Master data | `genres` / `rankingTypes` | Genre and ranking type lists |
+| Reading core | `fetchNovelInfo(workId)` | Work info |
+| | `fetchToc(workId)` | Table of contents (episodes) |
+| | `fetchEpisode(workId, index, {url})` | Episode body (`index` is TOC sequence) |
+| Discovery | `searchNovels(query)` | Keyword search |
+| | `fetchRanking(rankingType, {page})` | Rankings |
 
-未対応のメソッドは既定で `UnsupportedError` を投げる（レジストリ経由でサイトを取得する側が
-`source` で分岐するため、実際には呼ばれない）。
+Unsupported methods throw `UnsupportedError` by default (callers branch on `source`).
 
-## データフロー
+## Data flow
 
-### 読書（追加 → 目次 → 本文）
+### Reading (add → TOC → body)
 
 ```
 UI (NovelListTile / NovelDetailPage)
-  └─ NovelRepository (source で分岐)
-       ├─ narou   → ApiService (なろうAPI/HTML)
-       └─ kakuyomu → KakuyomuSite (公開HTML)
+  └─ NovelRepository (branches on source)
+       ├─ narou   → ApiService (narou API/HTML)
+       └─ kakuyomu → KakuyomuSite (public HTML)
   └─ DB: Novels / LibraryEntries / ReadingHistory / EpisodeListEntries / EpisodeContents
-       (source, work_id[, episode_id]) 複合キー
+       (source, work_id[, episode_id]) composite key
 ```
 
-- 本文キャッシュは `EpisodeContents.content`（`List<NovelContentElement>` のJSON）
-- カクヨムのエピソードURL（19桁ID）は `EpisodeListEntries.url` に保存し、
-  本文取得時にレポジトリがDBから解決してサイトへ渡す
+- Body cache is `EpisodeContents.content` (JSON of `List<NovelContentElement>`).
+- Kakuyomu episode URLs (19-digit ID) live in `EpisodeListEntries.url`; the repository resolves them from DB when fetching the body.
 
-### 探索（検索 / ランキング）
+### Discovery (search / ranking)
 
 ```
-ExplorePage (source 切替)
+ExplorePage (source switch)
   ├─ RankingController(source, rankingType)
-  │    ├─ narou   → ApiService.searchNovels (order パラメータ)
+  │    ├─ narou   → ApiService.searchNovels (order parameter)
   │    └─ kakuyomu → KakuyomuSite.fetchRanking (HTML)
-  └─ NovelSearchController → source で分岐して検索
+  └─ NovelSearchController → branches on source for search
 ```
 
-- フィルタ状態（`RankingFilterState` / `LibraryFilterState`）は `source` + `selectedGenreId: String?` を持つ
-- ジャンル一覧はサイト実装の `genres` から取得（なろう: 大/小2階層、カクヨム: 単層）
+- Filter state (`RankingFilterState` / `LibraryFilterState`) holds `source` + `selectedGenreId: String?`.
+- Genre lists come from the site implementation (`narou`: two-level large/small; `kakuyomu`: flat).
 
-## アクセス方針（カクヨム）
+## Access policy (Kakuyomu)
 
-- **robots.txt 遵守**: `KakuyomuSite` がリクエスト前に禁止パス（`/read` ページ等）を検証して拒否
-- **レート制限**: リクエスト間隔300ms（`tiny_http` の `TinyHttp.minInterval` がリトライを含む全試行の直前に強制する）
-- **キャッシュファースト**: 本文は DB（`EpisodeContents`）にキャッシュし、差分（改稿日時）でのみ再取得
+- **robots.txt**: `KakuyomuSite` validates disallowed paths (e.g. `/read`) before requests.
+- **Rate limit**: 300ms between requests (`TinyHttp.minInterval` enforces it before every attempt including retries).
+- **Cache first**: bodies cached in DB (`EpisodeContents`), refetched only on revision change.
 
-## パーサーパッケージ
+## Parser packages
 
-| パッケージ | 対象 | 入力 |
+| Package | Target | Input |
 |---|---|---|
-| `novel_parser_core` | 共通モデル（`NovelContentElement`） | - |
-| `narou_parser` | なろう本文 | `.p-novel__text` の innerHtml |
-| `kakuyomu_parser` | カクヨム本文 | `widget-episodeBody` の innerHtml |
+| `novel_parser_core` | Shared model (`NovelContentElement`) | - |
+| `narou_parser` | Narou body | innerHtml of `.p-novel__text` |
+| `kakuyomu_parser` | Kakuyomu body | innerHtml of `widget-episodeBody` |
 
-本文表示（`NovelContentView`）は `NovelContentElement` のみに依存するため、パーサーを追加しても表示層は無変更。
+The body view (`NovelContentView`) depends only on `NovelContentElement`, so adding parsers does not touch rendering.
 
-## ドキュメント
+## Docs
 
-- HTML構造: [docs/kakuyomu_html/](../kakuyomu_html/) / [docs/narou_html/](../narou_html/)
-- プロバイダ追加ガイド: [adding_a_provider.md](adding_a_provider.md)
+- HTML structure: [docs/kakuyomu_html/](../kakuyomu_html/) / [docs/narou_html/](../narou_html/)
+- Provider guide: [adding_a_provider.md](adding_a_provider.md)

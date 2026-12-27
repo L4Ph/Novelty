@@ -1,39 +1,33 @@
-# ADR-0001: 複数プロバイダ対応のためのサイト抽象レイヤー
+# ADR-0001: Site abstraction layer for multiple providers
 
-- ステータス: 採択
-- 日付: 2026-08-02
-- 関連: エピック #240（カクヨム対応）
+- Status: accepted
+- Date: 2026-08-02
+- Related: epic #240 (Kakuyomu support)
 
-## 背景
+## Background
 
-Novelty は「小説家になろう」専用として設計され、ドメインモデル・DBスキーマ・ルーティングが
-Nコード（`ncode`）の一意キーに深く依存していた。カクヨム対応（#240）にあたり、
-将来のハーメルン等の追加が「パッケージとサイト実装を1つ足すだけ」で済む
-プロバイダ非依存の設計が必要になった。
+Novelty was designed only for 小説家になろう, with the domain model, DB schema and routing deeply tied to the unique N-code (`ncode`). Adding Kakuyomu (#240) and future sites such as Hameln required a provider-independent design where adding a site means adding one package and one site implementation.
 
-カクヨムには公式APIが存在せず、公開HTMLの取得・解析のみで対応する（Q2）。
+Kakuyomu has no official API; it is supported by fetching and parsing public HTML only (Q2).
 
-## 決定
+## Decisions
 
-1. **`NovelSource` enum** を導入し、サイトを `dbId` / `label` / `baseUrl` で識別する。
-   DB・モデル・ルーティングは `NovelSource` + `workId` の複合キーで管理する。
-2. **サイト抽象レイヤー（`lib/sites/`）** を新設する。
-   - `NovelSite`: マスタデータ（`genres` / `rankingTypes`）+ 読書コア（`fetchNovelInfo` / `fetchToc` / `fetchEpisode`）+ 探索（`searchNovels` / `fetchRanking`）
-   - レジストリ `defaultNovelSiteRegistry: Map<NovelSource, NovelSite>`（`AppServices.sites` として注入可能）
-   - 未対応メソッドは既定で `UnsupportedError` を投げる
-3. **DBマイグレーション v16→v17（非破壊）**。全テーブルを `(source, work_id[, episode_id])` 複合キーに移行し、
-   既存データは `source='narou'` として100%維持する。ジャンルは `INTEGER` → `TEXT`（`genreId`）に一般化。
-4. **カクヨムのエピソードは目次順の連番（`episodeIndex`）で管理**し、19桁のグローバルIDは `url` として保持する。
-5. **なろうの取得は従来の `ApiService` を継続利用**し、`NarouSite` はマスタデータのみ保持する
-   （P1〜P3ではなろうの回帰ゼロを優先。将来のフェーズでサイト実装へ統合可能）。
+1. **Introduce a `NovelSource` enum** identifying sites by `dbId` / `label` / `baseUrl`. DB, models and routing use the composite key `NovelSource` + `workId`.
+2. **Add a site abstraction layer (`lib/sites/`)**:
+   - `NovelSite`: master data (`genres` / `rankingTypes`), reading core (`fetchNovelInfo` / `fetchToc` / `fetchEpisode`) and discovery (`searchNovels` / `fetchRanking`).
+   - Registry `defaultNovelSiteRegistry: Map<NovelSource, NovelSite>` (injectable as `AppServices.sites`).
+   - Unsupported methods throw `UnsupportedError` by default.
+3. **DB migration v16→v17 (non-destructive).** Migrate all tables to composite keys `(source, work_id[, episode_id])`, keeping existing data as `source='narou'`. Generalize genres from `INTEGER` to `TEXT` (`genreId`).
+4. **Kakuyomu episodes use the TOC sequence (`episodeIndex`)**; keep the 19-digit global ID in `url`.
+5. **Keep using `ApiService` for narou**; `NarouSite` holds master data only (prioritize zero narou regressions in P1–P3; can be merged into the site implementation later).
 
-## 代替案
+## Alternatives
 
-- **ApiService をそのまま拡張**: サイト固有ロジックが1クラスに集中し、プロバイダ追加のたびに分岐が増える → 却下
-- **フィーチャーフラグでカクヨムを隠す**: Q10により全開放の方針 → 却下
+- **Extend `ApiService` directly**: site-specific logic concentrates in one class and branches grow with each provider → rejected.
+- **Hide Kakuyomu behind a feature flag**: Q10 decided full release → rejected.
 
-## 結果
+## Consequences
 
-- なろう機能は無変更で動作継続（回帰ゼロ）
-- カクヨム追加は「パッケージ（parser）+ サイト実装 + レジストリ登録」のみ
-- 将来のプロバイダ追加手順は [docs/architecture/adding_a_provider.md](../architecture/adding_a_provider.md) を参照
+- Narou behavior stays unchanged (zero regressions).
+- Adding Kakuyomu needs only a parser package + site implementation + registry entry.
+- See [docs/architecture/adding_a_provider.md](../architecture/adding_a_provider.md) for adding providers.

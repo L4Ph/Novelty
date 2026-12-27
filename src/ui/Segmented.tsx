@@ -1,7 +1,16 @@
 import { Text } from "nsh";
 import { Toggle, ToggleGroup } from "nsh/base";
 import { Icon, type IconName } from "./Icon";
-import { color, press, radius, row } from "./theme";
+import {
+  color,
+  focusRing,
+  motion,
+  radius,
+  row,
+  space,
+  touchTarget,
+  type,
+} from "./theme";
 
 /** A single-choice segmented control wrapping ToggleGroup / Toggle. */
 export function Segmented(props: {
@@ -9,42 +18,58 @@ export function Segmented(props: {
   options: { value: string; label: string; icon?: IconName }[];
   value: string;
   onChange: (value: string) => void;
+  disabled?: boolean;
 }) {
   return (
     <ToggleGroup
       axis="horizontal"
+      disabled={props.disabled === true}
       accessibilityLabel={props.label}
-      style={{ ...row, gap: 4, borderRadius: radius.md(), backgroundColor: color.muted(), padding: 4 }}
+      style={{
+        ...row,
+        gap: space.xs,
+        borderRadius: radius.md(),
+        backgroundColor: color.muted(),
+        padding: space.xs,
+      }}
     >
       {props.options.map((option) => {
         const active = props.value === option.value;
         return (
           <Toggle
             pressed={active}
+            disabled={props.disabled === true}
             onChange={() => props.onChange(option.value)}
             accessibilityLabel={option.label}
             style={{
               ...row,
-              minHeight: 36,
-              gap: 6,
+              justifyContent: "center",
+              flex: 1,
+              minHeight: touchTarget - space.xs * 2,
+              gap: space.xs,
               borderRadius: radius.sm(),
-              paddingHorizontal: 12,
+              paddingHorizontal: space.md,
               backgroundColor: active ? color.bg() : "transparent",
+              transitionProperty: "background-color, transform",
+              transitionDuration: motion.instant,
             }}
-            activeStyle={press}
+            hoverStyle={{ backgroundColor: active ? color.bg() : color.rowHover() }}
+            activeStyle={{ scale: 0.98 }}
+            focusVisibleStyle={focusRing()}
+            disabledStyle={{ opacity: 0.4 }}
           >
             <>
               {option.icon ? (
                 <Icon
                   name={option.icon}
                   size="sm"
-                  color={active ? color.fg() : color.mutedFg()}
+                  tone={active ? "primary" : "muted"}
                 />
               ) : null}
               <Text
                 style={{
-                  fontSize: 14,
-                  fontWeight: 500,
+                  ...type.footnote,
+                  fontWeight: active ? 600 : 500,
                   color: active ? color.fg() : color.mutedFg(),
                 }}
               >

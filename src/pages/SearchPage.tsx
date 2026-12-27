@@ -1,5 +1,4 @@
-import { Tabs,  Tab } from "nsh/base";
-import { computed, Scroll, signal, Text, View , List } from "nsh";
+import { announce, computed, List, Scroll, signal, Text, View } from "nsh";
 import * as data from "../data";
 import { AppPage } from "../components/AppPage";
 import { NovelTile } from "../components/NovelTile";
@@ -10,8 +9,10 @@ import { Field } from "../ui/Field";
 import { Loading } from "../ui/Loading";
 import { Segmented } from "../ui/Segmented";
 import { SelectField } from "../ui/SelectField";
-import { color, divider, flex1, row, screen } from "../ui/theme";
-import { libraryRevision, nav, settings, type SearchQuery } from "../store";
+import { color, divider, flex1, row, screen, space, type } from "../ui/theme";
+import { libraryRevision, nav, settings, type Route } from "../store";
+
+type SearchQuery = Extract<Route, { name: "search" }>["query"];
 
 export function SearchPage(props: { query: SearchQuery }) {
   const source = signal<data.Source>(props.query.source ?? "narou");
@@ -31,7 +32,7 @@ export function SearchPage(props: { query: SearchQuery }) {
   const allCount = signal(0);
   const page = signal(1);
   const loading = signal(false);
-  const error = signal<string | null>(null);
+  const error = signal<data.AppError | null>(null);
   const searched = signal(false);
   let generation = 0;
 
@@ -43,7 +44,10 @@ export function SearchPage(props: { query: SearchQuery }) {
 
   const run = (reset: boolean) => {
     if (settings().isOfflineMode) {
-      error.set("オフラインモード中は検索できません");
+      error.set({
+        title: "オフラインモード中は検索できません",
+        message: "オフラインモードを解除してから検索してください。",
+      });
       searched.set(true);
       return;
     }
@@ -81,10 +85,11 @@ export function SearchPage(props: { query: SearchQuery }) {
         allCount.set(res.allCount);
         page.set(nextPage + 1);
         searched.set(true);
+        if (reset) announce(`${res.allCount}件の作品が見つかりました`);
       })
       .catch((e) => {
         if (generation !== current) return;
-        error.set(String(e));
+        error.set(data.toAppError(e, "検索に失敗しました"));
         searched.set(true);
       })
       .finally(() => {
@@ -137,14 +142,12 @@ export function SearchPage(props: { query: SearchQuery }) {
     { value: "500000-", title: "50万字〜" },
   ];
 
-  const titleText = () => "検索";
-
   return (
-    <AppPage title={titleText()}>
+    <AppPage title="検索">
       <View style={screen()}>
-        {showForm() ? (
+        <If when={showForm()}>
           <Scroll style={flex1}>
-            <View style={{ gap: 16, padding: 16, paddingBottom: 120 }}>
+            <View style={{ gap: space.lg, padding: space.lg, paddingBottom: "calc(env(safe-area-inset-bottom) + 120px)" }}>
               <Segmented
                 label="検索サイト"
                 value={source()}
@@ -163,9 +166,11 @@ export function SearchPage(props: { query: SearchQuery }) {
                 onSubmit={() => run(true)}
               />
               {source() === "narou" ? (
-                <View style={{ gap: 4 }}>
-                  <Text style={{ fontSize: 14, fontWeight: 500, color: color.fg() }}>検索対象</Text>
-                  <View style={{ ...row, flexWrap: "wrap", columnGap: 16 }}>
+                <View style={{ gap: space.xs }}>
+                  <Text style={{ ...type.footnote, fontWeight: 600, color: color.fg() }}>
+                    検索対象
+                  </Text>
+                  <View style={{ ...row, flexWrap: "wrap", columnGap: space.lg }}>
                     <CheckRow label="タイトル" checked={title()} onChange={(v) => title.set(v)} />
                     <CheckRow label="あらすじ" checked={ex()} onChange={(v) => ex.set(v)} />
                     <CheckRow label="キーワード" checked={keyword()} onChange={(v) => keyword.set(v)} />
@@ -216,14 +221,15 @@ export function SearchPage(props: { query: SearchQuery }) {
                   />
                 </>
               )}
-              <Button label="検索する" onPress={() => run(true)} />
+              <Button label="検索する" icon="search" onPress={() => run(true)} />
             </View>
           </Scroll>
-        ) : (
+        </If>
+        <If when={!showForm()}>
           <View style={flex1}>
             <View
               style={[
-                { ...row, gap: 8, paddingHorizontal: 12, paddingVertical: 8 },
+                { ...row, gap: space.sm, paddingHorizontal: space.md, paddingVertical: space.sm },
                 divider(),
               ]}
             >
@@ -235,22 +241,35 @@ export function SearchPage(props: { query: SearchQuery }) {
               />
               <View style={flex1} />
               {loading() ? (
-                <Text style={{ fontSize: 12, color: color.mutedFg() }}>検索中...</Text>
+                <Text style={{ ...type.caption, color: color.mutedFg() }}>検索中...</Text>
               ) : items().length > 0 ? (
-                <Text style={{ fontSize: 12, color: color.mutedFg() }}>
-                  {`${allCount()}件`}
-                </Text>
+                <Text style={{ ...type.caption, color: color.mutedFg() }}>{`${allCount()}件`}</Text>
               ) : null}
             </View>
             {error() !== null ? (
-              <Text style={{ paddingHorizontal: 16, paddingBottom: 8, fontSize: 13, color: color.destructive() }}>
-                {error() ?? ""}
-              </Text>
+              <View style={{ paddingHorizontal: space.lg, paddingBottom: space.sm, gap: space.xs }}>
+                <Text
+                  role="alert"
+                  accessibilityLiveRegion="assertive"
+                  style={{ ...type.footnote, fontWeight: 600, color: color.destructive() }}
+                >
+                  {error()?.title}
+                </Text>
+                <Text style={{ ...type.footnote, color: color.mutedFg() }}>{error()?.message}</Text>
+              </View>
             ) : null}
             {searched() && items().length === 0 && !loading() && error() === null ? (
-              <EmptyState icon="search" title="見つかりませんでした" description="検索条件を変えてください。" />
+              <EmptyState
+                icon="search"
+                title="見つかりませんでした"
+                description="検索条件を変えてください。"
+              />
             ) : null}
-            {loading() && items().length === 0 ? <Loading /> : null}
+            {loading() && items().length === 0 ? (
+              <View style={{ ...flex1, justifyContent: "center" }}>
+                <Loading />
+              </View>
+            ) : null}
             <List
               each={items()}
               keyExtractor={(n: data.Novel, i: number) => `${n.source}:${n.workId}:${i}`}
@@ -258,7 +277,7 @@ export function SearchPage(props: { query: SearchQuery }) {
               style={flex1}
               footer={
                 items().length > 0 && items().length < allCount() ? (
-                  <View style={{ alignItems: "center", padding: 12 }}>
+                  <View style={{ alignItems: "center", padding: space.md }}>
                     <Button
                       label={loading() ? "読み込み中…" : "もっと見る"}
                       variant="outline"
@@ -285,7 +304,7 @@ export function SearchPage(props: { query: SearchQuery }) {
               )}
             </List>
           </View>
-        )}
+        </If>
       </View>
     </AppPage>
   );

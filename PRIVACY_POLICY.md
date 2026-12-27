@@ -1,1 +1,1 @@
-本アプリは、あなたの個人情報を収集しません。
+This app does not collect your personal information.

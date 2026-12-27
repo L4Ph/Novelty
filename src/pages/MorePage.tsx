@@ -1,14 +1,16 @@
-import { Scroll, View } from "nsh";
-import { LinkRow, SectionHeader } from "../ui/LinkRow";
+import { appInfo, Scroll, View } from "nsh";
+import { ListItem } from "../ui/ListItem";
+import { SectionHeader } from "../ui/Surface";
 import { SwitchRow } from "../ui/SwitchRow";
-import { screen } from "../ui/theme";
+import { screen, space } from "../ui/theme";
 import { nav, settings, updateSetting } from "../store";
 
 export function MorePage() {
+  const development = appInfo().development;
   return (
     <Scroll style={screen()}>
-      <View style={{ paddingBottom: 32 }}>
-        <SectionHeader title="読み方" />
+      <View style={{ paddingBottom: space.xxl }}>
+        <SectionHeader title="読書環境" />
         <SwitchRow
           title="オフラインモード"
           subtitle="通信を行わず、保存済みのコンテンツのみ利用します"
@@ -25,30 +27,44 @@ export function MorePage() {
             void updateSetting("isIncognito", checked);
           }}
         />
-        <SectionHeader title="機能" />
-        <LinkRow
-          title="ダウンロード"
-          icon="download"
-          onPress={() => nav.push({ name: "downloads" })}
-        />
         <SectionHeader title="設定" />
-        <LinkRow
+        <ListItem
           title="表示設定"
           icon="sun"
           onPress={() => nav.push({ name: "appearance-settings" })}
         />
-        <LinkRow
+        <ListItem
           title="閲覧設定"
           icon="book-open"
           onPress={() => nav.push({ name: "reader-settings" })}
         />
-        <LinkRow
+        <SectionHeader title="データ" />
+        <ListItem
+          title="ダウンロード"
+          icon="download"
+          onPress={() => nav.push({ name: "downloads" })}
+        />
+        <ListItem
           title="データとストレージ"
           icon="database"
           onPress={() => nav.push({ name: "storage" })}
         />
-        <SectionHeader title="アプリ情報" />
-        <LinkRow title="アプリについて" icon="info" onPress={() => nav.push({ name: "about" })} />
+        <SectionHeader title="アプリ" />
+        <ListItem
+          title="アプリについて"
+          icon="info"
+          onPress={() => nav.push({ name: "about" })}
+        />
+        {development ? (
+          <>
+            <SectionHeader title="開発" />
+            <ListItem
+              title="コンポーネントギャラリー"
+              icon="settings"
+              onPress={() => nav.push({ name: "gallery" })}
+            />
+          </>
+        ) : null}
       </View>
     </Scroll>
   );

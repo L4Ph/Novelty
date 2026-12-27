@@ -1,32 +1,47 @@
 import { Text, View } from "nsh";
 import { Checkbox } from "nsh/base";
 import { Icon } from "./Icon";
-import { center, color, radius, row } from "./theme";
+import { center, color, focusRing, radius, row, space, touchTarget, type } from "./theme";
 
 /** A labeled checkbox row. */
 export function CheckRow(props: {
   label: string;
   checked: boolean;
   onChange: (checked: boolean) => void;
+  disabled?: boolean;
+  invalid?: boolean;
+  testID?: string;
 }) {
   return (
     <Checkbox
       checked={props.checked}
+      disabled={props.disabled === true}
+      invalid={props.invalid === true}
       onChange={({ checked }) => props.onChange(checked)}
       accessibilityLabel={props.label}
-      style={{ ...row, gap: 12, minHeight: 40, paddingVertical: 6 }}
+      testID={props.testID}
+      hitSlop={8}
+      style={{
+        ...row,
+        gap: space.sm,
+        minHeight: touchTarget,
+        paddingVertical: space.xs,
+      }}
+      focusVisibleStyle={focusRing()}
+      activeStyle={{ opacity: 0.7 }}
+      disabledStyle={{ opacity: 0.4 }}
       indicatorStyle={{
-        width: 20,
-        height: 20,
+        width: 22,
+        height: 22,
         borderRadius: radius.sm(),
         borderWidth: 2,
-        borderColor: props.checked ? color.primary() : color.border(),
+        borderColor: props.checked ? color.primary() : color.input(),
         backgroundColor: props.checked ? color.primary() : "transparent",
         ...center,
       }}
-      indicator={props.checked ? <Icon name="check" size="sm" color={color.onPrimary()} /> : <View />}
+      indicator={props.checked ? <Icon name="check" size="sm" tone="on-primary" /> : <View />}
     >
-      <Text style={{ fontSize: 16, color: color.fg() }}>{props.label}</Text>
+      <Text style={{ ...type.body, color: color.fg() }}>{props.label}</Text>
     </Checkbox>
   );
 }

@@ -1,6 +1,15 @@
-import { Text, View } from "nsh";
+import { Text, View, type ViewRef } from "nsh";
 import { Switch } from "nsh/base";
-import { color, flex1, row } from "./theme";
+import {
+  color,
+  flex1,
+  focusRing,
+  radius,
+  row,
+  space,
+  touchTarget,
+  type,
+} from "./theme";
 
 /** A setting switch with label and optional description. */
 export function SwitchRow(props: {
@@ -9,27 +18,47 @@ export function SwitchRow(props: {
   checked: boolean;
   onChange: (checked: boolean) => void;
   disabled?: boolean;
+  testID?: string;
 }) {
+  let subtitleRef: ViewRef | null = null;
   return (
-    <View style={{ ...row, gap: 12, paddingHorizontal: 16, paddingVertical: 12 }}>
+    <View
+      style={{
+        ...row,
+        gap: space.md,
+        minHeight: touchTarget,
+        paddingHorizontal: space.lg,
+        paddingVertical: space.md,
+      }}
+    >
       <View style={{ ...flex1, gap: 2 }}>
-        <Text style={{ fontSize: 16, color: color.fg() }}>{props.title}</Text>
+        <Text style={{ ...type.body, color: color.fg() }}>{props.title}</Text>
         {props.subtitle ? (
-          <Text style={{ fontSize: 12, color: color.mutedFg() }}>{props.subtitle}</Text>
+          <View ref={(node) => { subtitleRef = node; }}>
+            <Text style={{ ...type.footnote, color: color.mutedFg() }}>{props.subtitle}</Text>
+          </View>
         ) : null}
       </View>
-      {/* Switch moves its thumb and tints its track with checked: variants only. */}
+      {/* Switch exposes checked/disabled state only through classes. */}
       <Switch
         checked={props.checked}
         disabled={props.disabled === true}
         onChange={({ checked }) => props.onChange(checked)}
         accessibilityLabel={props.title}
+        accessibilityDescribedBy={props.subtitle ? subtitleRef : null}
+        testID={props.testID}
         hitSlop={8}
-        style={{ minHeight: 44, justifyContent: "center" }}
-        trackClass="bg-muted checked:bg-primary"
-        trackStyle={{ height: 28, width: 48, borderRadius: 14, padding: 2 }}
-        thumbClass="checked:translate-x-5 transition-transform"
-        thumbStyle={{ width: 24, height: 24, borderRadius: 12, backgroundColor: color.bg() }}
+        style={{ minHeight: touchTarget, minWidth: 64, justifyContent: "center", alignItems: "flex-end" }}
+        focusVisibleStyle={focusRing()}
+        trackClass="bg-input checked:bg-primary transition-colors motion-reduce:transition-none"
+        trackStyle={{ height: 28, width: 48, borderRadius: radius.full(), padding: 2 }}
+        thumbClass="checked:translate-x-5 transition-transform motion-reduce:transition-none"
+        thumbStyle={{
+          width: 24,
+          height: 24,
+          borderRadius: radius.full(),
+          backgroundColor: color.card(),
+        }}
         disabledStyle={{ opacity: 0.4 }}
       />
     </View>

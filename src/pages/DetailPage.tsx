@@ -1,13 +1,27 @@
-import { AlertDialog,  Menu,  MenuItem,  MenuSeparator } from "nsh/base";
-import { Clipboard, computed, effect, signal, Text, View , List } from "nsh";
+import { Clipboard, computed, List, Scroll, signal, Text, untracked, View } from "nsh";
 import * as data from "../data";
 import { AppPage } from "../components/AppPage";
+import { Badge } from "../ui/Badge";
 import { Button, IconButton } from "../ui/Button";
+import { RowButton } from "../ui/RowButton";
+import { confirmAction, showError } from "../ui/Dialog";
 import { EmptyState } from "../ui/EmptyState";
 import { Loading } from "../ui/Loading";
-import { menuItemStyle, popupStyle } from "../ui/popup";
+import { AppMenuItem, AppMenuSeparator, MenuPopup, MenuTriggerRow } from "../ui/Menu";
 import { ProgressBar } from "../ui/ProgressBar";
-import { alpha, color, divider, dividerTop, flex1, focusRing, radius, row, rowPress } from "../ui/theme";
+import { Surface } from "../ui/Surface";
+import {
+  color,
+  divider,
+  dividerTop,
+  flex1,
+  focusRing,
+  radius,
+  row,
+  screen,
+  space,
+  type,
+} from "../ui/theme";
 import {
   addNovelToLibrary,
   deleteEpisodeBody,
@@ -15,8 +29,8 @@ import {
   downloadNovel,
   downloadState,
   downloadsRevision,
-  invalidateLibrary,
   invalidateDownloads,
+  invalidateLibrary,
   libraryRevision,
   nav,
   removeNovelFromLibrary,
@@ -31,110 +45,98 @@ function EpisodeActions(props: {
   onRead: () => void;
 }) {
   const open = signal(false);
+  const close = () => open.set(false);
   return (
-    <View style={{ paddingRight: 8 }}>
-      <Menu
+    <MenuTriggerRow>
+      <MenuPopup
         open={open()}
-        onOpenChange={({ open: next }) => open.set(next)}
-        popupStyle={popupStyle()}
-        backdropStyle={{ backgroundColor: "rgba(0, 0, 0, 0.4)" }}
+        onOpenChange={open.set}
         trigger={
           <IconButton
             icon="more-horizontal"
             label="エピソードの操作"
+            expanded={open()}
+            hasPopup
             onPress={() => open.set(true)}
           />
         }
       >
         <If when={props.episode.isDownloaded === true}>
-          <MenuItem
-            style={menuItemStyle()}
+          <AppMenuItem
+            label="ダウンロードを削除"
+            icon="trash-2"
+            destructive
             onSelect={() => {
-              open.set(false);
+              close();
               props.onRemove();
             }}
-          >
-            <Text style={{ fontSize: 14, color: color.destructive() }}>ダウンロードを削除</Text>
-          </MenuItem>
+          />
         </If>
         <If when={props.episode.isDownloaded !== true}>
-          <MenuItem
-            style={menuItemStyle()}
+          <AppMenuItem
+            label="ダウンロード"
+            icon="download"
             onSelect={() => {
-              open.set(false);
+              close();
               props.onDownload();
             }}
-          >
-            <Text style={{ fontSize: 14, color: color.fg() }}>ダウンロード</Text>
-          </MenuItem>
+          />
         </If>
-        <MenuSeparator
-          style={{ marginVertical: 4, height: 1, backgroundColor: color.border() }}
-        />
-        <MenuItem
-          style={menuItemStyle()}
+        <AppMenuSeparator />
+        <AppMenuItem
+          label="読む"
+          icon="book-open"
           onSelect={() => {
-            open.set(false);
+            close();
             props.onRead();
           }}
-        >
-          <Text style={{ fontSize: 14, color: color.fg() }}>読む</Text>
-        </MenuItem>
-      </Menu>
-    </View>
+        />
+      </MenuPopup>
+    </MenuTriggerRow>
   );
 }
 
 export function DetailPage(props: { source: data.Source; workId: string }) {
-  const refreshToken = signal(0);
-  const loading = signal(false);
-  const error = signal<string | null>(null);
   const storyExpanded = signal(false);
   const pageCount = signal(1);
 
-  const detail = computed(async () => {
-    libraryRevision();
-    downloadsRevision();
-    refreshToken();
-    return await data.novelDetail(props.source, props.workId);
-  });
-
-  const refresh = async () => {
-    const s = settings();
-    if (s.isOfflineMode) return;
-    loading.set(true);
-    error.set(null);
+  const refresh = computed(async () => {
+    props.source;
+    props.workId;
+    const offline = untracked(() => settings().isOfflineMode);
+    if (offline) return null;
     try {
       const info = await data.fetchNovelInfo(props.source, props.workId);
       await data.saveNovelInfo(info);
       const toc = await data.fetchTocPage(props.source, props.workId, 1, info);
       if (toc.length) await data.saveToc(props.source, props.workId, toc);
       invalidateLibrary();
+      return null;
     } catch (e) {
       if (e instanceof data.NotFoundError) {
         await data.markPrivate(props.source, props.workId);
         invalidateLibrary();
-      } else {
-        error.set(String(e));
-        const cached = await data.novelDetail(props.source, props.workId);
-        if (cached.novel) toast("最新の作品情報を取得できませんでした。キャッシュを表示しています。");
+        return null;
       }
-    } finally {
-      loading.set(false);
+      const cached = await data.novelDetail(props.source, props.workId);
+      return {
+        error: data.toAppError(e, "最新の作品情報を取得できませんでした"),
+        hasCache: cached.novel !== null,
+      };
     }
-  };
+  });
 
-  effect(() => {
-    props.source;
-    props.workId;
-    void Promise.resolve().then(refresh);
+  const detail = computed(async () => {
+    libraryRevision();
+    downloadsRevision();
+    return await data.novelDetail(props.source, props.workId);
   });
 
   const loadMoreEpisodes = async () => {
-    const s = settings();
+    const offline = untrackedOffline();
     const d = detail();
     const total = d?.novel?.generalAllNo ?? 0;
-    if (s.isOfflineMode || !d || d.episodes.length >= total) return;
+    if (offline || !d || d.episodes.length >= total) return;
     const next = pageCount() + 1;
     pageCount.set(next);
     try {
@@ -142,7 +144,7 @@ export function DetailPage(props: { source: data.Source; workId: string }) {
       if (episodes.length) await data.saveToc(props.source, props.workId, episodes);
       invalidateDownloads();
     } catch (e) {
-      toast(`ページ ${next} の更新に失敗しました: ${e}`);
+      await showError(data.toAppError(e, `ページ ${next} の更新に失敗しました`));
     }
   };
 
@@ -152,79 +154,83 @@ export function DetailPage(props: { source: data.Source; workId: string }) {
     if (!d.inLibrary) {
       try {
         await addNovelToLibrary(d.novel);
+        toast("ライブラリに追加しました");
       } catch (e) {
-        toast(`ライブラリに追加できませんでした: ${e}`);
+        await showError(data.toAppError(e, "ライブラリに追加できませんでした"));
       }
       return;
     }
-    const result = await AlertDialog.show({
+    const ok = await confirmAction({
       title: "ライブラリから削除",
-      description: `「${d.novel.title ?? "タイトルなし"}」をライブラリから削除しますか？`,
-      presentation: "actionSheet",
-      actions: [
-        { label: "キャンセル", role: "cancel", id: "cancel" },
-        { label: "ライブラリから削除", id: "remove" },
-        { label: "ダウンロードも削除", role: "destructive", id: "delete" },
-      ],
+      description: `「${d.novel.title ?? "タイトルなし"}」をライブラリから削除しますか？ダウンロード済みの本文は残ります。`,
+      confirmLabel: "ライブラリから削除",
+      destructive: true,
     });
-    if (result.action !== "remove" && result.action !== "delete") return;
+    if (!ok) return;
     try {
-      await removeNovelFromLibrary(props.source, props.workId, result.action === "delete");
+      await removeNovelFromLibrary(props.source, props.workId, false);
       toast("ライブラリから削除しました");
     } catch (e) {
-      toast(`ライブラリから削除できませんでした: ${e}`);
+      await showError(data.toAppError(e, "ライブラリから削除できませんでした"));
     }
   };
 
   const downloadAll = async () => {
     const d = detail();
     if (!d?.novel) return;
-    if (settings().isOfflineMode) {
-      toast("オフラインモード中はエピソードのダウンロード・削除ができません");
+    if (untracked(() => settings().isOfflineMode)) {
+      toast("オフラインモード中はダウンロードできません", "error");
       return;
     }
     try {
       const result = await downloadNovel(d.novel, d.episodes);
       invalidateDownloads();
-      if (result.failures > 0) toast(`${result.failures}話のダウンロードに失敗しました`);
+      if (result.failures > 0) {
+        await showError({
+          title: "一部の話をダウンロードできませんでした",
+          message: `${result.failures}話のダウンロードに失敗しました。`,
+        });
+      }
       if (result.needsLibraryAddition) {
-        const choice = await AlertDialog.show({
+        const add = await confirmAction({
           title: "ライブラリに追加しますか?",
           description: `「${d.novel.title ?? d.novel.workId}」をライブラリに追加します。`,
-          actions: [
-            { label: "キャンセル", role: "cancel", id: "cancel" },
-            { label: "追加", id: "add" },
-          ],
+          confirmLabel: "追加",
         });
-        if (choice.action === "add") await addNovelToLibrary(d.novel);
+        if (add) await addNovelToLibrary(d.novel);
       }
     } catch (e) {
-      toast(`ダウンロードに失敗しました: ${e}`);
+      await showError(data.toAppError(e, "ダウンロードに失敗しました"));
     }
   };
 
   const downloadOne = async (ep: data.EpisodeMeta) => {
-    if (settings().isOfflineMode) {
-      toast("オフラインモード中はエピソードのダウンロード・削除ができません");
+    if (untracked(() => settings().isOfflineMode)) {
+      toast("オフラインモード中はダウンロードできません", "error");
       return;
     }
     try {
       const ok = await downloadEpisode(props.source, props.workId, ep, detail()?.novel ?? null);
-      if (!ok) toast("ダウンロードに失敗しました");
+      if (!ok) {
+        await showError({
+          title: "ダウンロードに失敗しました",
+          message: "この話を保存できませんでした。",
+        });
+      }
     } catch (e) {
-      toast(`ダウンロードに失敗しました: ${e}`);
+      await showError(data.toAppError(e, "ダウンロードに失敗しました"));
     }
   };
 
   const removeOne = async (ep: data.EpisodeMeta) => {
-    if (settings().isOfflineMode) {
-      toast("オフラインモード中はエピソードのダウンロード・削除ができません");
+    if (untracked(() => settings().isOfflineMode)) {
+      toast("オフラインモード中は削除できません", "error");
       return;
     }
     try {
       await deleteEpisodeBody(props.source, props.workId, ep.index);
     } catch (e) {
-      toast(`削除に失敗しました: ${e}`);
+      await showError(data.toAppError(e, "削除に失敗しました"));
     }
   };
 
@@ -234,7 +240,9 @@ export function DetailPage(props: { source: data.Source; workId: string }) {
     const url = data.buildWorkUrl(n.source, n.workId);
     Clipboard.writeText(`${n.title ?? ""}\n${url}`)
       .then(() => toast("コピーしました"))
-      .catch((e) => toast(`コピーに失敗しました: ${e}`));
+      .catch((e) => {
+        void showError(data.toAppError(e, "コピーに失敗しました"));
+      });
   };
 
   const title = () => detail()?.novel?.title ?? props.workId;
@@ -246,48 +254,44 @@ export function DetailPage(props: { source: data.Source; workId: string }) {
     !isShort() && visibleEpisodes().length < totalEpisodes() && episodes().length < totalEpisodes();
   const progress = () => downloadState(props.source, props.workId);
   const offline = () => settings().isOfflineMode;
+  const refreshError = () => refresh() ?? null;
+  const detailError = () =>
+    detail.error() ? data.toAppError(detail.error(), "作品情報を読み込めませんでした") : null;
 
   const novelHeader = () => {
     const d = detail();
     const n = d?.novel;
     if (!n) return <View />;
     return (
-      <View style={{ gap: 16, paddingHorizontal: 16, paddingBottom: 16, paddingTop: 20 }}>
+      <View style={{ gap: space.lg, paddingHorizontal: space.lg, paddingBottom: space.lg, paddingTop: space.lg }}>
         {n.isPrivate === true ? (
-          <View
-            style={{
-              borderRadius: radius.md(),
-              backgroundColor: alpha(color.destructive(), 0.15),
-              padding: 12,
-            }}
-          >
-            <Text style={{ fontSize: 14, color: color.destructive() }}>
+          <Surface tone="destructive-subtle" style={{ borderColor: color.destructive() }}>
+            <Text style={{ ...type.footnote, color: color.destructive() }}>
               この作品は非公開・削除されているため、新しいデータを取得できません。キャッシュから表示しています。
             </Text>
-          </View>
+          </Surface>
         ) : null}
-        <View style={{ gap: 8 }}>
-          <Text
-            style={{ fontSize: 24, fontWeight: 700, color: color.fg(), numberOfLines: 3 }}
-          >
+        {refreshError() ? (
+          <Surface tone="warning-subtle" style={{ gap: space.sm }}>
+            <Text style={{ ...type.footnote, color: color.fg() }}>
+              {refreshError()!.hasCache
+                ? "最新の作品情報を取得できませんでした。キャッシュを表示しています。"
+                : refreshError()!.error.message}
+            </Text>
+            <View style={{ ...row, justifyContent: "flex-end" }}>
+              <Button label="再試行" variant="outline" size="sm" onPress={() => refresh.refetch()} />
+            </View>
+          </Surface>
+        ) : null}
+        <View style={{ gap: space.sm }}>
+          <Text style={{ ...type.headline, color: color.fg(), numberOfLines: 3 }}>
             {n.title ?? props.workId}
           </Text>
-          <View style={{ ...row, flexWrap: "wrap", gap: 8 }}>
-            <Text
-              style={{
-                borderRadius: radius.sm(),
-                backgroundColor: color.muted(),
-                paddingHorizontal: 8,
-                paddingVertical: 2,
-                fontSize: 12,
-                fontWeight: 600,
-                color: color.mutedFg(),
-              }}
-            >
-              {n.source === "narou" ? "なろう" : "カクヨム"}
-            </Text>
+          <View style={{ ...row, flexWrap: "wrap", gap: space.sm }}>
+            <Badge label={n.source === "narou" ? "なろう" : "カクヨム"} />
+            <Badge label={n.novelType === 2 ? "短編" : n.end === 1 ? "連載中" : "完結"} />
             {data.metaText(n) ? (
-              <Text style={{ fontSize: 12, color: color.mutedFg() }}>{data.metaText(n)}</Text>
+              <Text style={{ ...type.caption, color: color.mutedFg() }}>{data.metaText(n)}</Text>
             ) : null}
           </View>
           {n.userId !== null && n.userId !== undefined ? (
@@ -300,7 +304,7 @@ export function DetailPage(props: { source: data.Source; workId: string }) {
               />
             </View>
           ) : (
-            <Text style={{ fontSize: 16, color: color.mutedFg() }}>{n.writer ?? ""}</Text>
+            <Text style={{ ...type.body, color: color.mutedFg() }}>{n.writer ?? ""}</Text>
           )}
         </View>
         <Button
@@ -311,58 +315,59 @@ export function DetailPage(props: { source: data.Source; workId: string }) {
             void toggleLibrary();
           }}
         />
-        {loading() ? (
-          <Text style={{ fontSize: 14, color: color.mutedFg() }}>更新中…</Text>
-        ) : null}
-        {error() !== null ? (
-          <Text style={{ fontSize: 12, color: color.destructive() }}>
-            更新に失敗しました: {error()}
-          </Text>
+        {refresh() === undefined && refresh.loading() ? (
+          <Text style={{ ...type.footnote, color: color.mutedFg() }}>更新中…</Text>
         ) : null}
         {progress() ? (
-          <View style={{ gap: 6 }}>
+          <View style={{ gap: space.xs }}>
             <ProgressBar
               value={progress()!.total > 0 ? (progress()!.current / progress()!.total) * 100 : 0}
               label="ダウンロード進捗"
             />
-            <Text style={{ fontSize: 12, color: color.mutedFg() }}>
+            <Text style={{ ...type.caption, color: color.mutedFg() }}>
               {`${progress()!.current} / ${progress()!.total} 話`}
             </Text>
             {progress()!.error ? (
-              <Text style={{ fontSize: 12, color: color.destructive() }}>{progress()!.error}</Text>
+              <Text
+                role="alert"
+                accessibilityLiveRegion="assertive"
+                style={{ ...type.caption, color: color.destructive() }}
+              >
+                {progress()!.error}
+              </Text>
             ) : null}
           </View>
         ) : null}
-        <View style={{ ...row, flexWrap: "wrap", gap: 8 }}>
+        <View style={{ ...row, flexWrap: "wrap", gap: space.sm }}>
           <Button
             label="一括ダウンロード"
             variant="outline"
             size="sm"
             icon="download"
-            disabled={offline()}
+            disabled={offline() || progress()?.isDownloading === true}
             onPress={() => {
               void downloadAll();
             }}
           />
           {offline() ? (
-            <Text style={{ fontSize: 12, color: color.mutedFg() }}>
+            <Text style={{ ...type.caption, color: color.mutedFg() }}>
               オフラインモード中はダウンロードできません
             </Text>
           ) : null}
         </View>
         {n.keyword ? (
-          <View style={{ ...row, flexWrap: "wrap", gap: 6 }}>
+          <View style={{ ...row, flexWrap: "wrap", gap: space.xs }}>
             {n.keyword
               .split(" ")
               .filter((k) => k.length > 0)
               .map((k) => (
                 <Text
                   style={{
+                    ...type.caption,
                     borderRadius: radius.sm(),
                     backgroundColor: color.muted(),
-                    paddingHorizontal: 8,
-                    paddingVertical: 4,
-                    fontSize: 12,
+                    paddingHorizontal: space.sm,
+                    paddingVertical: space.xs,
                     color: color.mutedFg(),
                   }}
                 >
@@ -372,16 +377,16 @@ export function DetailPage(props: { source: data.Source; workId: string }) {
           </View>
         ) : null}
         {n.story ? (
-          <View style={{ gap: 4 }}>
+          <View style={{ gap: space.xs }}>
             {!isShort() ? (
-              <Text role="header" style={{ fontSize: 16, fontWeight: 600, color: color.fg() }}>
+              <Text role="header" accessibilityLevel={2} style={{ ...type.bodyStrong, color: color.fg() }}>
                 あらすじ
               </Text>
             ) : null}
             <Text
               style={{
-                fontSize: 16,
-                lineHeight: 28,
+                ...type.body,
+                lineHeight: 26,
                 color: color.fg(),
                 numberOfLines: isShort() || storyExpanded() ? undefined : 5,
               }}
@@ -405,7 +410,7 @@ export function DetailPage(props: { source: data.Source; workId: string }) {
   };
 
   const readButton = () => (
-    <View style={[{ backgroundColor: color.bg(), padding: 12 }, dividerTop()]}>
+    <View style={[{ backgroundColor: color.bg(), paddingHorizontal: space.md, paddingTop: space.md, paddingBottom: "calc(env(safe-area-inset-bottom) + 12px)" }, dividerTop()]}>
       <Button
         label={
           isShort()
@@ -429,7 +434,11 @@ export function DetailPage(props: { source: data.Source; workId: string }) {
 
   const headerRight = <IconButton icon="copy" label="作品情報をコピー" onPress={copyInfo} />;
 
-  const ready = () => detail() !== undefined && !detail.error() && detail()?.novel !== null && detail()?.novel !== undefined;
+  const ready = () =>
+    detail() !== undefined &&
+    !detailError() &&
+    detail()?.novel !== null &&
+    detail()?.novel !== undefined;
 
   return (
     <AppPage title={title()} headerRight={headerRight}>
@@ -438,19 +447,29 @@ export function DetailPage(props: { source: data.Source; workId: string }) {
           <Loading />
         </View>
       </If>
-      <If when={detail.error()}>
+      <If when={detailError() !== null}>
         <EmptyState
           icon="circle-alert"
-          title="作品情報を読み込めませんでした"
-          description={String(detail.error() ?? "")}
+          title={detailError()!.title}
+          description={detailError()!.message}
+          action={<Button label="再試行" variant="outline" onPress={() => detail.refetch()} />}
         />
       </If>
-      <If when={detail() !== undefined && !detail.error() && !detail()?.novel}>
-        <EmptyState icon="circle-alert" title="作品が見つかりませんでした" />
+      <If when={detail() !== undefined && !detailError() && !detail()?.novel}>
+        <EmptyState
+          icon="circle-alert"
+          title={refreshError()?.error.title ?? "作品が見つかりませんでした"}
+          description={refreshError()?.error.message ?? "作品が削除されたか、URL が正しくありません。"}
+          action={
+            refreshError() ? (
+              <Button label="再試行" variant="outline" onPress={() => refresh.refetch()} />
+            ) : undefined
+          }
+        />
       </If>
       <If when={ready() && isShort()}>
         <View style={flex1}>
-          <View style={{ ...flex1, overflow: "hidden" }}>{novelHeader()}</View>
+          <Scroll style={flex1}>{novelHeader()}</Scroll>
           {readButton()}
         </View>
       </If>
@@ -466,11 +485,11 @@ export function DetailPage(props: { source: data.Source; workId: string }) {
                 {novelHeader()}
                 <View
                   style={[
-                    { paddingHorizontal: 16, paddingBottom: 4, paddingTop: 16 },
+                    { paddingHorizontal: space.lg, paddingBottom: space.xs, paddingTop: space.lg },
                     dividerTop(),
                   ]}
                 >
-                  <Text role="header" style={{ fontSize: 16, fontWeight: 600, color: color.fg() }}>
+                  <Text role="header" accessibilityLevel={2} style={{ ...type.bodyStrong, color: color.fg() }}>
                     {`全${totalEpisodes()}話`}
                   </Text>
                 </View>
@@ -478,7 +497,7 @@ export function DetailPage(props: { source: data.Source; workId: string }) {
             }
             footer={
               hasMoreEpisodes() ? (
-                <View style={{ alignItems: "center", padding: 16 }}>
+                <View style={{ alignItems: "center", padding: space.lg }}>
                   <Button
                     label="もっと見る"
                     variant="outline"
@@ -493,8 +512,7 @@ export function DetailPage(props: { source: data.Source; workId: string }) {
           >
             {(e: () => data.EpisodeMeta) => (
               <View style={[{ ...row, backgroundColor: color.bg() }, divider()]}>
-                <View
-                  role="button"
+                <RowButton
                   onPress={() =>
                     nav.push({
                       name: "reader",
@@ -503,26 +521,32 @@ export function DetailPage(props: { source: data.Source; workId: string }) {
                       episode: e().index,
                     })
                   }
-                  style={{ ...flex1, gap: 2, paddingHorizontal: 16, paddingVertical: 12 }}
-                  activeStyle={rowPress()}
-                  hoverStyle={rowPress()}
-                  focusVisibleStyle={focusRing()}
+                  accessibilityLabel={`第${e().index}話 ${e().subtitle ?? "タイトルなし"}`}
+                  style={{
+                    ...flex1,
+                    gap: 2,
+                    minHeight: 56,
+                    paddingHorizontal: space.lg,
+                    paddingVertical: space.md,
+                  }}
                 >
-                  <Text style={{ fontSize: 12, fontWeight: 600, color: color.primary() }}>
-                    {`第${e().index}話`}
-                  </Text>
-                  <Text style={{ fontSize: 16, color: color.fg(), numberOfLines: 2 }}>
-                    {e().subtitle ?? "No Title"}
-                  </Text>
-                  {e().update ? (
-                    <Text style={{ fontSize: 12, color: color.mutedFg() }}>
-                      {`更新日: ${e().update}`}
+                  <>
+                    <Text style={{ ...type.caption, fontWeight: 600, color: color.mutedFg() }}>
+                      {`第${e().index}話`}
                     </Text>
-                  ) : null}
-                </View>
+                    <Text style={{ ...type.body, color: color.fg(), numberOfLines: 2 }}>
+                      {e().subtitle ?? "No Title"}
+                    </Text>
+                    {e().update ? (
+                      <Text style={{ ...type.caption, color: color.mutedFg() }}>
+                        {`更新日: ${e().update}`}
+                      </Text>
+                    ) : null}
+                  </>
+                </RowButton>
                 {e().isDownloaded === true ? (
-                  <View style={{ paddingLeft: 4 }}>
-                    <Text style={{ fontSize: 12, color: color.primary() }}>保存済</Text>
+                  <View style={{ paddingLeft: space.xs }}>
+                    <Badge label="保存済" />
                   </View>
                 ) : null}
                 <EpisodeActions
@@ -550,4 +574,8 @@ export function DetailPage(props: { source: data.Source; workId: string }) {
       </If>
     </AppPage>
   );
+}
+
+function untrackedOffline(): boolean {
+  return untracked(() => settings().isOfflineMode);
 }

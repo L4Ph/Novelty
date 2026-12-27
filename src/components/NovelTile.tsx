@@ -1,17 +1,26 @@
 import { Text, View, type JSX } from "nsh";
-import { Button as BaseButton } from "nsh/base";
 import { genreName, metaText, type Novel } from "../data";
 import { Badge } from "../ui/Badge";
 import { Icon } from "../ui/Icon";
-import { color, divider, flex1, focusRing, row, rowPress, rowTop } from "../ui/theme";
+import { RowButton } from "../ui/RowButton";
+import {
+  color,
+  divider,
+  flex1,
+  row,
+  rowTop,
+  space,
+  type,
+} from "../ui/theme";
 
 function statusLabel(novel: Novel): string {
   if (novel.novelType === 2) return "短編";
-  if (novel.end === 1) return "連載";
+  if (novel.end === 1) return "連載中";
   return "完結";
 }
 
-/** One novel row: title, status, writer/genre/points and an optional trailing action. */
+/** One novel row: title, status, writer/genre/points and an optional trailing action.
+ * Reads `props.novel` only inside JSX bindings so recycled List cells follow their item. */
 export function NovelTile(props: {
   novel: Novel;
   rank?: number;
@@ -19,57 +28,60 @@ export function NovelTile(props: {
   onPress: () => void;
   action?: JSX.Element;
 }) {
-  const n = props.novel;
-  const point = metaText(n);
-  const meta = `${n.writer ?? ""}・${genreName(n.source, n.genreId)}${point ? `・${point}` : ""}`;
   return (
     <View style={[{ ...row, backgroundColor: color.bg() }, divider()]}>
-      <BaseButton
-        onPress={props.onPress}
+      <RowButton
+        onPress={() => props.onPress()}
+        accessibilityLabel={`${props.novel.title ?? "タイトルなし"}。${props.novel.writer ?? ""}・${genreName(props.novel.source, props.novel.genreId)}${metaText(props.novel) ? `・${metaText(props.novel)}` : ""}`}
         style={{
           ...flex1,
           ...rowTop,
-          gap: 12,
-          paddingHorizontal: 16,
-          paddingVertical: 12,
+          gap: space.md,
+          paddingHorizontal: space.lg,
+          paddingVertical: space.md,
+          minHeight: 64,
         }}
-        activeStyle={rowPress()}
-        hoverStyle={rowPress()}
-        focusVisibleStyle={focusRing()}
       >
         <>
           {props.rank !== undefined ? (
-            <Text style={{ width: 28, fontSize: 16, fontWeight: 700, color: color.primary() }}>
+            <Text
+              style={{
+                width: 28,
+                ...type.callout,
+                fontWeight: 700,
+                color: color.mutedFg(),
+                textAlign: "center",
+              }}
+            >
               {props.rank}
             </Text>
           ) : null}
-          <View style={{ ...flex1, gap: 4 }}>
-            <View style={{ ...rowTop, gap: 8 }}>
+          <View style={{ ...flex1, gap: space.xs }}>
+            <View style={{ ...rowTop, gap: space.sm }}>
               <Text
                 style={{
                   ...flex1,
-                  fontSize: 16,
-                  fontWeight: 600,
+                  ...type.bodyStrong,
                   color: color.fg(),
                   numberOfLines: 2,
                 }}
               >
-                {n.title ?? "タイトルなし"}
+                {props.novel.title ?? "タイトルなし"}
               </Text>
               {props.inLibrary === true ? (
-                <View style={{ marginTop: 4 }}>
-                  <Icon name="heart" size="sm" color={color.primary()} />
+                <View accessibilityLabel="ライブラリに追加済み" style={{ marginTop: 3 }}>
+                  <Icon name="heart" size="sm" tone="primary" />
                 </View>
               ) : null}
-              <Badge label={statusLabel(n)} />
+              <Badge label={statusLabel(props.novel)} />
             </View>
-            <Text style={{ fontSize: 12, color: color.mutedFg(), numberOfLines: 1 }}>
-              {meta}
+            <Text style={{ ...type.caption, color: color.mutedFg(), numberOfLines: 1 }}>
+              {`${props.novel.writer ?? ""}・${genreName(props.novel.source, props.novel.genreId)}${metaText(props.novel) ? `・${metaText(props.novel)}` : ""}`}
             </Text>
           </View>
         </>
-      </BaseButton>
-      {props.action ?? null}
+      </RowButton>
+      {props.action}
     </View>
   );
 }

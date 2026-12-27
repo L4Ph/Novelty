@@ -1,105 +1,86 @@
-# jlreq — 組版仕様の形式化 (Lean 4)
+# jlreq — formalizing typesetting rules (Lean 4)
 
-縦書き表示の不具合（ルビ記法が素通りする、ルビの親文字が消える等）は、
-「描画」ではなく「組版ルールの仕様がコードのどこにも無い」ことに起因する。
-このディレクトリは、その**純粋な組版ルールだけ**を Lean 4 で定義し、
-証明を通したものを正とするためのもの。
+Vertical-writing bugs (ruby syntax passing through, ruby base characters disappearing, etc.) come from the absence of a specification for typesetting rules in code, not from rendering. This directory defines only the **pure typesetting rules** in Lean 4 and treats the proven definitions as the source of truth.
 
-描画・計測・Widget 制約は対象外（Lean では表現できない）。
+Rendering, measurement and widget constraints are out of scope (not expressible in Lean).
 
-## 現在の範囲
+## Current scope
 
-| モジュール | 内容 | 主な定理 |
+| Module | Content | Main theorems |
 |---|---|---|
-| `Jlreq/Inline.lean` | インライン内容モデルと `｜親文字《ルビ》` 記法 | `parse_render`（文字の欠落・重複・順序入れ替えなし）、`tryRuby_spec`、`takeUntil_spec` |
-| `Jlreq/Class.lean` | JLREQ 30 文字クラス、行頭/行末禁則、分割禁止、既定アキ量 | `classes_complete`、`no_break_after_opening`、`no_break_before_closing`、`aki_le_half` |
-| `App/Ruby.lean` | HTML `<ruby>` の抽出契約（`Seg` → `Inline`） | `extractRuby_plain`（親文字は絶対に消えない）、`extractRuby_reading`（ルビは絶対に消えない） |
+| `Jlreq/Inline.lean` | Inline content model and `｜base《ruby》` syntax | `parse_render` (no lost/duplicated/reordered characters), `tryRuby_spec`, `takeUntil_spec` |
+| `Jlreq/Class.lean` | JLREQ 30 character classes, line-start/line-end kinsoku, unbreakable pairs, default spacing | `classes_complete`, `no_break_after_opening`, `no_break_before_closing`, `aki_le_half` |
+| `App/Ruby.lean` | HTML `<ruby>` extraction contract (`Seg` → `Inline`) | `extractRuby_plain` (base text never disappears), `extractRuby_reading` (reading never disappears) |
 
-`parse_render` と `extractRuby_plain` が本命。現行 Dart 実装は
-`<rt>` が壊れていると親文字ごと捨て、`<rb>` が無いと親文字も捨てるため、
-これらの定理を満たしていない。
+`parse_render` and `extractRuby_plain` are the core. The old Dart implementation dropped base text when `<rt>` was broken and when `<rb>` was missing, violating these theorems.
 
-## 仕様としての意図的な決定
+## Deliberate specification decisions
 
-- ルビ記法は `｜親文字《ルビ》` のみ。`｜` の無い `《...》` は書名と
-  区別できないのでリテラル。
-- 空の親文字・空のルビ・未終端の `《` はリテラル（入力を捨てない）。
-- HTML の `<ruby>` はここでは扱わない。パーサー側の責務。
+- Ruby syntax is only `｜base《ruby》`. `《...》` without `｜` is literal because it cannot be distinguished from a book title.
+- Empty base, empty ruby and unterminated `《` stay literal (never drop input).
+- HTML `<ruby>` is handled by parsers, not here.
 
-## 実行
+## Running
 
-Lean 4 は `elan` で導入する（`mise` 管理外）。
+Install Lean 4 with `elan` (outside `mise`):
 
 ```bash
 curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y
 export PATH="$HOME/.elan/bin:$PATH"
 cd lean
-lake build          # 証明を含めてビルド
-lake exe vectors    # Dart 側の適合テスト用 JSON を出力
+lake build          # build including proofs
+lake exe vectors    # emit JSON conformance vectors
 ```
 
-`lake exe vectors` は `{"inline": [...], "ruby": [...]}` を出力する。
-`test/fixtures/` に置き、Dart の実装がこの仕様どおりに動くかを差分テストする
-（次のスライスで配線する）。
+`lake exe vectors` emits `{"inline": [...], "ruby": [...]}`; place it under `test/fixtures/` and diff-test implementations against the spec.
 
-既知の未決: 親文字が空の `<ruby><rt>x</rt></ruby>` は、現在の仕様では
-`ruby "" x` として両方を保存する。描画側で読みとして出すか、通常テキストに
-落とすかは未決定（どちらでも文字は失われない）。
+Known open issue: `<ruby><rt>x</rt></ruby>` with empty base currently keeps both as `ruby "" x`; whether the renderer shows it as reading or plain text is undecided (no characters are lost either way).
 
-## JLREQ のどこまでを Lean に持てるか
+## How much of JLREQ Lean can hold
 
-JLREQ の規範は「規則」と「表」に分かれる。
-
-| 部分 | 状態 |
+| Part | Status |
 |---|---|
-| 30 文字クラス（付録 A） | Lean 化済み |
-| 行頭禁則・行末禁則（§3.1.7 / §3.1.8） | Lean 化済み |
-| 分割禁止（§3.1.10） | 規則版を Lean 化済み（付録 C の全マトリクスは未） |
-| 既定アキ量（§3.1.2〜§3.1.10） | 規則版を Lean 化済み（付録 B の全マトリクスは未） |
-| 付録 B/C/D/E のマトリクス | **未**。HTML に存在せず PDF のみ |
-| 行の調整（§3.8） | 未 |
-| ルビ・傍点・割注・数式（§3.3 / §3.7.4） | 未 |
+| 30 character classes (Appendix A) | in Lean |
+| Line-start/line-end kinsoku (§3.1.7 / §3.1.8) | in Lean |
+| Unbreakable pairs (§3.1.10) | rules in Lean (full Appendix C matrix not yet) |
+| Default spacing (§3.1.2–§3.1.10) | rules in Lean (full Appendix B matrix not yet) |
+| Appendix B/C/D/E matrices | **not yet**; only in PDF, not HTML |
+| Line adjustment (§3.8) | not yet |
+| Ruby, kenten, warichu, math (§3.3 / §3.7.4) | not yet |
 
-「JLREQ 準拠」を名乗るには、付録 B〜E の PDF 表を転記して
-`docs/research/jlreq-classes-and-spacing.md` の再構成値と突き合わせる必要がある。
-そのため次の作業は **PDF → CSV → Lean と Dart の両方を生成**する一本化を先に行う。
-手で 30×30 を2箇所に書くと、また信用できない仕様書が増えるだけ。
+To claim "JLREQ compliant", transcribe the Appendix B–E PDF tables and compare with the reconstructed values in `docs/research/jlreq-classes-and-spacing.md`. The next step is a single PDF → CSV → Lean/Dart generation pipeline rather than hand-writing 30×30 twice.
 
-## 次のスライス
+## Next slices
 
-0. HTML トークナイザ層（`<rp>` 除去、閉じ忘れ、二重タグ、`&amp;`）の契約化
-1. `Jlreq/CharClass.lean` — JLREQ 文字クラス（`TategakiCharClass` の上位集合）
-2. `Jlreq/Aki.lean` — 文字間の空き量（`Rat`）。`0 ≤ aki ≤ 1em` と括弧のベタ組を証明
-3. `Jlreq/Break.lean` — 禁則・行分割。内容保存と行幅上限を証明
-4. `Jlreq/Column.lean` — 列詰めと行末調整
-5. `Jlreq/Page.lean` — ページ分割
+0. HTML tokenizer layer contract (`<rp>` removal, unclosed tags, nested tags, `&amp;`)
+1. `Jlreq/CharClass.lean` — JLREQ character classes
+2. `Jlreq/Aki.lean` — spacing (`Rat`); prove `0 ≤ aki ≤ 1em` and bracket solid setting
+3. `Jlreq/Break.lean` — kinsoku and line breaking; prove content preservation and width bound
+4. `Jlreq/Column.lean` — column filling and line-end adjustment
+5. `Jlreq/Page.lean` — pagination
 
-注意: JLREQ 付録 B〜E の表は HTML に存在せず PDF のみ。
-`docs/research/jlreq-classes-and-spacing.md` の表は再構成値なので、
-仕様は「このリポジトリが採用する規則」として明示し、JLREQ 準拠を
-名乗るのは表の突き合わせが済んでからにする。
+Note: JLREQ appendices B–E exist only as PDF; the tables in `docs/research/jlreq-classes-and-spacing.md` are reconstructed. Treat the spec as "the rules this repository adopts" and claim JLREQ compliance only after table comparison.
 
-## 仕様の置き場所（アプリ全体に広げる場合の方針）
+## Where specs live (if expanded across the app)
 
-Lean は「純粋な計算の仕様」の置き場所であり、全部を Lean に移すと
-動かない仕様書が増えるだけになる。次の3層に分ける。
+Lean is for pure computation specs; moving everything to Lean only creates non-running specs. Split into three layers:
 
-| 層 | 置き場所 | 対象 | 強制方法 |
+| Layer | Location | Scope | Enforcement |
 |---|---|---|---|
-| 1. 証明付き仕様 | Lean (`Jlreq/`, 将来 `App/`) | 純粋関数・データ変換 | `lake build` + Dart 差分テスト |
-| 2. モデル仕様 | Lean（証明は安全不変条件のみ） | 状態機械（Async、ルーター、DL管理） | 同上 |
-| 3. 文章 | ADR / CONTEXT / research | なぜ・語彙・一次情報の引用 | レビュー |
+| 1. Proven spec | Lean (`Jlreq/`, future `App/`) | Pure functions / data conversion | `lake build` + diff tests |
+| 2. Model spec | Lean (safety invariants only) | State machines (Async, router, DL) | Same |
+| 3. Prose | ADR / CONTEXT / research | Why, vocabulary, primary sources | Review |
 
-- `DESIGN.md` の**挙動の記述**は、対応する Lean モジュールができた時点で削除する。
-- ADR（なぜその設計か）と CONTEXT（語彙）は Lean では表現できないので残す。
-- `docs/research/` は仕様ではなく一次情報の引用。残すが、正しさの根拠にはしない。
+- Delete behavior descriptions from `DESIGN.md` once a Lean module covers them.
+- ADR (why) and CONTEXT (vocabulary) cannot be expressed in Lean and stay.
+- `docs/research/` cites primary sources; it is not the correctness oracle.
 
-### 移行候補（不具合・データ損失に直結する順）
+### Migration candidates (ordered by bugs/data loss risk)
 
-1. `Inline` — 完了
-2. `Hybrid` — `decode (encode xs) = xs`、`rb` の offset が `txt` 内に収まる
-3. `CharClass` / `Aki` — 空き量の範囲と括弧のベタ組
-4. `Break` / `Column` / `Page` — 内容保存・行幅上限・停止性
-5. `Async` — Loading から必ず Data/Error に抜ける
-6. `RouteStack` — push/pop 後もスタックが空にならない
-7. `Ncode` / episode index — 正規化の冪等性
+1. `Inline` — done
+2. `Hybrid` — `decode (encode xs) = xs`; `rb` offsets fit in `txt`
+3. `CharClass` / `Aki` — spacing range and bracket solid setting
+4. `Break` / `Column` / `Page` — content preservation, width bound, termination
+5. `Async` — Loading always reaches Data/Error
+6. `RouteStack` — stack never empty after push/pop
+7. `Ncode` / episode index — normalization idempotence

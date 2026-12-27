@@ -2,17 +2,115 @@ import { computed, List, signal, Text, View } from "nsh";
 import * as data from "../data";
 import { AppPage } from "../components/AppPage";
 import { NovelTile } from "../components/NovelTile";
+import { Button } from "../ui/Button";
 import { EmptyState } from "../ui/EmptyState";
 import { Loading } from "../ui/Loading";
 import { ProgressBar } from "../ui/ProgressBar";
+import { RowButton } from "../ui/RowButton";
 import { Segmented } from "../ui/Segmented";
-import { color, divider, flex1, radius, row, screen } from "../ui/theme";
+import {
+  color,
+  divider,
+  flex1,
+  row,
+  screen,
+  space,
+  type,
+} from "../ui/theme";
 import {
   activeDownloads,
   downloadKey,
   downloadsRevision,
+  failedDownloads,
   nav,
+  type DownloadState,
 } from "../store";
+
+type Row =
+  | { kind: "active"; d: DownloadState }
+  | { kind: "failed"; d: DownloadState }
+  | { kind: "partial"; s: data.DownloadSummary };
+
+function DownloadRow(props: { item: () => Row }) {
+  const current = () => props.item();
+  const state = () => (current() as { kind: "active" | "failed"; d: DownloadState }).d;
+  const summary = () => (current() as { kind: "partial"; s: data.DownloadSummary }).s;
+  return (
+    <View>
+      <If when={current().kind === "partial"}>
+        <View>
+          <NovelTile
+            novel={summary().novel}
+            onPress={() =>
+              nav.push({
+                name: "detail",
+                source: summary().source,
+                workId: summary().workId,
+                title: summary().novel.title ?? "",
+              })
+            }
+          />
+          <View style={{ gap: space.xs, paddingHorizontal: space.lg, paddingBottom: space.md }}>
+            <ProgressBar
+              value={
+                summary().totalEpisodes > 0
+                  ? (summary().successCount / summary().totalEpisodes) * 100
+                  : 0
+              }
+              label="ダウンロード進捗"
+            />
+            <Text style={{ ...type.caption, color: color.mutedFg() }}>
+              {`${summary().successCount} / ${summary().totalEpisodes} 話`}
+            </Text>
+          </View>
+        </View>
+      </If>
+      <If when={current().kind !== "partial"}>
+        <View style={divider()}>
+          <RowButton
+            onPress={() =>
+              nav.push({
+                name: "detail",
+                source: state().source,
+                workId: state().workId,
+                title: state().title,
+              })
+            }
+            accessibilityLabel={state().title}
+            style={{
+              gap: space.xs,
+              minHeight: 64,
+              paddingHorizontal: space.lg,
+              paddingVertical: space.md,
+            }}
+          >
+            <>
+              <Text style={{ ...type.bodyStrong, color: color.fg() }}>{state().title}</Text>
+              <View style={{ gap: space.xs }}>
+                <ProgressBar
+                  value={state().total > 0 ? (state().current / state().total) * 100 : 0}
+                  label="ダウンロード進捗"
+                />
+                <Text style={{ ...type.caption, color: color.mutedFg() }}>
+                  {`${state().current} / ${state().total} 話`}
+                </Text>
+                {state().error ? (
+                  <Text
+                    role="alert"
+                    accessibilityLiveRegion="assertive"
+                    style={{ ...type.caption, color: color.destructive() }}
+                  >
+                    {state().error}
+                  </Text>
+                ) : null}
+              </View>
+            </>
+          </RowButton>
+        </View>
+      </If>
+    </View>
+  );
+}
 
 export function DownloadsPage() {
   const tab = signal<"downloading" | "completed">("downloading");
@@ -26,37 +124,70 @@ export function DownloadsPage() {
     return await data.downloadSummaries(2);
   });
   const active = computed(() => activeDownloads());
+  const failed = computed(() => failedDownloads());
 
   const rows = () => {
-    const out: (
-      | { kind: "active"; d: NonNullable<ReturnType<typeof activeDownloads>[number]> }
-      | { kind: "partial"; s: data.DownloadSummary }
-    )[] = [];
+    const out: Row[] = [];
     for (const d of active()) out.push({ kind: "active", d });
     const activeKeys = new Set(active().map((d) => downloadKey(d.source, d.workId)));
+    const failedKeys = new Set(failed().map((d) => downloadKey(d.source, d.workId)));
+    for (const d of failed()) {
+      if (!activeKeys.has(downloadKey(d.source, d.workId))) out.push({ kind: "failed", d });
+    }
     for (const s of partial() ?? []) {
-      if (!activeKeys.has(downloadKey(s.source, s.workId))) out.push({ kind: "partial", s });
+      const key = downloadKey(s.source, s.workId);
+      if (!activeKeys.has(key) && !failedKeys.has(key)) out.push({ kind: "partial", s });
     }
     return out;
   };
 
+  const error = () =>
+    partial.error()
+      ? data.toAppError(partial.error(), "ダウンロード一覧を読み込めませんでした")
+      : completed.error()
+        ? data.toAppError(completed.error(), "ダウンロード一覧を読み込めませんでした")
+        : null;
+
   return (
     <AppPage title="ダウンロード">
       <View style={screen()}>
-        <View style={[{ ...row, gap: 8, paddingHorizontal: 12, paddingVertical: 8 }, divider()]}>
-          <Segmented
-            label="ダウンロード一覧"
-            value={tab()}
-            onChange={(v) => tab.set(v as "downloading" | "completed")}
-            options={[
-              { value: "downloading", label: "ダウンロード中" },
-              { value: "completed", label: "完了" },
-            ]}
-          />
+        <View
+          style={[
+            { ...row, gap: space.sm, paddingHorizontal: space.md, paddingVertical: space.sm },
+            divider(),
+          ]}
+        >
+          <View style={flex1}>
+            <Segmented
+              label="ダウンロード一覧"
+              value={tab()}
+              onChange={(v) => tab.set(v as "downloading" | "completed")}
+              options={[
+                { value: "downloading", label: "ダウンロード中" },
+                { value: "completed", label: "完了" },
+              ]}
+            />
+          </View>
         </View>
-        {tab() === "downloading" ? (
+        {error() ? (
+          <EmptyState
+            icon="circle-alert"
+            title={error()!.title}
+            description={error()!.message}
+            action={
+              <Button
+                label="再試行"
+                variant="outline"
+                onPress={() => {
+                  partial.refetch();
+                  completed.refetch();
+                }}
+              />
+            }
+          />
+        ) : tab() === "downloading" ? (
           partial() === undefined && partial.loading() ? (
-            <View style={{ flex: 1, justifyContent: "center" }}>
+            <View style={{ ...flex1, justifyContent: "center" }}>
               <Loading />
             </View>
           ) : rows().length === 0 ? (
@@ -64,85 +195,19 @@ export function DownloadsPage() {
           ) : (
             <List
               each={rows()}
-              keyExtractor={(item) =>
-                item.kind === "active"
-                  ? downloadKey(item.d.source, item.d.workId)
-                  : `${item.s.source}:${item.s.workId}`
+              keyExtractor={(item: Row) =>
+                item.kind === "partial"
+                  ? downloadKey(item.s.source, item.s.workId)
+                  : downloadKey(item.d.source, item.d.workId)
               }
               estimatedItemSize={96}
               style={flex1}
             >
-              {(item) =>
-                item().kind === "active" ? (
-                  (() => {
-                    const d = (item() as { kind: "active"; d: ReturnType<typeof activeDownloads>[number] }).d;
-                    return (
-                      <View
-                        style={{
-                          gap: 6,
-                          paddingHorizontal: 16,
-                          paddingVertical: 12,
-                          ...divider(),
-                        }}
-                      >
-                        <Text
-                          role="button"
-                          onPress={() =>
-                            nav.push({
-                              name: "detail",
-                              source: d.source,
-                              workId: d.workId,
-                              title: d.title,
-                            })
-                          }
-                          style={{ fontSize: 16, fontWeight: 600, color: color.fg() }}
-                        >
-                          {d.title}
-                        </Text>
-                        <ProgressBar
-                          value={d.total > 0 ? (d.current / d.total) * 100 : 0}
-                          label="ダウンロード進捗"
-                        />
-                        <Text style={{ fontSize: 12, color: color.mutedFg() }}>
-                          {`${d.current} / ${d.total} 話`}
-                        </Text>
-                      </View>
-                    );
-                  })()
-                ) : (
-                  (() => {
-                    const s = (item() as { kind: "partial"; s: data.DownloadSummary }).s;
-                    return (
-                      <View>
-                        <NovelTile
-                          novel={s.novel}
-                          onPress={() =>
-                            nav.push({
-                              name: "detail",
-                              source: s.source,
-                              workId: s.workId,
-                              title: s.novel.title ?? "",
-                            })
-                          }
-                        />
-                        <View style={{ gap: 6, paddingHorizontal: 16, paddingBottom: 10 }}>
-                          <ProgressBar
-                            value={s.totalEpisodes > 0 ? (s.successCount / s.totalEpisodes) * 100 : 0}
-                            label="ダウンロード進捗"
-                          />
-                          <Text style={{ fontSize: 12, color: color.mutedFg() }}>
-                            {`${s.successCount} / ${s.totalEpisodes} 話`}
-                          </Text>
-                        </View>
-                      </View>
-                    );
-                  })()
-                )
-              }
+              {(item: () => Row) => <DownloadRow item={item} />}
             </List>
           )
         ) : completed() === undefined && completed.loading() ? (
-          <View style={{ flex: 1, justifyContent: "center" }}>
+          <View style={{ ...flex1, justifyContent: "center" }}>
             <Loading />
           </View>
         ) : (completed()?.length ?? 0) === 0 ? (

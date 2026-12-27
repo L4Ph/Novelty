@@ -15,12 +15,9 @@ Infer the repo from `git remote -v` — `gh` does this automatically when run in
 
 ## Pull requests
 
-**このリポジトリではPRを使わない。** 変更は main へ直接 push するか、
-feature ブランチをローカルでマージして push する。差分は
-`git diff origin/main...HEAD` で確認する。レビューは push 前の
-`hk`（pre-push）と `r5-code-review` などのローカルスキルで行う。
+**This repository does not use pull requests.** Push changes directly to `main`, or merge a feature branch locally and push it. Review the diff with `git diff origin/main...HEAD`; run `hk` (pre-push) and local skills such as `r5-code-review` before pushing.
 
-`gh pr` は使わない。issue は引き続き仕様・PRD・タスクの置き場。
+Do not use `gh pr`. Issues remain the place for specs, PRDs and tasks.
 
 ## When a skill says "publish to the issue tracker"
 

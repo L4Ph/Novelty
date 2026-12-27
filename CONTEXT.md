@@ -1,67 +1,65 @@
-# CONTEXT — Novelty ドメイン用語集
+# CONTEXT — Novelty domain glossary
 
-このファイルは、Novelty（小説ビューアー）のドメイン言語を定義する。
-エージェント・開発者はこの用語集の語彙を使うこと。
+This file defines the domain language of Novelty (a novel viewer).
+Agents and developers should use this vocabulary.
 
-## 用語
+## Terms
 
-### NovelSource（サイト種別）
+### NovelSource (site kind)
 
-小説提供サイトを識別する列挙型。
-`dbId` / `label` / `baseUrl` を保持する。
+Identifies a novel provider site. Holds `dbId` / `label` / `baseUrl`.
 
 | enum | dbId | label | baseUrl |
 |---|---|---|---|
 | `narou` | `narou` | 小説家になろう | `https://ncode.syosetu.com` |
 | `kakuyomu` | `kakuyomu` | カクヨム | `https://kakuyomu.jp` |
 
-- **避ける**: 「プロバイダ」を「サイト」と混同しない（本プロジェクトでは両方使うが、コード上の型名は `NovelSource`）。
-- DBの `source` カラムは `dbId`（enum名と同一）を保存する。
+- **Avoid**: confusing "provider" with "site" (both are used in the project, but the code type is `NovelSource`).
+- The DB `source` column stores `dbId` (same as the enum name).
 
-### workId（サイト共通の作品ID）
+### workId (site-wide work ID)
 
-`NovelSource` 内で一意な作品ID。なろうはNコード（例: `n1234ab`）、カクヨムは作品ID（例: `16818023211929539879`）。
-- DBの複合主キーは `(source, work_id)`。
-- なろうの `ncode` フィールドは `workId` と同一値（互換のため保持）。
+A work ID unique within a `NovelSource`. Narou uses the N-code (e.g. `n1234ab`); Kakuyomu uses the work ID (e.g. `16818023211929539879`).
+- The DB composite primary key is `(source, work_id)`.
+- Narou's `ncode` field has the same value as `workId` (kept for compatibility).
 
-### episodeIndex（エピソード番号）
+### episodeIndex (episode number)
 
-カクヨムは19桁のグローバルエピソードIDを持つが、**アプリ内では目次順の連番**（1始まり）で管理する。
-モデル上のフィールド名は `Episode.index` / DBは `episode_id`。
-- **避ける**: カクヨムのエピソードIDをそのまま `episodeId` として扱わない（URL解決のための `url` として保持）。
+Kakuyomu has a 19-digit global episode ID, but **inside the app episodes are managed as a 1-based table-of-contents sequence**.
+The model field is `Episode.index` / the DB column is `episode_id`.
+- **Avoid**: treating Kakuyomu's episode ID directly as `episodeId` (keep it as `url` for URL resolution).
 
-### NovelSite（サイト実装）
+### NovelSite (site implementation)
 
-`NovelSource` ごとの実装。マスタデータ（`genres` / `rankingTypes`）と
-読書コア（`fetchNovelInfo` / `fetchToc` / `fetchEpisode`）、探索（`searchNovels` / `fetchRanking`）を提供する。
-レジストリ `novelSiteRegistry`（`Map<NovelSource, NovelSite>`）で管理する。
-アプリルートが `AppServices.sites` として配る。
+An implementation per `NovelSource`. Provides master data (`genres` / `rankingTypes`) and the reading core (`fetchNovelInfo` / `fetchToc` / `fetchEpisode`), plus discovery (`searchNovels` / `fetchRanking`).
+Managed by the registry `novelSiteRegistry` (`Map<NovelSource, NovelSite>`).
+The app root provides it as `AppServices.sites`.
 
-- なろうの取得は従来の `ApiService` が担当し、サイト実装（`NarouSite`）はマスタデータのみ保持する。
+- Narou fetching is handled by the legacy `ApiService`; the site implementation (`NarouSite`) only holds master data.
 
-### genreId（ジャンルID）
+### genreId (genre ID)
 
-サイト共通の**文字列**ジャンルID。なろうは `"101"` 等、カクヨムは `"FANTASY"` 等。
-表示名はサイト実装の `GenreMaster` から解決する。
-- **避ける**: ジャンルを `int` で扱わない（P1で `genre` → `genreId: String` に一般化済み）。
+A **string** genre ID shared across sites. Narou uses `"101"` etc.; Kakuyomu uses `"FANTASY"` etc.
+Display names come from the site implementation's `GenreMaster`.
+- **Avoid**: treating genres as `int` (generalized to `genre` → `genreId: String` in P1).
 
-### マスタデータ（Master Data）
+### Master Data
 
-サイト実装がコード定義で提供するジャンル（`GenreMaster`）・ランキング種別（`RankingTypeMaster`）。
+Genre (`GenreMaster`) and ranking type (`RankingTypeMaster`) definitions provided by the site implementation in code.
 
-### Hybrid（本文キャッシュ形式）
+### Hybrid (episode body cache format)
 
-`episode_contents.content` の永続化形式（`ContentConverter` / `hybrid_converter`）。`txt` は `PlainText.text` + `RubyText.base` + `"\n"` を連結した読み上げテキスト（検索対象）、`rb` は `[{"type":String,"off":int,"base":String,"ruby"?:String,"mark"?:String}]` の注釈配列（`type` 省略時は `"ruby"`、`"kenten"` は傍点で `mark` を持つ）。`newLine` は `txt` 内の `"\n"` として表現する。旧 `runtimeType` 形式も読込可能。
+The persistence format of `episode_contents.content` (`ContentConverter` / `hybrid_converter`). `txt` is the reading text formed by concatenating `PlainText.text` + `RubyText.base` + `"\n"` (search target); `rb` is an annotation array of `[{"type":String,"off":int,"base":String,"ruby"?:String,"mark"?:String}]` (`type` defaults to `"ruby"`; `"kenten"` carries `mark` for emphasis dots). `newLine` is represented as `"\n"` inside `txt`. The legacy `runtimeType` format is also readable.
 
-- **避ける**: `plain` 列の物理化や子テーブル `episode_rubies` に正規化しない（本文概念は1列で保つ）。
+- **Avoid**: physically materializing the `plain` column or normalizing into a child table `episode_rubies` (keep the body concept in one column).
 
-## 主要な決定（ADR 参照）
+## Key decisions (see ADRs)
 
-- 複数プロバイダ抽象化: [ADR-0001](./docs/adr/0001-multi-provider-abstraction.md)
-- Hybrid JSON と FTS 廃止: [ADR-0002](./docs/adr/0002-compact-hybrid.md)
-- ルーティングを内製 `tiny_router` に: [ADR-0003](./docs/adr/0003-in-house-router.md)
-- 状態管理を内製 `tiny_state` に: [ADR-0004](./docs/adr/0004-in-house-state.md)
-- Flutter をやめ Rust コア + wgpu へ: [ADR-0005](./docs/adr/0005-rust-wgpu-core.md)、台帳 [docs/migration/to-nsh.yaml](./docs/migration/to-nsh.yaml)
-- シェルを NSH にし、フルで書き換える(TSX + Rust mixed、Canvas リーダー、iOS/Android): [ADR-0006](./docs/adr/0006-nsh-shell.md)
-- カクヨムは公式APIなし・公開HTMLの取得解析のみ（robots.txt遵守）
-- フェーズ分割（P1〜P4）: エピック #240
+- Multi-provider abstraction: [ADR-0001](./docs/adr/0001-multi-provider-abstraction.md)
+- Hybrid JSON and dropping FTS: [ADR-0002](./docs/adr/0002-compact-hybrid.md)
+- In-house `tiny_router`: [ADR-0003](./docs/adr/0003-in-house-router.md)
+- In-house `tiny_state`: [ADR-0004](./docs/adr/0004-in-house-state.md)
+- Moving from Flutter to Rust core + wgpu: [ADR-0005](./docs/adr/0005-rust-wgpu-core.md), ledger [docs/migration/to-nsh.yaml](./docs/migration/to-nsh.yaml)
+- Moving the shell to NSH and rewriting fully (TSX + Rust mixed, Canvas reader, iOS/Android): [ADR-0006](./docs/adr/0006-nsh-shell.md)
+- Kakuyomu has no official API; public HTML fetching/parsing only (respects robots.txt)
+- Phases (P1–P4): epic #240

@@ -1,17 +1,16 @@
-# プロバイダ追加ガイド（ハーメルン等）
+# Provider addition guide (Hameln, etc.)
 
-新しい小説サイトをNoveltyに追加する手順。カクヨム対応（#240）の設計に基づき、
-「パッケージとサイト実装を1つ足すだけ」で追加できる。
+How to add a new novel site to Novelty. Based on the Kakuyomu design (#240): adding a site means adding one parser package and one site implementation.
 
-## 前提
+## Prerequisites
 
-- サイトが公開HTMLまたは公式APIを提供していること
-- robots.txt を遵守し、レート制限を設けること
-- エピソードは目次順の連番（`episodeIndex`）で管理し、サイト固有IDは `url` に保持すること
+- The site offers public HTML or an official API.
+- Respect robots.txt and add rate limiting.
+- Manage episodes by table-of-contents sequence (`episodeIndex`); keep site-specific IDs in `url`.
 
-## 手順
+## Steps
 
-### 1. `NovelSource` に enum を追加
+### 1. Add an enum value to `NovelSource`
 
 `lib/sites/novel_source.dart`:
 
@@ -19,30 +18,29 @@
 enum NovelSource {
   narou('narou', '小説家になろう', 'https://ncode.syosetu.com'),
   kakuyomu('kakuyomu', 'カクヨム', 'https://kakuyomu.jp'),
-  hameln('hameln', 'ハーメルン', 'https://syosetu.org'), // 例
+  hameln('hameln', 'ハーメルン', 'https://syosetu.org'), // example
   ;
   ...
 }
 ```
 
-### 2. パーサーパッケージを新設（本文がHTMLの場合）
+### 2. Add a parser package (when the body is HTML)
 
-`packages/<site>_parser/` を作成し、`novel_parser_core` の `NovelContentElement` を返す
-パース関数を実装する。ルート `pubspec.yaml` の `workspace:` と `dependencies:` に追加。
+Create `packages/<site>_parser/` implementing a parse function returning `novel_parser_core`'s `NovelContentElement`. Add it to the root `pubspec.yaml` `workspace:` and `dependencies:`.
 
-### 3. サイト実装を新設
+### 3. Add a site implementation
 
-`lib/sites/<site>/<site>_site.dart` に `NovelSite` を実装する。
+Implement `NovelSite` in `lib/sites/<site>/<site>_site.dart`.
 
-| メソッド | 必須度 | 内容 |
+| Method | Required | Content |
 |---|---|---|
-| `source` / `genres` / `rankingTypes` | 必須 | マスタデータ |
-| `fetchNovelInfo` / `fetchToc` / `fetchEpisode` | 必須 | 読書コア |
-| `searchNovels` / `fetchRanking` | 任意 | 未対応なら既定の `UnsupportedError` のまま |
+| `source` / `genres` / `rankingTypes` | required | Master data |
+| `fetchNovelInfo` / `fetchToc` / `fetchEpisode` | required | Reading core |
+| `searchNovels` / `fetchRanking` | optional | Keep default `UnsupportedError` if unsupported |
 
-アクセス方針（robots.txt検証・レート制限）は `KakuyomuSite` を参考に実装する。
+Follow `KakuyomuSite` for access policy (robots.txt validation and rate limiting).
 
-### 4. レジストリに登録
+### 4. Register it
 
 `lib/sites/novel_site_registry.dart`:
 
@@ -54,29 +52,28 @@ final Map<NovelSource, NovelSite> novelSiteRegistry = {
 };
 ```
 
-### 5. UIの対応
+### 5. UI wiring
 
-- **探索画面**: `ExplorePage` のプロバイダ切替（SegmentedButton）に追加。
-  タブはサイトの `rankingTypes` から自動生成される。
-- **ライブラリ**: `LibraryPage` のプロバイダ絞り込みチップに追加（`NovelSource.values` から自動生成）。
-- **検索モーダル**: プロバイダ切替に追加。なろう固有の詳細条件は `source == narou` のときのみ表示。
+- **Explore**: add to `ExplorePage` provider switch (SegmentedButton). Tabs come from the site's `rankingTypes`.
+- **Library**: add to `LibraryPage` provider filter chips (generated from `NovelSource.values`).
+- **Search modal**: add to provider switch. Narou-specific filters show only when `source == narou`.
 
-### 6. テスト
+### 6. Tests
 
-- パーサー: HTMLフィクスチャによる単体テスト
-- サイト実装: フィクスチャ + モックHTTP（Dioアダプタ）によるテスト
-- レポジトリ統合: 追加→目次→本文のフロー
-- `flutter analyze` 0件（info含む）・全テスト緑
+- Parser: unit tests with HTML fixtures.
+- Site implementation: fixture + mock HTTP (Dio adapter) tests.
+- Repository integration: add → TOC → body flow.
+- `flutter analyze` 0 issues (including info) and all tests green.
 
-### 7. ドキュメント
+### 7. Documentation
 
-- `docs/<site>_html/` にHTML構造を記録（`docs/kakuyomu_html/` を参考に）
-- `CONTEXT.md` の用語表に追記
+- Record HTML structure under `docs/<site>_html/` (see `docs/kakuyomu_html/`).
+- Add terms to `CONTEXT.md`.
 
-## チェックリスト
+## Checklist
 
-- [ ] robots.txt の取得禁止パスを確認し、取得URLが許可範囲か
-- [ ] レート制限（リクエスト間隔）を設けたか
-- [ ] キャッシュファースト（差分取得）が機能するか
-- [ ] 既存サイト（なろう・カクヨム）の回帰がゼロか
-- [ ] lint 0（info含む）・全テスト緑
+- [ ] robots.txt disallowed paths checked; fetched URLs are allowed
+- [ ] Rate limiting (request interval) added
+- [ ] Cache-first (differential fetch) works
+- [ ] Existing sites (narou/kakuyomu) have zero regressions
+- [ ] Lint 0 (including info) and all tests green

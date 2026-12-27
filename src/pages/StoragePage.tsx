@@ -1,14 +1,16 @@
-import { AlertDialog } from "nsh/base";
-import { computed, Scroll, Text, View } from "nsh";
-import { Db } from "novelty-native";
+import { announce, computed, Scroll, Text, View } from "nsh";
 import * as data from "../data";
 import { AppPage } from "../components/AppPage";
-import { LinkRow, SectionHeader } from "../ui/LinkRow";
-import { color, screen } from "../ui/theme";
+import { confirmAction, showAlert, showError } from "../ui/Dialog";
+import { ListItem } from "../ui/ListItem";
+import { Loading } from "../ui/Loading";
+import { SectionHeader, Surface } from "../ui/Surface";
+import { color, screen, space, type } from "../ui/theme";
 import {
   bootstrap,
   downloadsRevision,
   historyRevision,
+  invalidateLibrary,
   libraryRevision,
   nav,
   setBlocking,
@@ -32,41 +34,35 @@ export function StoragePage() {
   const exportDatabase = async () => {
     setBlocking("データベースをエクスポートしています…");
     try {
-      const saved = await Db.backupExport(backupName());
+      const saved = await data.backupExport(backupName());
       setBlocking(null);
       if (saved === null || saved === undefined) {
         toast("エクスポートをキャンセルしました");
         return;
       }
-      await AlertDialog.show({
-        title: "データベースのエクスポートが完了しました",
-        description: `バックアップファイルを保存しました:\n${saved}`,
-        actions: [{ label: "OK", role: "cancel", id: "ok" }],
-      });
+      announce("エクスポートが完了しました");
+      await showAlert(
+        "データベースのエクスポートが完了しました",
+        `バックアップファイルを保存しました:\n${saved}`,
+      );
     } catch (e) {
       setBlocking(null);
-      await AlertDialog.show({
-        title: "エクスポートに失敗しました",
-        description: String(e),
-        actions: [{ label: "OK", role: "cancel", id: "ok" }],
-      });
+      await showError(data.toAppError(e, "エクスポートに失敗しました"));
     }
   };
 
   const importDatabase = async () => {
-    const confirm = await AlertDialog.show({
+    const ok = await confirmAction({
       title: "データベースを復元しますか?",
       description:
         "現在のすべてのデータが置き換えられます。\nこの操作は取り消せません。\n\n続行しますか?",
-      actions: [
-        { label: "キャンセル", role: "cancel", id: "cancel" },
-        { label: "復元する", role: "destructive", id: "restore" },
-      ],
+      confirmLabel: "復元する",
+      destructive: true,
     });
-    if (confirm.action !== "restore") return;
+    if (!ok) return;
     setBlocking("バックアップファイルを読み込んでいます…");
     try {
-      const raw = await Db.backupImportPick();
+      const raw = await data.backupImportPick();
       const staged = JSON.parse(raw) as { cancelled: boolean; pendingPath?: string };
       if (staged.cancelled || !staged.pendingPath) {
         setBlocking(null);
@@ -74,69 +70,83 @@ export function StoragePage() {
         return;
       }
       setBlocking("データベースをインポートしています…");
-      await Db.backupImportApply(staged.pendingPath);
+      await data.backupImportApply(staged.pendingPath);
       await bootstrap();
+      invalidateLibrary();
       setBlocking(null);
       nav.setRoutes([{ name: "home" }]);
+      announce("バックアップから復元しました");
       toast("バックアップから復元しました");
     } catch (e) {
       setBlocking(null);
-      await AlertDialog.show({
-        title: "インポートに失敗しました",
-        description: String(e),
-        actions: [{ label: "OK", role: "cancel", id: "ok" }],
-      });
+      await showError(data.toAppError(e, "インポートに失敗しました"));
     }
   };
+
+  const error = () =>
+    info.error() ? data.toAppError(info.error(), "統計を読み込めませんでした") : null;
 
   return (
     <AppPage title="データとストレージ">
       <Scroll style={screen()}>
-        <View style={{ paddingBottom: 32 }}>
+        <View style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 32px)" }}>
           <SectionHeader title="データベースのバックアップ" />
           <Text
             style={{
-              paddingHorizontal: 16,
-              paddingBottom: 8,
-              fontSize: 13,
+              paddingHorizontal: space.lg,
+              paddingBottom: space.sm,
+              ...type.footnote,
               color: color.mutedFg(),
             }}
           >
             すべてのデータ(ライブラリ、履歴、ダウンロード済み小説)をバックアップ・復元します
           </Text>
-          <LinkRow
+          <ListItem
             title="データベースをエクスポート"
             subtitle="すべてのデータをバックアップファイルに保存"
+            icon="download"
             onPress={() => {
               void exportDatabase();
             }}
           />
-          <LinkRow
+          <ListItem
             title="データベースをインポート"
             subtitle="バックアップファイルからすべてのデータを復元"
+            icon="refresh-cw"
             onPress={() => {
               void importDatabase();
             }}
           />
           <SectionHeader title="ストレージ設定" />
-          <LinkRow
+          <ListItem
             title="キャッシュを削除"
-            subtitle="一時ファイルとキャッシュを削除します"
+            subtitle="現在は利用できません"
+            icon="trash-2"
             disabled
             onPress={() => undefined}
           />
           <SectionHeader title="統計" />
-          <View style={{ gap: 6, paddingHorizontal: 16 }}>
-            <Text style={{ fontSize: 14, color: color.fg() }}>{`作品: ${info()?.novels ?? 0}`}</Text>
-            <Text style={{ fontSize: 14, color: color.fg() }}>{`ライブラリ: ${info()?.library ?? 0}`}</Text>
-            <Text style={{ fontSize: 14, color: color.fg() }}>{`履歴: ${info()?.history ?? 0}`}</Text>
-            <Text style={{ fontSize: 14, color: color.fg() }}>
-              {`保存済み本文: ${info()?.contents ?? 0}話`}
-            </Text>
-            <Text style={{ fontSize: 12, color: color.mutedFg() }}>
-              {`本文サイズ: ${((info()?.contentBytes ?? 0) / 1024).toFixed(1)} KB`}
-            </Text>
-          </View>
+          {info() === undefined && info.loading() ? (
+            <Loading compact />
+          ) : error() ? (
+            <Surface tone="destructive-subtle" style={{ marginHorizontal: space.lg }}>
+              <Text style={{ ...type.footnote, color: color.destructive() }}>
+                {error()!.message}
+              </Text>
+            </Surface>
+          ) : (
+            <View style={{ gap: space.xs, paddingHorizontal: space.lg }}>
+              <Text style={{ ...type.body, color: color.fg() }}>{`作品: ${info()?.novels ?? 0}`}</Text>
+              <Text style={{ ...type.body, color: color.fg() }}>{`ライブラリ: ${info()?.library ?? 0}`}</Text>
+              <Text style={{ ...type.body, color: color.fg() }}>{`履歴: ${info()?.history ?? 0}`}</Text>
+              <Text style={{ ...type.body, color: color.fg() }}>
+                {`保存済み本文: ${info()?.contents ?? 0}話`}
+              </Text>
+              <Text style={{ ...type.caption, color: color.mutedFg() }}>
+                {`本文サイズ: ${((info()?.contentBytes ?? 0) / 1024).toFixed(1)} KB`}
+              </Text>
+            </View>
+          )}
         </View>
       </Scroll>
     </AppPage>

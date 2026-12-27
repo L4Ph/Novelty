@@ -1,17 +1,17 @@
-import { AlertDialog,  Collapsible,  Menu,  MenuItem,  MenuSeparator } from "nsh/base";
-import { computed, signal, Text, View , List } from "nsh";
+import { computed, List, signal, Text, View } from "nsh";
+import { Disclosure } from "../ui/Disclosure";
 import * as data from "../data";
 import { NovelTile } from "../components/NovelTile";
 import { Button, IconButton } from "../ui/Button";
+import { confirmAction, showError } from "../ui/Dialog";
 import { EmptyState } from "../ui/EmptyState";
 import { Loading } from "../ui/Loading";
-import { menuItemStyle, popupStyle } from "../ui/popup";
+import { AppMenuItem, AppMenuSeparator, MenuPopup, MenuTriggerRow } from "../ui/Menu";
 import { Segmented } from "../ui/Segmented";
 import { SelectField } from "../ui/SelectField";
 import { SwitchRow } from "../ui/SwitchRow";
-import { alpha, color, divider, flex1, row, screen } from "../ui/theme";
+import { color, divider, flex1, row, screen, space } from "../ui/theme";
 import {
-  invalidateLibrary,
   libraryRevision,
   nav,
   removeNovelFromLibrary,
@@ -20,71 +20,63 @@ import {
 
 async function confirmRemove(novel: data.Novel, deleteDownloads: boolean) {
   const title = novel.title ?? novel.workId;
-  const result = await AlertDialog.show({
+  const ok = await confirmAction({
     title: "ライブラリから削除",
     description: deleteDownloads
       ? `「${title}」をライブラリから削除し、ダウンロード済みの本文も削除します。`
       : `「${title}」をライブラリから削除します。ダウンロード済みの本文は残ります。`,
-    actions: [
-      { label: "キャンセル", role: "cancel", id: "cancel" },
-      {
-        label: deleteDownloads ? "削除" : "ライブラリから削除",
-        role: deleteDownloads ? "destructive" : "default",
-        id: "remove",
-      },
-    ],
+    confirmLabel: deleteDownloads ? "削除" : "ライブラリから削除",
+    destructive: deleteDownloads,
   });
-  if (result.action !== "remove") return;
+  if (!ok) return;
   try {
     await removeNovelFromLibrary(novel.source, novel.workId, deleteDownloads);
     toast("ライブラリから削除しました");
   } catch (e) {
-    toast(`ライブラリから削除できませんでした: ${e}`);
+    await showError(data.toAppError(e, "ライブラリから削除できませんでした"));
   }
 }
 
 function NovelActions(props: { novel: data.Novel }) {
   const open = signal(false);
+  const close = () => open.set(false);
   return (
-    <Menu
-      open={open()}
-      onOpenChange={({ open: next }) => open.set(next)}
-      popupStyle={popupStyle()}
-      backdropStyle={{ backgroundColor: "rgba(0, 0, 0, 0.4)" }}
-      trigger={
-        <View style={{ paddingRight: 8 }}>
+    <MenuTriggerRow>
+      <MenuPopup
+        open={open()}
+        onOpenChange={open.set}
+        trigger={
           <IconButton
             icon="more-horizontal"
             label="その他の操作"
+            expanded={open()}
+            hasPopup
             onPress={() => open.set(true)}
           />
-        </View>
-      }
-    >
-      <MenuItem
-        style={menuItemStyle()}
-        onSelect={() => {
-          open.set(false);
-          void confirmRemove(props.novel, false);
-        }}
+        }
       >
-        <Text style={{ fontSize: 14, color: color.fg() }}>ライブラリから削除</Text>
-      </MenuItem>
-      <MenuSeparator style={{ marginVertical: 4, height: 1, backgroundColor: color.border() }} />
-      <MenuItem
-        style={menuItemStyle()}
-        onSelect={() => {
-          open.set(false);
-          void confirmRemove(props.novel, true);
-        }}
-      >
-        <Text style={{ fontSize: 14, color: color.destructive() }}>ダウンロードも削除</Text>
-      </MenuItem>
-    </Menu>
+        <AppMenuItem
+          label="ライブラリから削除"
+          onSelect={() => {
+            close();
+            void confirmRemove(props.novel, false);
+          }}
+        />
+        <AppMenuSeparator />
+        <AppMenuItem
+          label="ダウンロードも削除"
+          destructive
+          onSelect={() => {
+            close();
+            void confirmRemove(props.novel, true);
+          }}
+        />
+      </MenuPopup>
+    </MenuTriggerRow>
   );
 }
 
-export function LibraryPage() {
+export function LibraryPage(props: { onOpenExplore?: () => void }) {
   const sourceFilter = signal("");
   const onlyOngoing = signal(false);
   const genreId = signal("");
@@ -113,10 +105,12 @@ export function LibraryPage() {
   };
 
   const view = () => result() ?? { all: [], filtered: [] };
+  const error = () =>
+    result.error() ? data.toAppError(result.error(), "ライブラリを読み込めませんでした") : null;
 
   return (
     <View style={screen()}>
-      <View style={[{ ...row, gap: 8, paddingHorizontal: 12, paddingVertical: 8 }, divider()]}>
+      <View style={[{ ...row, gap: space.sm, paddingHorizontal: space.md, paddingVertical: space.sm }, divider()]}>
         <View style={flex1}>
           <Segmented
             label="サイトで絞り込み"
@@ -132,23 +126,28 @@ export function LibraryPage() {
         <IconButton
           icon="search"
           label="検索"
-          onPress={() => nav.push({ name: "search", query: { source: "narou" } })}
+          onPress={() =>
+            nav.push({
+              name: "search",
+              query: { source: sourceFilter() === "kakuyomu" ? "kakuyomu" : "narou" },
+            })
+          }
         />
         <IconButton
           icon="sliders-horizontal"
           label="絞り込み"
-          variant={filterOpen() ? "secondary" : "ghost"}
+          selected={filterOpen()}
+          expanded={filterOpen()}
           onPress={() => filterOpen.set(!filterOpen())}
         />
       </View>
-      <Collapsible
+      <Disclosure
         open={filterOpen()}
-        reveal
         content={
           <View
             style={{
-              gap: 8,
-              paddingBottom: 12,
+              gap: space.sm,
+              paddingBottom: space.md,
               backgroundColor: color.card(),
               ...divider(),
             }}
@@ -158,7 +157,7 @@ export function LibraryPage() {
               checked={onlyOngoing()}
               onChange={(checked) => onlyOngoing.set(checked)}
             />
-            <View style={{ paddingHorizontal: 16 }}>
+            <View style={{ paddingHorizontal: space.lg }}>
               <SelectField
                 label="ジャンル"
                 value={genreId()}
@@ -169,7 +168,7 @@ export function LibraryPage() {
                 ]}
               />
             </View>
-            <View style={{ ...row, justifyContent: "flex-end", gap: 8, paddingHorizontal: 16 }}>
+            <View style={{ ...row, justifyContent: "flex-end", gap: space.sm, paddingHorizontal: space.lg }}>
               <Button
                 label="リセット"
                 variant="outline"
@@ -179,20 +178,23 @@ export function LibraryPage() {
                   genreId.set("");
                 }}
               />
-              <Button label="適用" size="sm" onPress={() => filterOpen.set(false)} />
+              <Button label="閉じる" size="sm" onPress={() => filterOpen.set(false)} />
             </View>
           </View>
         }
       >
         <View />
-      </Collapsible>
+      </Disclosure>
       {result() === undefined && result.loading() ? (
-        <Loading />
-      ) : result.error() ? (
+        <View style={{ ...flex1, justifyContent: "center" }}>
+          <Loading />
+        </View>
+      ) : error() ? (
         <EmptyState
           icon="circle-alert"
-          title="ライブラリを読み込めませんでした"
-          description={String(result.error())}
+          title={error()!.title}
+          description={error()!.message}
+          action={<Button label="再試行" variant="outline" onPress={() => result.refetch()} />}
         />
       ) : view().filtered.length === 0 ? (
         <EmptyState
@@ -204,6 +206,11 @@ export function LibraryPage() {
             view().all.length === 0
               ? "「見つける」から作品を追加してください。"
               : "絞り込み条件を変えてください。"
+          }
+          action={
+            view().all.length === 0 && props.onOpenExplore ? (
+              <Button label="見つける" variant="outline" onPress={props.onOpenExplore} />
+            ) : undefined
           }
         />
       ) : (

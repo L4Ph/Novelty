@@ -1,6 +1,6 @@
 import { Scroll, Text, View } from "nsh";
 import { AppPage } from "../components/AppPage";
-import { color, divider, screen } from "../ui/theme";
+import { color, divider, screen, space, type } from "../ui/theme";
 
 const LICENSES = [
   { name: "Native Shell (NSH)", license: "Apache License 2.0" },
@@ -14,14 +14,16 @@ export function LicensesPage() {
   return (
     <AppPage title="オープンソースライセンス">
       <Scroll style={screen()}>
-        <View style={{ paddingBottom: 24 }}>
-          <Text style={{ padding: 16, fontSize: 12, color: color.mutedFg() }}>
+        <View style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 24px)" }}>
+          <Text style={{ padding: space.lg, ...type.caption, color: color.mutedFg() }}>
             © 2026 L4Ph — このアプリは以下のオープンソースソフトウェアを使用しています。
           </Text>
           {LICENSES.map((l) => (
-            <View style={{ paddingHorizontal: 16, paddingVertical: 12, ...divider() }}>
-              <Text style={{ fontSize: 15, fontWeight: 600, color: color.fg() }}>{l.name}</Text>
-              <Text style={{ marginTop: 2, fontSize: 12, color: color.mutedFg() }}>{l.license}</Text>
+            <View style={{ paddingHorizontal: space.lg, paddingVertical: space.md, ...divider() }}>
+              <Text style={{ ...type.bodyStrong, color: color.fg() }}>{l.name}</Text>
+              <Text style={{ marginTop: 2, ...type.caption, color: color.mutedFg() }}>
+                {l.license}
+              </Text>
             </View>
           ))}
         </View>
