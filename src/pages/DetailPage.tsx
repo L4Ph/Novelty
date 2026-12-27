@@ -459,6 +459,11 @@ export function DetailPage(props: { source: data.Source; workId: string }) {
 
   const headerRight = <IconButton icon="copy" label="作品情報をコピー" onPress={copyInfo} />;
 
+  const refreshPending = () => refresh() === undefined && refresh.loading();
+  const initialLoading = () =>
+    (detail() === undefined && detail.loading()) ||
+    (detail() !== undefined && !detail()?.novel && refreshPending());
+
   const ready = () =>
     detail() !== undefined &&
     !detailError() &&
@@ -467,7 +472,7 @@ export function DetailPage(props: { source: data.Source; workId: string }) {
 
   return (
     <AppPage title={title()} headerRight={headerRight}>
-      <If when={detail() === undefined && detail.loading()}>
+      <If when={initialLoading()}>
         <View style={{ ...flex1, justifyContent: "center" }}>
           <Loading />
         </View>
@@ -480,7 +485,7 @@ export function DetailPage(props: { source: data.Source; workId: string }) {
           action={<Button label="再試行" variant="outline" onPress={() => detail.refetch()} />}
         />
       </If>
-      <If when={detail() !== undefined && !detailError() && !detail()?.novel}>
+      <If when={detail() !== undefined && !detailError() && !detail()?.novel && !refreshPending()}>
         <EmptyState
           icon="circle-alert"
           title={refreshError()?.error.title ?? "作品が見つかりませんでした"}

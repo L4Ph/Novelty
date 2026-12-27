@@ -127,3 +127,7 @@
   status: done
   note: "Added NavPage slide animation (none with reduced motion) for stack pages and fade+8pt slide transition for Home tab content while keeping tab state mounted."
   evidence: "src/components/AppPage.tsx, src/pages/HomePage.tsx, DESIGN.md motion inventory"
+- id: detail-loading-flash
+  status: done
+  note: "Detail page no longer flashes 'not found' while the initial network refresh runs for works not yet in DB; shows loading until refresh resolves and keeps cached works visible during refresh."
+  evidence: "src/pages/DetailPage.tsx"
