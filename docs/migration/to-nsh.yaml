@@ -81,3 +81,7 @@
   status: done
   note: "lib/ と Dart の packages/、Flutter の各プラットフォームを削除"
   evidence: "git show --stat HEAD"
+- id: emulator-parity
+  status: done
+  note: "Android エミュレータ(medium_phone, x86_64)で確認: 起動/本棚/見つける(なろう・カクヨムのランキング)/検索/詳細・目次・ライブラリ追加/縦書き・横書きリーダー(ページ送り・前後の話・ダークテーマ)/閲覧設定/表示設定/履歴/データとストレージ/オフラインモードのキャッシュ閲覧/オフライン時の未保存エラー"
+  evidence: "adb screenshots (novelty5..novelty37), nsh run --target android"
