@@ -123,3 +123,7 @@
   status: done
   note: "Horizontal reading inside Scroll now receives episode swipe via capture handlers; vertical scroll and vertical page-flip swipes verified again."
   evidence: "src/pages/ReaderPage.tsx, emulator verification"
+- id: screen-transitions
+  status: done
+  note: "Added NavPage slide animation (none with reduced motion) for stack pages and fade+8pt slide transition for Home tab content while keeping tab state mounted."
+  evidence: "src/components/AppPage.tsx, src/pages/HomePage.tsx, DESIGN.md motion inventory"

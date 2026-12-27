@@ -142,10 +142,10 @@ lives in SQLite.
 |---|---|---|
 | Global | Button press | scale 0.97 (icon 0.95), fast settle, background transition 120ms |
 | Global | Hover wash | background transition 120ms ease-out |
-| Global | Navigation stack | `NavStack` standard (system on mobile, instant on desktop) |
+| Global | Navigation stack | `NavPage animation="slide"` (system slide on mobile and desktop; `none` with reduced motion) |
 | Global | Menu / select / dialog | `nsh/base` standard popup/dialog motion; reduced motion instant |
 | Global | Toast | `ToastStack` spring; enter/exit opacity + 8pt translate, fast; reduced motion 0ms |
-| Home | Tab change | system `TabBar` (mobile) / instant selected style (desktop) |
+| Home | Tab change | system `TabBar` (mobile) / `Tabs` indicator (desktop); content fades and slides 8pt, base 240ms, reduced motion instant |
 | Lists | Row press | background wash 120ms; no movement |
 | Detail | Story expand | `Accordion` / text toggle instant; no reveal animation |
 | Detail | Download progress | `Progress` value updates; no decorative motion |

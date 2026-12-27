@@ -1,8 +1,8 @@
 import { isAvailable, Icon as TabIcon, TabBar, type TabBarItem } from "nsh/mobile";
-import { signal, View } from "nsh";
+import { reduceMotion, signal, View } from "nsh";
 import { AppPage } from "../components/AppPage";
 import { Tabs } from "../ui/Tabs";
-import { color, flex1 } from "../ui/theme";
+import { color, flex1, motion } from "../ui/theme";
 import { compassSvg, historySvg, librarySvg, more_horizontalSvg } from "../ui/tabIcons";
 import { ExplorePage } from "./ExplorePage";
 import { HistoryPage } from "./HistoryPage";
@@ -25,6 +25,20 @@ const TAB_BAR_ITEMS: TabBarItem[] = [
   { title: "もっと", icon: <TabIcon svg={more_horizontalSvg} /> },
 ];
 
+const tabStyle = (selected: boolean) => ({
+  position: "absolute" as const,
+  top: 0,
+  left: 0,
+  right: 0,
+  bottom: 0,
+  opacity: selected ? 1 : 0,
+  translate: selected ? ([0, 0] as [number, number]) : ([0, 8] as [number, number]),
+  pointerEvents: selected ? ("auto" as const) : ("none" as const),
+  transitionProperty: "opacity, translate",
+  transitionDuration: reduceMotion() ? 0 : motion.base,
+  transitionTimingFunction: motion.easeOut,
+});
+
 export function HomePage() {
   const active = signal<TabId>("library");
   const title = () => TABS.find((t) => t.id === active())?.label ?? "Novelty";
@@ -32,17 +46,33 @@ export function HomePage() {
 
   return (
     <AppPage title={title()}>
-      <View style={flex1}>
-        <View style={[flex1, { display: active() === "library" ? "flex" : "none" }]}>
+      <View style={{ ...flex1, position: "relative" }}>
+        <View
+          accessibilityElementsHidden={active() !== "library"}
+          importantForAccessibility={active() === "library" ? "auto" : "no-hide-descendants"}
+          style={tabStyle(active() === "library")}
+        >
           <LibraryPage onOpenExplore={() => active.set("explore")} />
         </View>
-        <View style={[flex1, { display: active() === "explore" ? "flex" : "none" }]}>
+        <View
+          accessibilityElementsHidden={active() !== "explore"}
+          importantForAccessibility={active() === "explore" ? "auto" : "no-hide-descendants"}
+          style={tabStyle(active() === "explore")}
+        >
           <ExplorePage onOpenLibrary={() => active.set("library")} />
         </View>
-        <View style={[flex1, { display: active() === "history" ? "flex" : "none" }]}>
+        <View
+          accessibilityElementsHidden={active() !== "history"}
+          importantForAccessibility={active() === "history" ? "auto" : "no-hide-descendants"}
+          style={tabStyle(active() === "history")}
+        >
           <HistoryPage />
         </View>
-        <View style={[flex1, { display: active() === "more" ? "flex" : "none" }]}>
+        <View
+          accessibilityElementsHidden={active() !== "more"}
+          importantForAccessibility={active() === "more" ? "auto" : "no-hide-descendants"}
+          style={tabStyle(active() === "more")}
+        >
           <MorePage />
         </View>
       </View>

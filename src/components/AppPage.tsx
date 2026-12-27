@@ -1,4 +1,4 @@
-import { Text, type JSX } from "nsh";
+import { reduceMotion, Text, type JSX } from "nsh";
 import { NavPage } from "nsh/base";
 import { PageHeader } from "./PageHeader";
 import { color, screen, type } from "../ui/theme";
@@ -31,6 +31,7 @@ export function AppPage(props: {
         tintColor: color.primary(),
       }}
       statusBar={props.statusBarHidden === true ? { hidden: true } : undefined}
+      animation={reduceMotion() ? "none" : "slide"}
       onBackPress={props.onBackPress}
       onDismiss={props.onDismiss}
       style={screen()}
