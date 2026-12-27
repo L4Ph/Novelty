@@ -165,7 +165,7 @@ pub fn narou_parse_episode(html: &str, is_short: bool) -> Value {
 }
 
 fn novel_from_narou(item: &Value) -> Value {
-    let get_str = |k: &str| item.get(k).and_then(Value::as_str).map(str::to_owned);
+    let get_str = |k: &str| item.get(k).and_then(Value::as_str).map(decode_entities);
     let get_i64 = |k: &str| {
         item.get(k).and_then(|v| {
             v.as_i64()
@@ -272,19 +272,23 @@ fn work_to_novel(work: &Value, apollo: &Value) -> Value {
         _ => None,
     };
     let novel_type = episode_count.map(|n| if n == 1 { 2 } else { 1 });
-    let keyword = work.get("tagLabels").and_then(Value::as_array).map(|tags| {
-        tags.iter()
-            .filter_map(Value::as_str)
-            .collect::<Vec<_>>()
-            .join(" ")
-    });
+    let keyword = work
+        .get("tagLabels")
+        .and_then(Value::as_array)
+        .map(|tags| {
+            tags.iter()
+                .filter_map(Value::as_str)
+                .collect::<Vec<_>>()
+                .join(" ")
+        })
+        .map(|s| decode_entities(&s));
     json!({
         "source": "kakuyomu",
         "workId": work.get("id").and_then(Value::as_str),
-        "title": work.get("title").and_then(Value::as_str),
-        "writer": writer,
+        "title": work.get("title").and_then(Value::as_str).map(decode_entities),
+        "writer": writer.map(decode_entities),
         "userId": null,
-        "story": work.get("introduction").and_then(Value::as_str),
+        "story": work.get("introduction").and_then(Value::as_str).map(decode_entities),
         "novelType": novel_type,
         "end": end,
         "genreId": work.get("genre").and_then(Value::as_str),
@@ -426,10 +430,10 @@ fn nodes_to_novels(connection: &Value, apollo: &Value) -> Vec<Value> {
     let mut novels = Vec::new();
     if let Some(nodes) = connection.get("nodes").and_then(Value::as_array) {
         for node in nodes {
-            if let Some(reference) = node.get("__ref").and_then(Value::as_str) {
-                if let Some(work) = apollo.get(reference) {
-                    novels.push(work_to_novel(work, apollo));
-                }
+            if let Some(reference) = node.get("__ref").and_then(Value::as_str)
+                && let Some(work) = apollo.get(reference)
+            {
+                novels.push(work_to_novel(work, apollo));
             }
         }
     }

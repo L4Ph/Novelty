@@ -33,11 +33,11 @@ fn clean_ruby_base(raw: &str) -> String {
     let bytes = raw.as_bytes();
     while i < bytes.len() {
         if bytes[i] == b'<' {
-            if raw[i..].starts_with("<rp") {
-                if let Some(end) = raw[i..].find("</rp>") {
-                    i += end + 5;
-                    continue;
-                }
+            if raw[i..].starts_with("<rp")
+                && let Some(end) = raw[i..].find("</rp>")
+            {
+                i += end + 5;
+                continue;
             }
             match raw[i..].find('>') {
                 Some(gt) => i += gt + 1,
@@ -102,16 +102,16 @@ pub fn parse_narou_content(html: &str) -> Vec<Element> {
                     continue;
                 }
                 let rest = &html[i + 1..];
-                if rest.starts_with("ruby") {
-                    if let Some(ruby_end) = html[i..].find("</ruby>") {
-                        let abs_end = i + ruby_end;
-                        let content_start = html[i..].find('>').map_or(abs_end, |gt| i + gt + 1);
-                        if content_start <= abs_end {
-                            process_ruby_content(&html[content_start..abs_end], &mut elements);
-                        }
-                        i = abs_end + 7;
-                        continue;
+                if rest.starts_with("ruby")
+                    && let Some(ruby_end) = html[i..].find("</ruby>")
+                {
+                    let abs_end = i + ruby_end;
+                    let content_start = html[i..].find('>').map_or(abs_end, |gt| i + gt + 1);
+                    if content_start <= abs_end {
+                        process_ruby_content(&html[content_start..abs_end], &mut elements);
                     }
+                    i = abs_end + 7;
+                    continue;
                 }
                 if rest.starts_with("br") {
                     elements.push(Element::NewLine);
@@ -362,11 +362,11 @@ fn text_before_rt(ruby: &str) -> String {
             if rest.starts_with("<rt") {
                 break;
             }
-            if rest.starts_with("<rp") {
-                if let Some(end) = rest.find("</rp>") {
-                    i += end + 5;
-                    continue;
-                }
+            if rest.starts_with("<rp")
+                && let Some(end) = rest.find("</rp>")
+            {
+                i += end + 5;
+                continue;
             }
             match rest.find('>') {
                 Some(gt) => i += gt + 1,
@@ -380,4 +380,70 @@ fn text_before_rt(ruby: &str) -> String {
     }
     let decoded = decode_entities(&out);
     decoded.trim().to_owned()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn narou_parses_ruby_and_breaks() {
+        let html = "<p>これはテストです。<ruby><rb>山田</rb><rt>やまだ</rt></ruby>太郎。<br>改行も入ります。</p>";
+        let elements = parse_narou_content(html);
+        assert_eq!(
+            elements,
+            vec![
+                Element::Text("これはテストです。".into()),
+                Element::Ruby {
+                    base: "山田".into(),
+                    ruby: "やまだ".into()
+                },
+                Element::Text("太郎。".into()),
+                Element::NewLine,
+                Element::Text("改行も入ります。".into()),
+                Element::NewLine,
+            ]
+        );
+    }
+
+    #[test]
+    fn narou_detects_kenten_dots() {
+        let html = "<p><ruby><rb>猫</rb><rt>・</rt></ruby></p>";
+        assert_eq!(
+            parse_narou_content(html),
+            vec![
+                Element::Kenten {
+                    base: "猫".into(),
+                    mark: "・".into()
+                },
+                Element::NewLine
+            ]
+        );
+    }
+
+    #[test]
+    fn kakuyomu_parses_paragraphs_ruby_and_kenten() {
+        let html = "<div class=\"widget-episodeBody\"><p>　炎の海。</p><p class=\"blank\"></p><p><ruby><rb>熾天使</rb><rp>（</rp><rt>セラフ</rt><rp>）</rp></ruby>の名。</p><p><em class=\"emphasisDots\"><span>猫</span></em>だ。</p></div>";
+        let elements = parse_kakuyomu_content(html);
+        assert_eq!(
+            elements,
+            vec![
+                Element::Text("炎の海。".into()),
+                Element::NewLine,
+                Element::NewLine,
+                Element::Ruby {
+                    base: "熾天使".into(),
+                    ruby: "セラフ".into()
+                },
+                Element::Text("の名。".into()),
+                Element::NewLine,
+                Element::Kenten {
+                    base: "猫".into(),
+                    mark: "﹅".into()
+                },
+                Element::Text("だ。".into()),
+                Element::NewLine,
+            ]
+        );
+    }
 }

@@ -24,6 +24,7 @@ export function bump(): void {
 }
 
 export interface Palette {
+  isDark: boolean;
   bg: string;
   surface: string;
   text: string;
@@ -34,6 +35,7 @@ export interface Palette {
 }
 
 export const LIGHT: Palette = {
+  isDark: false,
   bg: "#ffffff",
   surface: "#f6f8fa",
   text: "#1f2328",
@@ -44,6 +46,7 @@ export const LIGHT: Palette = {
 };
 
 export const DARK: Palette = {
+  isDark: true,
   bg: "#0d1117",
   surface: "#161b22",
   text: "#e6edf3",

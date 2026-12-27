@@ -14,12 +14,48 @@ pub fn decode_entities(text: &str) -> String {
     if !text.contains('&') {
         return text.to_owned();
     }
-    text.replace("&lt;", "<")
-        .replace("&gt;", ">")
-        .replace("&quot;", "\"")
-        .replace("&amp;", "&")
-        .replace("&nbsp;", " ")
-        .replace("&quot;", "\"")
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(idx) = rest.find('&') {
+        out.push_str(&rest[..idx]);
+        let after = &rest[idx + 1..];
+        let Some(semi) = after.find(';') else {
+            out.push('&');
+            rest = after;
+            continue;
+        };
+        let entity = &after[..semi];
+        let decoded = match entity {
+            "lt" => Some('<'),
+            "gt" => Some('>'),
+            "amp" => Some('&'),
+            "quot" => Some('"'),
+            "apos" => Some('\''),
+            "nbsp" => Some(' '),
+            _ => {
+                let code = if let Some(hex) = entity
+                    .strip_prefix("#x")
+                    .or_else(|| entity.strip_prefix("#X"))
+                {
+                    u32::from_str_radix(hex, 16).ok()
+                } else if let Some(dec) = entity.strip_prefix('#') {
+                    dec.parse::<u32>().ok()
+                } else {
+                    None
+                };
+                code.and_then(char::from_u32)
+            }
+        };
+        if let Some(ch) = decoded {
+            out.push(ch);
+            rest = &after[semi + 1..];
+        } else {
+            out.push('&');
+            rest = after;
+        }
+    }
+    out.push_str(rest);
+    out
 }
 
 pub fn strip_tags(raw: &str) -> String {
@@ -245,4 +281,53 @@ pub fn to_markup(elements: &[Element], ruby_enabled: bool) -> String {
         }
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn hybrid_roundtrips_ruby_kenten_and_newline() {
+        let elements = vec![
+            Element::Text("吾輩は".into()),
+            Element::Ruby {
+                base: "猫".into(),
+                ruby: "ねこ".into(),
+            },
+            Element::Text("である。".into()),
+            Element::NewLine,
+            Element::Kenten {
+                base: "猫".into(),
+                mark: "﹅".into(),
+            },
+        ];
+        let hybrid = to_hybrid(&elements);
+        assert_eq!(from_hybrid(&hybrid).unwrap(), elements);
+        assert!(hybrid.contains("\"off\":3"));
+    }
+
+    #[test]
+    fn decodes_named_and_numeric_entities() {
+        assert_eq!(
+            decode_entities("I am &quot;Goblin&quot; &#039;s &amp; &lt;x&gt;"),
+            "I am \"Goblin\" 's & <x>"
+        );
+    }
+
+    #[test]
+    fn markup_uses_tategaki_syntax() {
+        let elements = vec![
+            Element::Ruby {
+                base: "吾輩".into(),
+                ruby: "わがはい".into(),
+            },
+            Element::Kenten {
+                base: "猫".into(),
+                mark: "﹅".into(),
+            },
+        ];
+        assert_eq!(to_markup(&elements, true), "｜吾輩《わがはい》＃猫《﹅》");
+        assert_eq!(to_markup(&elements, false), "吾輩＃猫《﹅》");
+    }
 }

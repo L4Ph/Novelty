@@ -1,5 +1,7 @@
 # Flutter -> NSH (TSX + Rust mixed, Canvas reader) 移行の台帳。status: pending | done | skipped
 # 旧 feat/native-rust-wgpu-core の Android スパイクは origin に残っている。
+# 契約: 納品先は feat/nsh-rewrite ブランチ（PR なし・issue なし）。
+# 検証: mise run check / mise run test / nsh check / Android エミュレータ実機確認（adb）。
 - id: core-inline
   status: done
   note: "Lean Jlreq.Inline / App.Ruby の移植と lean_vectors.json 差分テスト"
@@ -39,20 +41,42 @@
   note: "NSH の mixed 雛形(App.tsx/src の TSX、ext/novelty-native の Rust nshm)。nsh 0.11 系に固定"
   evidence: "nsh.json, tsconfig.json, App.tsx, src/Reader.tsx, ext/novelty-native/src/lib.rs"
 - id: reader-canvas
-  status: pending
-  note: "tategaki-core の Placement を NSH Canvas に描く(TSX)。雛形は src/Reader.tsx。ページめくり/スクロール/テーマ/フォント選択/縦中横は未"
+  status: done
+  note: "tategaki-core の Placement を NSH Canvas に描く(src/screens.tsx)。縦書き/横書き、タップ/スワイプでページ送り、前後の話、テーマ・フォントサイズ・行間・ルビ表示設定。エミュレータで確認"
+  evidence: "src/screens.tsx, ext/novelty-native/src/layout.rs"
 - id: platform-desktop-host
   status: skipped
   note: "デスクトップは対象外(ADR-0006)"
 - id: app-parsers
-  status: pending
-  note: "narou/kakuyomu パーサーの Rust 移植(取得ルールは現行 Dart のものが正)"
+  status: done
+  note: "narou/kakuyomu の本文・目次・作品情報・検索・ランキングの Rust 移植と Hybrid JSON 変換"
+  evidence: "ext/novelty-native/src/parser.rs, sites.rs, content.rs, tests"
 - id: app-db-layer
-  status: pending
-  note: "SQLite(schema v20)の Rust 側実装と既存データ読込"
+  status: done
+  note: "SQLite(schema v20 互換)の Rust 実装。library/history/episodes/contents/preferences"
+  evidence: "ext/novelty-native/src/db.rs"
 - id: app-library-settings-ui
+  status: done
+  note: "本棚・見つける(ランキング/検索)・履歴・詳細/目次/ダウンロード・閲覧/表示設定・データとストレージ・アプリについて。エミュレータで確認"
+  evidence: "src/screens.tsx, App.tsx"
+- id: app-backup
   status: pending
-  note: "本棚・検索・設定・探索・DL 管理の NSH UI(ネイティブビューと標準部品、IME/a11y はプラットフォーム任せ)"
+  note: "DB のエクスポート/インポート(ファイルピッカー連携)"
+- id: app-maintenance
+  status: pending
+  note: "DB メンテナンス/マイグレーション復旧画面"
+- id: app-author-novels
+  status: pending
+  note: "作者の他の作品画面"
+- id: app-download-queue
+  status: pending
+  note: "ダウンロード中のキュー表示(完了一覧は実装済み)"
+- id: reader-scroll-mode
+  status: pending
+  note: "isPageFlip=false のスクロール読み(現行はページ送りのみ)"
+- id: reader-tcy
+  status: pending
+  note: "縦中横/回転(UTR #50)"
 - id: app-remove-flutter
   status: done
   note: "lib/ と Dart の packages/、Flutter の各プラットフォームを削除"
