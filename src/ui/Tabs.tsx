@@ -2,24 +2,19 @@ import { Text } from "nsh";
 import { Tab, Tabs as BaseTabs } from "nsh/base";
 import { color, focusRing, row, space, touchTarget, type } from "./theme";
 
-/** Horizontal text tabs (ranking types, desktop bottom navigation). */
+/** Horizontal text tabs (ranking types). */
 export function Tabs(props: {
   label: string;
   value: string;
   options: { value: string; label: string }[];
   onChange: (value: string) => void;
-  indicator?: boolean;
 }) {
   return (
     <BaseTabs
       orientation="horizontal"
       accessibilityLabel={props.label}
       style={{ ...row, gap: space.xs, paddingHorizontal: space.lg - space.md }}
-      indicatorStyle={
-        props.indicator === false
-          ? undefined
-          : { bottom: 0, height: 2, backgroundColor: color.indicator() }
-      }
+      indicatorStyle={{ bottom: 0, height: 2, backgroundColor: color.indicator() }}
     >
       {props.options.map((option) => {
         const selected = props.value === option.value;

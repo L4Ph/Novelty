@@ -1,10 +1,9 @@
-import { isAvailable, Icon as TabIcon, TabBar, type TabBarItem } from "nsh/mobile";
 import { reduceMotion, safeAreaInsets, signal, View } from "nsh";
 import { AppPage } from "../components/AppPage";
 import { nav } from "../store";
-import { Tabs } from "../ui/Tabs";
-import { color, dividerTop, flex1, motion } from "../ui/theme";
-import { compassSvg, historySvg, librarySvg, more_horizontalSvg } from "../ui/tabIcons";
+import type { IconName } from "../ui/Icon";
+import { TabBar } from "../ui/TabBar";
+import { flex1, motion } from "../ui/theme";
 import { ExplorePage } from "./ExplorePage";
 import { HistoryPage } from "./HistoryPage";
 import { LibraryPage } from "./LibraryPage";
@@ -12,18 +11,11 @@ import { MorePage } from "./MorePage";
 
 type TabId = "library" | "explore" | "history" | "more";
 
-const TABS: { id: TabId; label: string }[] = [
-  { id: "library", label: "ライブラリ" },
-  { id: "explore", label: "見つける" },
-  { id: "history", label: "履歴" },
-  { id: "more", label: "もっと" },
-];
-
-const TAB_BAR_ITEMS: TabBarItem[] = [
-  { title: "ライブラリ", icon: <TabIcon svg={librarySvg} /> },
-  { title: "見つける", icon: <TabIcon svg={compassSvg} /> },
-  { title: "履歴", icon: <TabIcon svg={historySvg} /> },
-  { title: "もっと", icon: <TabIcon svg={more_horizontalSvg} /> },
+const TABS: { value: TabId; label: string; icon: IconName }[] = [
+  { value: "library", label: "ライブラリ", icon: "library" },
+  { value: "explore", label: "見つける", icon: "compass" },
+  { value: "history", label: "履歴", icon: "history" },
+  { value: "more", label: "もっと", icon: "more-horizontal" },
 ];
 
 const tabStyle = (selected: boolean) => ({
@@ -43,18 +35,17 @@ const tabStyle = (selected: boolean) => ({
 export function HomePage() {
   const active = signal<TabId>("library");
   const insets = safeAreaInsets();
-  let top = 0;
+  let held = { top: 0, bottom: 0 };
   // The reader takes the status bar away as it comes in, and this page must not jump below it.
-  const statusBar = () => {
-    if (nav.routes().length === 1) top = insets().top;
-    return top;
+  const edges = () => {
+    if (nav.routes().length === 1) held = insets();
+    return held;
   };
-  const title = () => TABS.find((t) => t.id === active())?.label ?? "Novelty";
-  const selectedIndex = () => TABS.findIndex((t) => t.id === active());
+  const title = () => TABS.find((t) => t.value === active())?.label ?? "Novelty";
 
   return (
     <AppPage title={title()} headerVisible={false}>
-      <View style={{ ...flex1, position: "relative", marginTop: statusBar() }}>
+      <View style={{ ...flex1, position: "relative", marginTop: edges().top }}>
         <View
           accessibilityElementsHidden={active() !== "library"}
           importantForAccessibility={active() === "library" ? "auto" : "no-hide-descendants"}
@@ -84,25 +75,13 @@ export function HomePage() {
           <MorePage />
         </View>
       </View>
-      {isAvailable ? (
-        <TabBar
-          items={TAB_BAR_ITEMS}
-          selectedIndex={selectedIndex()}
-          onChange={({ index }) => {
-            const next = TABS[index];
-            if (next) active.set(next.id);
-          }}
-          style={{ ...dividerTop(), backgroundColor: color.card() }}
-        />
-      ) : (
-        <Tabs
-          label="メインナビゲーション"
-          value={active()}
-          options={TABS.map((t) => ({ value: t.id, label: t.label }))}
-          onChange={(value) => active.set(value as TabId)}
-          indicator={false}
-        />
-      )}
+      <TabBar
+        label="メインナビゲーション"
+        value={active()}
+        options={TABS}
+        onChange={active.set}
+        bottom={edges().bottom}
+      />
     </AppPage>
   );
 }

@@ -48,8 +48,6 @@ const start = (db: Record<string, () => Promise<unknown>> = {}, height = 1600) =
     platform: "android",
     height,
     modules: {
-      // The system's tab bar is not drawn headless; the app's own tabs take its place.
-      "nsh/mobile": { isAvailable: false },
       "novelty-native": {
         "Db.open": async () => null,
         "Db.migrationError": null,

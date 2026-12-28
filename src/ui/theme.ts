@@ -21,6 +21,8 @@ export const color = {
   /** The blue that can be read. Android's own dialogs write with this token. */
   primary: () => token("primary"),
   primarySubtle: () => token("primary-subtle"),
+  /** The face of the tab one is on. */
+  accent: () => token("accent"),
   /** A groove: segments, tracks, tags. */
   muted: () => token("muted"),
   mutedFg: () => token("muted-foreground"),

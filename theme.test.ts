@@ -37,7 +37,7 @@ const MARKS: Partial<Record<Token, Token[]>> = {
   icon: GROUNDS,
   "icon-muted": GROUNDS,
   "icon-primary": [...GROUNDS, "secondary", "selected"],
-  "icon-on-primary": ["fill"],
+  "icon-on-primary": ["fill", "accent"],
   "icon-destructive": ["background", "card", "popover"],
   "icon-success": ["background", "card"],
   "icon-warning": ["background", "card"],

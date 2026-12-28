@@ -17,6 +17,7 @@ import { SelectField } from "../ui/SelectField";
 import { SliderRow } from "../ui/SliderRow";
 import { ListGroup, SectionHeader, Surface } from "../ui/Surface";
 import { SwitchRow } from "../ui/SwitchRow";
+import { TabBar } from "../ui/TabBar";
 import { Tabs } from "../ui/Tabs";
 import { color, radius, row, screen, space, type } from "../ui/theme";
 import { settings, toast } from "../store";
@@ -249,6 +250,16 @@ export function GalleryPage() {
                 { value: "a", label: "日間" },
                 { value: "b", label: "週間" },
                 { value: "c", label: "月間" },
+              ]}
+            />
+            <TabBar
+              label="下部のタブ"
+              value={tabValue()}
+              onChange={tabValue.set}
+              options={[
+                { value: "a", label: "ライブラリ", icon: "library" },
+                { value: "b", label: "見つける", icon: "compass" },
+                { value: "c", label: "履歴", icon: "history" },
               ]}
             />
           </View>
