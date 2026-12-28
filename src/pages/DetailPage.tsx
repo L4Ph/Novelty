@@ -494,7 +494,7 @@ export function DetailPage(props: {
                 {n.story}
               </Text>
               {!isShort() ? (
-                <View style={{ alignItems: "flex-start", marginLeft: -control.sm.paddingX }}>
+                <View style={{ alignItems: "flex-end", marginRight: -control.sm.paddingX }}>
                   <Button
                     label={storyExpanded() ? "閉じる" : "すべて表示"}
                     variant="ghost"

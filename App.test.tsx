@@ -243,6 +243,8 @@ const TARGET = 48;
  * real target when nsh/test reports it.
  */
 const SLOPPED = new Set([36, 42]);
+/** All that is small and yet stands at the left: whose works are shown, and a name to press. */
+const AT_LEFT = new Set(["すべて", "なろう", "カクヨム", "作者"]);
 
 const rolesOf = (node: AccessibilityNode): Set<string> =>
   new Set([
@@ -250,7 +252,7 @@ const rolesOf = (node: AccessibilityNode): Set<string> =>
     ...node.children.flatMap((child) => [...rolesOf(child)]),
   ]);
 
-describe("every control has a name and room for a finger, and at most one is the main action", () => {
+describe("every control has a name and room for a finger, an action is at the right, and at most one is the main one", () => {
   for (const [name, path] of Object.entries(SCREENS)) {
     test(name, async () => {
       const app = await start();
@@ -263,7 +265,7 @@ describe("every control has a name and room for a finger, and at most one is the
         for (let i = 0; i < app.count(`role:${role}`); i += 1) {
           const selector = `role:${role} >> nth=${i}`;
           const label = app.accessibility(selector)?.name;
-          const { width, height } = app.layout(selector) ?? { width: 0, height: 0 };
+          const { x, width, height } = app.layout(selector) ?? { x: 0, width: 0, height: 0 };
           if (app.viewStyle(selector)?.backgroundColor?.toUpperCase().startsWith(FILL)) {
             main.push(app.texts(selector).join());
           }
@@ -273,6 +275,11 @@ describe("every control has a name and room for a finger, and at most one is the
           const small = SLOPPED.has(height);
           if (!small && (width < TARGET || height < TARGET)) {
             wrong.push(`${role} ${label || i} is ${width}×${height}`);
+          }
+          // On a screen 390 wide. What takes 156 of it or more is a row, or one side of a pair.
+          const left = width < 156 && x + width / 2 < 195;
+          if (role === "button" && left && name !== "gallery" && !AT_LEFT.has(label ?? "")) {
+            wrong.push(`${label} is at the left`);
           }
         }
       }

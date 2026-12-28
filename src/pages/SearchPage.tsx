@@ -250,18 +250,18 @@ export function SearchPage(props: { query: SearchQuery }) {
               style={{
                 ...row,
                 gap: space.sm,
-                paddingHorizontal: space.lg,
+                paddingHorizontal: space.page,
                 paddingVertical: space.sm,
               }}
             >
-              <Button label="検索条件を変更" variant="outline" onPress={() => showForm.set(true)} />
-              <View style={flex1} />
               <If when={loading()}>
                 <Text style={{ ...type.caption, color: color.mutedFg() }}>検索中...</Text>
               </If>
               <If when={!loading() && items().length > 0}>
                 <Text style={{ ...type.caption, color: color.mutedFg() }}>{`${allCount()}件`}</Text>
               </If>
+              <View style={flex1} />
+              <Button label="検索条件を変更" variant="outline" onPress={() => showForm.set(true)} />
             </View>
             {error() !== null ? (
               <View style={{ paddingHorizontal: space.lg, paddingBottom: space.sm, gap: space.xs }}>
