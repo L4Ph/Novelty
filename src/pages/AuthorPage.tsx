@@ -6,7 +6,7 @@ import { Button } from "../ui/Button";
 import { EmptyState } from "../ui/EmptyState";
 import { Loading } from "../ui/Loading";
 import { color, flex1, space, type } from "../ui/theme";
-import { libraryRevision, nav, settings } from "../store";
+import { libraryRevision, settings } from "../store";
 
 export function AuthorPage(props: { userId: number }) {
   const result = computed(async () => {
@@ -54,7 +54,7 @@ export function AuthorPage(props: { userId: number }) {
         <If when={(result()?.length ?? 0) > 0}>
           <List
             each={result() ?? []}
-            keyExtractor={(n: data.Novel, i: number) => `${n.source}:${n.workId}:${i}`}
+            keyExtractor={(n: data.Novel) => `${n.source}:${n.workId}`}
             estimatedItemSize={86}
             style={flex1}
             header={
@@ -73,15 +73,8 @@ export function AuthorPage(props: { userId: number }) {
             {(n: () => data.Novel) => (
               <NovelTile
                 novel={n()}
+                place="author"
                 inLibrary={libKeys()?.has(`${n().source}:${n().workId}`) ?? false}
-                onPress={() =>
-                  nav.push({
-                    name: "detail",
-                    source: n().source,
-                    workId: n().workId,
-                    title: n().title ?? "",
-                  })
-                }
               />
             )}
           </List>

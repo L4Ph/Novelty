@@ -1,4 +1,4 @@
-import { Clipboard, computed, List, Scroll, signal, Text, untracked, View } from "nsh";
+import { Clipboard, computed, List, signal, Text, untracked, View } from "nsh";
 import * as data from "../data";
 import { AppPage } from "../components/AppPage";
 import { Badge } from "../ui/Badge";
@@ -18,13 +18,16 @@ import {
   downloadNovel,
   downloadState,
   downloadsRevision,
+  episodeKey,
   invalidateDownloads,
   invalidateLibrary,
   libraryRevision,
   nav,
   removeNovelFromLibrary,
   settings,
+  titleKey,
   toast,
+  type Place,
 } from "../store";
 
 function EpisodeActions(props: {
@@ -91,7 +94,12 @@ function novelStatus(n: data.Novel): string {
   return "完結";
 }
 
-export function DetailPage(props: { source: data.Source; workId: string }) {
+export function DetailPage(props: {
+  source: data.Source;
+  workId: string;
+  title: string;
+  place: Place;
+}) {
   const storyExpanded = signal(false);
   const pageCount = signal(1);
 
@@ -240,7 +248,7 @@ export function DetailPage(props: { source: data.Source; workId: string }) {
       });
   };
 
-  const title = () => detail()?.novel?.title ?? props.workId;
+  const title = () => detail()?.novel?.title ?? props.title;
   const isShort = () => detail()?.novel?.novelType === 2;
   const totalEpisodes = () => detail()?.novel?.generalAllNo ?? 0;
   const episodes = () => detail()?.episodes ?? [];
@@ -253,20 +261,21 @@ export function DetailPage(props: { source: data.Source; workId: string }) {
   const detailError = () =>
     detail.error() ? data.toAppError(detail.error(), "作品情報を読み込めませんでした") : null;
 
-  const novelHeader = () => {
-    const d = detail();
-    const n = d?.novel;
-    if (!n) return <View />;
+  const read = (episode: number, place?: Place) =>
+    nav.push({
+      name: "reader",
+      source: props.source,
+      workId: props.workId,
+      episode,
+      place,
+    });
+
+  const notices = () => {
+    const isPrivate = detail()?.novel?.isPrivate === true;
+    if (!isPrivate && !refreshError()) return null;
     return (
-      <View
-        style={{
-          gap: space.lg,
-          paddingHorizontal: space.lg,
-          paddingBottom: space.lg,
-          paddingTop: space.lg,
-        }}
-      >
-        {n.isPrivate === true ? (
+      <View style={{ gap: space.lg }}>
+        {isPrivate ? (
           <Surface tone="destructive-subtle" style={{ borderColor: color.destructive() }}>
             <Text style={{ ...type.footnote, color: color.destructive() }}>
               この作品は非公開・削除されているため、新しいデータを取得できません。キャッシュから表示しています。
@@ -290,30 +299,44 @@ export function DetailPage(props: { source: data.Source; workId: string }) {
             </View>
           </Surface>
         ) : null}
-        <View style={{ gap: space.sm }}>
-          <Text style={{ ...type.headline, color: color.fg(), numberOfLines: 3 }}>
-            {n.title ?? props.workId}
-          </Text>
-          <View style={{ ...row, flexWrap: "wrap", gap: space.sm }}>
-            <Badge label={n.source === "narou" ? "なろう" : "カクヨム"} />
-            <Badge label={novelStatus(n)} />
-            {data.metaText(n) ? (
-              <Text style={{ ...type.caption, color: color.mutedFg() }}>{data.metaText(n)}</Text>
-            ) : null}
-          </View>
-          {n.userId !== null && n.userId !== undefined ? (
-            <View style={{ alignItems: "flex-start" }}>
-              <Button
-                label={n.writer ?? "作者"}
-                variant="ghost"
-                size="sm"
-                onPress={() => nav.push({ name: "author", userId: n.userId as number })}
-              />
-            </View>
-          ) : (
-            <Text style={{ ...type.body, color: color.mutedFg() }}>{n.writer ?? ""}</Text>
-          )}
+      </View>
+    );
+  };
+
+  const byline = () => {
+    const n = detail()?.novel;
+    if (!n) return null;
+    return (
+      <View style={{ gap: space.sm }}>
+        <View style={{ ...row, flexWrap: "wrap", gap: space.sm }}>
+          <Badge label={n.source === "narou" ? "なろう" : "カクヨム"} />
+          <Badge label={novelStatus(n)} />
+          {data.metaText(n) ? (
+            <Text style={{ ...type.caption, color: color.mutedFg() }}>{data.metaText(n)}</Text>
+          ) : null}
         </View>
+        {n.userId !== null && n.userId !== undefined ? (
+          <View style={{ alignItems: "flex-start" }}>
+            <Button
+              label={n.writer ?? "作者"}
+              variant="ghost"
+              size="sm"
+              onPress={() => nav.push({ name: "author", userId: n.userId as number })}
+            />
+          </View>
+        ) : (
+          <Text style={{ ...type.body, color: color.mutedFg() }}>{n.writer ?? ""}</Text>
+        )}
+      </View>
+    );
+  };
+
+  const body = () => {
+    const d = detail();
+    const n = d?.novel;
+    if (!n) return null;
+    return (
+      <View style={{ gap: space.lg }}>
         <Button
           label={d?.inLibrary === true ? "ライブラリ登録済み" : "ライブラリに追加"}
           variant={d?.inLibrary === true ? "outline" : "primary"}
@@ -445,14 +468,7 @@ export function DetailPage(props: { source: data.Source; workId: string }) {
       <Button
         label={readLabel()}
         icon="book-open"
-        onPress={() =>
-          nav.push({
-            name: "reader",
-            source: props.source,
-            workId: props.workId,
-            episode: isShort() ? 1 : (detail()?.lastReadEpisode ?? 1),
-          })
-        }
+        onPress={() => read(isShort() ? 1 : (detail()?.lastReadEpisode ?? 1), props.place)}
       />
     </View>
   );
@@ -460,23 +476,12 @@ export function DetailPage(props: { source: data.Source; workId: string }) {
   const headerRight = <IconButton icon="copy" label="作品情報をコピー" onPress={copyInfo} />;
 
   const refreshPending = () => refresh() === undefined && refresh.loading();
+  const ready = () => detailError() === null && Boolean(detail()?.novel);
   const initialLoading = () =>
-    (detail() === undefined && detail.loading()) ||
-    (detail() !== undefined && !detail()?.novel && refreshPending());
-
-  const ready = () =>
-    detail() !== undefined &&
-    !detailError() &&
-    detail()?.novel !== null &&
-    detail()?.novel !== undefined;
+    detailError() === null && !ready() && (detail.loading() || refreshPending());
 
   return (
-    <AppPage title={title()} headerRight={headerRight}>
-      <If when={initialLoading()}>
-        <View style={{ ...flex1, justifyContent: "center" }}>
-          <Loading />
-        </View>
-      </If>
+    <AppPage title={title()} headerRight={headerRight} shared>
       <If when={detailError() !== null}>
         <EmptyState
           icon="circle-alert"
@@ -485,7 +490,7 @@ export function DetailPage(props: { source: data.Source; workId: string }) {
           action={<Button label="再試行" variant="outline" onPress={() => detail.refetch()} />}
         />
       </If>
-      <If when={detail() !== undefined && !detailError() && !detail()?.novel && !refreshPending()}>
+      <If when={detailError() === null && !ready() && !initialLoading()}>
         <EmptyState
           icon="circle-alert"
           title={refreshError()?.error.title ?? "作品が見つかりませんでした"}
@@ -499,36 +504,51 @@ export function DetailPage(props: { source: data.Source; workId: string }) {
           }
         />
       </If>
-      <If when={ready() && isShort()}>
-        <View style={flex1}>
-          <Scroll style={flex1}>{novelHeader()}</Scroll>
-          {readButton()}
-        </View>
-      </If>
-      <If when={ready() && !isShort()}>
+      <If when={ready() || initialLoading()}>
         <View style={flex1}>
           <List
-            each={visibleEpisodes()}
+            each={isShort() ? [] : visibleEpisodes()}
             keyExtractor={(e: data.EpisodeMeta) => `${e.index}`}
             estimatedItemSize={72}
             style={{ flex: 1 }}
             header={
               <View>
-                {novelHeader()}
-                <View
-                  style={[
-                    { paddingHorizontal: space.lg, paddingBottom: space.xs, paddingTop: space.lg },
-                    dividerTop(),
-                  ]}
-                >
-                  <Text
-                    role="header"
-                    accessibilityLevel={2}
-                    style={{ ...type.bodyStrong, color: color.fg() }}
-                  >
-                    {`全${totalEpisodes()}話`}
-                  </Text>
+                <View style={{ gap: space.lg, padding: space.lg }}>
+                  {notices()}
+                  <View style={{ gap: space.sm }}>
+                    {/* There from the first frame, before the page has loaded: the title lands here. */}
+                    <Text
+                      testID={titleKey(props, props.place)}
+                      sharedBounds={titleKey(props, props.place)}
+                      style={{ ...type.headline, color: color.fg(), numberOfLines: 3 }}
+                    >
+                      {title()}
+                    </Text>
+                    {byline()}
+                  </View>
+                  {body()}
                 </View>
+                {initialLoading() ? <Loading /> : null}
+                {ready() && !isShort() ? (
+                  <View
+                    style={[
+                      {
+                        paddingHorizontal: space.lg,
+                        paddingBottom: space.xs,
+                        paddingTop: space.lg,
+                      },
+                      dividerTop(),
+                    ]}
+                  >
+                    <Text
+                      role="header"
+                      accessibilityLevel={2}
+                      style={{ ...type.bodyStrong, color: color.fg() }}
+                    >
+                      {`全${totalEpisodes()}話`}
+                    </Text>
+                  </View>
+                ) : null}
               </View>
             }
             footer={
@@ -547,16 +567,13 @@ export function DetailPage(props: { source: data.Source; workId: string }) {
             }
           >
             {(e: () => data.EpisodeMeta) => (
-              <View style={[{ ...row, backgroundColor: color.bg() }, divider()]}>
+              <View
+                testID={episodeKey(props, e().index)}
+                sharedBounds={episodeKey(props, e().index)}
+                style={[{ ...row, backgroundColor: color.bg() }, divider()]}
+              >
                 <RowButton
-                  onPress={() =>
-                    nav.push({
-                      name: "reader",
-                      source: props.source,
-                      workId: props.workId,
-                      episode: e().index,
-                    })
-                  }
+                  onPress={() => read(e().index)}
                   accessibilityLabel={`第${e().index}話 ${e().subtitle ?? "タイトルなし"}`}
                   style={{
                     ...flex1,
@@ -593,19 +610,12 @@ export function DetailPage(props: { source: data.Source; workId: string }) {
                   onRemove={() => {
                     void removeOne(e());
                   }}
-                  onRead={() =>
-                    nav.push({
-                      name: "reader",
-                      source: props.source,
-                      workId: props.workId,
-                      episode: e().index,
-                    })
-                  }
+                  onRead={() => read(e().index)}
                 />
               </View>
             )}
           </List>
-          {readButton()}
+          <If when={ready()}>{readButton()}</If>
         </View>
       </If>
     </AppPage>

@@ -6,7 +6,7 @@ import { confirmAction, showError } from "../ui/Dialog";
 import { EmptyState } from "../ui/EmptyState";
 import { Loading } from "../ui/Loading";
 import { color, divider, flex1, row as rowStyle, space, type } from "../ui/theme";
-import { deleteHistoryEntry, historyRevision, nav } from "../store";
+import { deleteHistoryEntry, historyRevision, resumeWork, titleKey } from "../store";
 
 type Row = { kind: "header"; label: string } | { kind: "item"; novel: data.Novel };
 
@@ -51,7 +51,7 @@ function HistoryRow(props: { item: () => Row }) {
       <If when={current().kind === "item"}>
         <View style={[{ ...rowStyle, backgroundColor: color.bg() }, divider()]}>
           <RowButton
-            onPress={() => openNovel(novel())}
+            onPress={() => resumeWork(novel(), "history")}
             accessibilityLabel={`${novel().title ?? "タイトルなし"}。第${novel().lastEpisodeId ?? 1}話`}
             style={{
               ...flex1,
@@ -63,6 +63,8 @@ function HistoryRow(props: { item: () => Row }) {
           >
             <>
               <Text
+                testID={titleKey(novel(), "history")}
+                sharedBounds={titleKey(novel(), "history")}
                 style={{
                   ...type.bodyStrong,
                   color: color.fg(),
@@ -89,14 +91,6 @@ function HistoryRow(props: { item: () => Row }) {
       </If>
     </View>
   );
-}
-
-function openNovel(n: data.Novel) {
-  nav.push({ name: "detail", source: n.source, workId: n.workId, title: n.title ?? "" });
-  const last = n.lastEpisodeId;
-  if (last !== null && last !== undefined && last > 0) {
-    nav.push({ name: "reader", source: n.source, workId: n.workId, episode: last });
-  }
 }
 
 export function HistoryPage() {

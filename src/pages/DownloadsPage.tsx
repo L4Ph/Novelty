@@ -14,7 +14,8 @@ import {
   downloadKey,
   downloadsRevision,
   failedDownloads,
-  nav,
+  openWork,
+  titleKey,
   type DownloadState,
 } from "../store";
 
@@ -31,17 +32,7 @@ function DownloadRow(props: { item: () => Row }) {
     <View>
       <If when={current().kind === "partial"}>
         <View>
-          <NovelTile
-            novel={summary().novel}
-            onPress={() =>
-              nav.push({
-                name: "detail",
-                source: summary().source,
-                workId: summary().workId,
-                title: summary().novel.title ?? "",
-              })
-            }
-          />
+          <NovelTile novel={summary().novel} place="downloads" />
           <View style={{ gap: space.xs, paddingHorizontal: space.lg, paddingBottom: space.md }}>
             <ProgressBar
               value={
@@ -60,14 +51,7 @@ function DownloadRow(props: { item: () => Row }) {
       <If when={current().kind !== "partial"}>
         <View style={divider()}>
           <RowButton
-            onPress={() =>
-              nav.push({
-                name: "detail",
-                source: state().source,
-                workId: state().workId,
-                title: state().title,
-              })
-            }
+            onPress={() => openWork(state(), "downloads")}
             accessibilityLabel={state().title}
             style={{
               gap: space.xs,
@@ -77,7 +61,13 @@ function DownloadRow(props: { item: () => Row }) {
             }}
           >
             <>
-              <Text style={{ ...type.bodyStrong, color: color.fg() }}>{state().title}</Text>
+              <Text
+                testID={titleKey(state(), "downloads")}
+                sharedBounds={titleKey(state(), "downloads")}
+                style={{ ...type.bodyStrong, color: color.fg() }}
+              >
+                {state().title}
+              </Text>
               <View style={{ gap: space.xs }}>
                 <ProgressBar
                   value={state().total > 0 ? (state().current / state().total) * 100 : 0}
@@ -221,19 +211,7 @@ export function DownloadsPage() {
               estimatedItemSize={86}
               style={flex1}
             >
-              {(s: () => data.DownloadSummary) => (
-                <NovelTile
-                  novel={s().novel}
-                  onPress={() =>
-                    nav.push({
-                      name: "detail",
-                      source: s().source,
-                      workId: s().workId,
-                      title: s().novel.title ?? "",
-                    })
-                  }
-                />
-              )}
+              {(s: () => data.DownloadSummary) => <NovelTile novel={s().novel} place="downloads" />}
             </List>
           </If>
         </If>

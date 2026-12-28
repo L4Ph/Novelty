@@ -23,7 +23,7 @@ import { Button, IconButton } from "../ui/Button";
 import { EmptyState } from "../ui/EmptyState";
 import { Loading } from "../ui/Loading";
 import { color, flex1, motion, radius, row, space, type } from "../ui/theme";
-import { nav, recordReadingHistory, settings } from "../store";
+import { episodeKey, nav, recordReadingHistory, settings, titleKey, type Place } from "../store";
 
 interface TextOp {
   t: string;
@@ -44,11 +44,17 @@ interface LayoutResult {
   pages: TextOp[][];
 }
 
-export function ReaderPage(props: { source: data.Source; workId: string; episode: number }) {
+export function ReaderPage(props: {
+  source: data.Source;
+  workId: string;
+  episode: number;
+  place?: Place;
+}) {
   const episode = signal(props.episode);
   const episodeDirection = signal(0);
   const episodeMotion = createMotion();
   const appbar = signal(false);
+  const leaving = signal(false);
   const widthSig = signal(0);
   const heightSig = signal(0);
   const touch = { startX: 0, startY: 0, startOffset: 0, moved: false };
@@ -331,258 +337,277 @@ export function ReaderPage(props: { source: data.Source; workId: string; episode
 
   const contentHeight = () => layout().contentHeight + 32;
 
+  /** The paper is what the page was opened from: the work's title, or the row of the episode. */
+  const paperKey = () =>
+    props.place === undefined ? episodeKey(props, episode()) : titleKey(props, props.place);
+
   return (
     <AppPage
       title={title()}
       headerVisible={sr() ? false : appbar()}
       headerRight={sr() ? undefined : headerRight()}
-      statusBarHidden={!appbar() && !sr()}
+      statusBarHidden={!appbar() && !sr() && !leaving()}
+      shared
+      // The bar comes back as the page starts to leave: later, the page below would jump.
+      onTransitionStart={({ closing }) => leaving.set(closing)}
+      onGestureCancel={() => leaving.set(false)}
     >
-      <View style={[{ ...flex1, backgroundColor: color.readerBg() }, episodeMotion.style]}>
-        <If when={loaded() === undefined && loaded.loading()}>
-          <View style={{ ...flex1, justifyContent: "center" }}>
-            <Loading label="本文を読み込み中…" />
-          </View>
-        </If>
-        <If when={error() !== null}>
-          <EmptyState
-            icon="circle-alert"
-            title={error()?.title ?? "本文を読み込めませんでした"}
-            description={error()?.message}
-            action={
-              <View style={{ ...row, gap: space.sm }}>
-                <Button label="再試行" variant="outline" onPress={() => loaded.refetch()} />
-                <Button label="戻る" onPress={() => nav.pop()} />
-              </View>
+      <View
+        testID={paperKey()}
+        sharedBounds={paperKey()}
+        sharedResize="clip"
+        style={{ ...flex1, backgroundColor: color.readerBg() }}
+      >
+        <View style={[flex1, episodeMotion.style]}>
+          <If when={loaded() === undefined && loaded.loading()}>
+            <View style={{ ...flex1, justifyContent: "center" }}>
+              <Loading label="本文を読み込み中…" />
+            </View>
+          </If>
+          <If when={error() !== null}>
+            <EmptyState
+              icon="circle-alert"
+              title={error()?.title ?? "本文を読み込めませんでした"}
+              description={error()?.message}
+              action={
+                <View style={{ ...row, gap: space.sm }}>
+                  <Button label="再試行" variant="outline" onPress={() => loaded.refetch()} />
+                  <Button label="戻る" onPress={() => nav.pop()} />
+                </View>
+              }
+            />
+          </If>
+          <If
+            when={
+              loaded() !== undefined && error() === null && content() === "" && !loaded.loading()
             }
-          />
-        </If>
-        <If
-          when={loaded() !== undefined && error() === null && content() === "" && !loaded.loading()}
-        >
-          <EmptyState
-            icon="book-open"
-            title="本文がありません"
-            description="この話には本文がありません。"
-            action={<Button label="戻る" variant="outline" onPress={() => nav.pop()} />}
-          />
-        </If>
-        <If when={error() === null && content() !== ""}>
-          <View
-            style={{
-              ...flex1,
-              backgroundColor: color.readerBg(),
-              paddingLeft: "env(safe-area-inset-left)",
-              paddingRight: "env(safe-area-inset-right)",
-              paddingTop: "env(safe-area-inset-top)",
-              paddingBottom: "env(safe-area-inset-bottom)",
-            }}
           >
-            <If when={sr()}>
-              <View style={[{ ...flex1, backgroundColor: color.readerBg() }, episodeMotion.style]}>
-                <Scroll style={flex1}>
-                  <View style={{ padding: space.lg, gap: space.lg }}>
-                    <Text
-                      role="header"
-                      accessibilityLevel={1}
-                      style={{ ...type.title, color: color.readerFg() }}
-                    >
-                      {title()}
-                    </Text>
-                    <Text
-                      style={{
-                        ...type.body,
-                        lineHeight: 28,
-                        color: color.readerFg(),
-                      }}
-                    >
-                      {data.accessibleText(content())}
-                    </Text>
+            <EmptyState
+              icon="book-open"
+              title="本文がありません"
+              description="この話には本文がありません。"
+              action={<Button label="戻る" variant="outline" onPress={() => nav.pop()} />}
+            />
+          </If>
+          <If when={error() === null && content() !== ""}>
+            <View
+              style={{
+                ...flex1,
+                backgroundColor: color.readerBg(),
+                paddingLeft: "env(safe-area-inset-left)",
+                paddingRight: "env(safe-area-inset-right)",
+                paddingTop: "env(safe-area-inset-top)",
+                paddingBottom: "env(safe-area-inset-bottom)",
+              }}
+            >
+              <If when={sr()}>
+                <View
+                  style={[{ ...flex1, backgroundColor: color.readerBg() }, episodeMotion.style]}
+                >
+                  <Scroll style={flex1}>
+                    <View style={{ padding: space.lg, gap: space.lg }}>
+                      <Text
+                        role="header"
+                        accessibilityLevel={1}
+                        style={{ ...type.title, color: color.readerFg() }}
+                      >
+                        {title()}
+                      </Text>
+                      <Text
+                        style={{
+                          ...type.body,
+                          lineHeight: 28,
+                          color: color.readerFg(),
+                        }}
+                      >
+                        {data.accessibleText(content())}
+                      </Text>
+                    </View>
+                  </Scroll>
+                  <View
+                    style={{
+                      ...row,
+                      gap: space.sm,
+                      padding: space.md,
+                      borderTopWidth: 1,
+                      borderTopColor: color.border(),
+                      backgroundColor: color.bg(),
+                    }}
+                  >
+                    <Button
+                      label="前の話"
+                      variant="outline"
+                      size="sm"
+                      disabled={!canPrevEpisode()}
+                      onPress={() => moveEpisode(-1)}
+                      style={flex1}
+                    />
+                    <Button
+                      label="次の話"
+                      variant="outline"
+                      size="sm"
+                      disabled={!canNextEpisode()}
+                      onPress={() => moveEpisode(1)}
+                      style={flex1}
+                    />
+                    <Button
+                      label="設定"
+                      variant="outline"
+                      size="sm"
+                      onPress={() => nav.push({ name: "reader-settings" })}
+                      style={flex1}
+                    />
+                    <Button label="閉じる" size="sm" onPress={() => nav.pop()} style={flex1} />
                   </View>
-                </Scroll>
+                </View>
+              </If>
+              <If when={!sr() && vertical() && !pageFlip()}>
+                <Canvas
+                  style={flex1}
+                  accessible
+                  accessibilityLabel={canvasLabel()}
+                  accessibilityActions={canvasActions}
+                  onAccessibilityAction={(e) => handleAccessibilityAction(e.actionName)}
+                  onLayout={(e) => {
+                    widthSig.set(e.bounds.size.width);
+                    heightSig.set(e.bounds.size.height);
+                  }}
+                  onPress={(e) => handleTap(e.position.x, widthSig())}
+                  onTouchStart={handleTouchStart}
+                  onTouchMove={handleTouchMove}
+                  onTouchEnd={handleTouchEnd}
+                  draw={(cx, { width, height }) => {
+                    cx.fillStyle = token("reader-background");
+                    cx.fillRect(0, 0, width, height);
+                    const lay = layout();
+                    const ops = lay.pages[0] ?? [];
+                    const offset = safeScroll();
+                    cx.save();
+                    cx.translate(16, 16);
+                    for (const op of ops) {
+                      const sx = op.x - offset;
+                      if (sx > width + 100 || sx < -200) continue;
+                      drawOps(cx, [{ ...op, x: sx }], 0, 0);
+                    }
+                    cx.restore();
+                  }}
+                />
+              </If>
+              <If when={!sr() && vertical() && pageFlip()}>
+                <Canvas
+                  style={flex1}
+                  accessible
+                  accessibilityLabel={canvasLabel()}
+                  accessibilityActions={canvasActions}
+                  onAccessibilityAction={(e) => handleAccessibilityAction(e.actionName)}
+                  onLayout={(e) => {
+                    widthSig.set(e.bounds.size.width);
+                    heightSig.set(e.bounds.size.height);
+                  }}
+                  onPress={(e) => handleTap(e.position.x, widthSig())}
+                  onTouchStart={handleTouchStart}
+                  onTouchEnd={handleTouchEnd}
+                  draw={(cx, { width, height }) => {
+                    cx.fillStyle = token("reader-background");
+                    cx.fillRect(0, 0, width, height);
+                    const lay = layout();
+                    const idx = safePage();
+                    const ops = lay.pages[idx] ?? [];
+                    cx.save();
+                    cx.translate(16, 16);
+                    drawOps(cx, ops, 0, 0);
+                    cx.restore();
+                  }}
+                />
+              </If>
+              <If when={!sr() && !vertical()}>
+                <View
+                  style={flex1}
+                  onTouchStartCapture={handleTouchStart}
+                  onTouchEndCapture={handleTouchEnd}
+                >
+                  <Scroll style={flex1}>
+                    <Canvas
+                      style={{ width: "100%", height: contentHeight() }}
+                      accessible
+                      accessibilityLabel={canvasLabel()}
+                      accessibilityActions={canvasActions}
+                      onAccessibilityAction={(e) => handleAccessibilityAction(e.actionName)}
+                      onLayout={(e) => {
+                        widthSig.set(e.bounds.size.width);
+                      }}
+                      onPress={(e) => handleTap(e.position.x, widthSig())}
+                      draw={(cx, { width, height }) => {
+                        cx.fillStyle = token("reader-background");
+                        cx.fillRect(0, 0, width, height);
+                        const ops = layout().pages[0] ?? [];
+                        cx.save();
+                        cx.translate(16, 16);
+                        drawOps(cx, ops, 0, 0);
+                        cx.restore();
+                      }}
+                    />
+                  </Scroll>
+                </View>
+              </If>
+              <If when={fallback() !== null}>
                 <View
                   style={{
-                    ...row,
-                    gap: space.sm,
-                    padding: space.md,
-                    borderTopWidth: 1,
-                    borderTopColor: color.border(),
-                    backgroundColor: color.bg(),
+                    pointerEvents: "none",
+                    position: "absolute",
+                    top: insets().top + space.sm,
+                    left: insets().left + space.sm,
+                    right: insets().right + space.sm,
+                    alignItems: "center",
                   }}
                 >
-                  <Button
-                    label="前の話"
-                    variant="outline"
-                    size="sm"
-                    disabled={!canPrevEpisode()}
-                    onPress={() => moveEpisode(-1)}
-                    style={flex1}
-                  />
-                  <Button
-                    label="次の話"
-                    variant="outline"
-                    size="sm"
-                    disabled={!canNextEpisode()}
-                    onPress={() => moveEpisode(1)}
-                    style={flex1}
-                  />
-                  <Button
-                    label="設定"
-                    variant="outline"
-                    size="sm"
-                    onPress={() => nav.push({ name: "reader-settings" })}
-                    style={flex1}
-                  />
-                  <Button label="閉じる" size="sm" onPress={() => nav.pop()} style={flex1} />
+                  <Text
+                    role="status"
+                    accessibilityLiveRegion="polite"
+                    style={{
+                      ...type.caption,
+                      color: color.fg(),
+                      backgroundColor: color.warningSubtle(),
+                      borderRadius: radius.md(),
+                      paddingHorizontal: space.md,
+                      paddingVertical: space.xs,
+                    }}
+                  >
+                    {fallback()}
+                  </Text>
                 </View>
-              </View>
-            </If>
-            <If when={!sr() && vertical() && !pageFlip()}>
-              <Canvas
-                style={flex1}
-                accessible
-                accessibilityLabel={canvasLabel()}
-                accessibilityActions={canvasActions}
-                onAccessibilityAction={(e) => handleAccessibilityAction(e.actionName)}
-                onLayout={(e) => {
-                  widthSig.set(e.bounds.size.width);
-                  heightSig.set(e.bounds.size.height);
-                }}
-                onPress={(e) => handleTap(e.position.x, widthSig())}
-                onTouchStart={handleTouchStart}
-                onTouchMove={handleTouchMove}
-                onTouchEnd={handleTouchEnd}
-                draw={(cx, { width, height }) => {
-                  cx.fillStyle = token("reader-background");
-                  cx.fillRect(0, 0, width, height);
-                  const lay = layout();
-                  const ops = lay.pages[0] ?? [];
-                  const offset = safeScroll();
-                  cx.save();
-                  cx.translate(16, 16);
-                  for (const op of ops) {
-                    const sx = op.x - offset;
-                    if (sx > width + 100 || sx < -200) continue;
-                    drawOps(cx, [{ ...op, x: sx }], 0, 0);
-                  }
-                  cx.restore();
-                }}
-              />
-            </If>
-            <If when={!sr() && vertical() && pageFlip()}>
-              <Canvas
-                style={flex1}
-                accessible
-                accessibilityLabel={canvasLabel()}
-                accessibilityActions={canvasActions}
-                onAccessibilityAction={(e) => handleAccessibilityAction(e.actionName)}
-                onLayout={(e) => {
-                  widthSig.set(e.bounds.size.width);
-                  heightSig.set(e.bounds.size.height);
-                }}
-                onPress={(e) => handleTap(e.position.x, widthSig())}
-                onTouchStart={handleTouchStart}
-                onTouchEnd={handleTouchEnd}
-                draw={(cx, { width, height }) => {
-                  cx.fillStyle = token("reader-background");
-                  cx.fillRect(0, 0, width, height);
-                  const lay = layout();
-                  const idx = safePage();
-                  const ops = lay.pages[idx] ?? [];
-                  cx.save();
-                  cx.translate(16, 16);
-                  drawOps(cx, ops, 0, 0);
-                  cx.restore();
-                }}
-              />
-            </If>
-            <If when={!sr() && !vertical()}>
-              <View
-                style={flex1}
-                onTouchStartCapture={handleTouchStart}
-                onTouchEndCapture={handleTouchEnd}
-              >
-                <Scroll style={flex1}>
-                  <Canvas
-                    style={{ width: "100%", height: contentHeight() }}
-                    accessible
-                    accessibilityLabel={canvasLabel()}
-                    accessibilityActions={canvasActions}
-                    onAccessibilityAction={(e) => handleAccessibilityAction(e.actionName)}
-                    onLayout={(e) => {
-                      widthSig.set(e.bounds.size.width);
-                    }}
-                    onPress={(e) => handleTap(e.position.x, widthSig())}
-                    draw={(cx, { width, height }) => {
-                      cx.fillStyle = token("reader-background");
-                      cx.fillRect(0, 0, width, height);
-                      const ops = layout().pages[0] ?? [];
-                      cx.save();
-                      cx.translate(16, 16);
-                      drawOps(cx, ops, 0, 0);
-                      cx.restore();
-                    }}
-                  />
-                </Scroll>
-              </View>
-            </If>
-            <If when={fallback() !== null}>
-              <View
-                style={{
-                  pointerEvents: "none",
-                  position: "absolute",
-                  top: insets().top + space.sm,
-                  left: insets().left + space.sm,
-                  right: insets().right + space.sm,
-                  alignItems: "center",
-                }}
-              >
-                <Text
-                  role="status"
-                  accessibilityLiveRegion="polite"
+              </If>
+              <If when={!sr() && appbar() && pageFlip()}>
+                <View
                   style={{
-                    ...type.caption,
-                    color: color.fg(),
-                    backgroundColor: color.warningSubtle(),
-                    borderRadius: radius.md(),
-                    paddingHorizontal: space.md,
-                    paddingVertical: space.xs,
+                    pointerEvents: "none",
+                    position: "absolute",
+                    bottom: insets().bottom + space.lg,
+                    left: 0,
+                    right: 0,
+                    alignItems: "center",
                   }}
                 >
-                  {fallback()}
-                </Text>
-              </View>
-            </If>
-            <If when={!sr() && appbar() && pageFlip()}>
-              <View
-                style={{
-                  pointerEvents: "none",
-                  position: "absolute",
-                  bottom: insets().bottom + space.lg,
-                  left: 0,
-                  right: 0,
-                  alignItems: "center",
-                }}
-              >
-                <Text
-                  style={{
-                    ...type.caption,
-                    fontWeight: 600,
-                    color: color.fg(),
-                    backgroundColor: color.popover(),
-                    borderWidth: 1,
-                    borderColor: color.border(),
-                    borderRadius: radius.full(),
-                    paddingHorizontal: space.md,
-                    paddingVertical: space.xs,
-                  }}
-                >
-                  {`${safePage() + 1} / ${totalPages()}`}
-                </Text>
-              </View>
-            </If>
-          </View>
-        </If>
+                  <Text
+                    style={{
+                      ...type.caption,
+                      fontWeight: 600,
+                      color: color.fg(),
+                      backgroundColor: color.popover(),
+                      borderWidth: 1,
+                      borderColor: color.border(),
+                      borderRadius: radius.full(),
+                      paddingHorizontal: space.md,
+                      paddingVertical: space.xs,
+                    }}
+                  >
+                    {`${safePage() + 1} / ${totalPages()}`}
+                  </Text>
+                </View>
+              </If>
+            </View>
+          </If>
+        </View>
       </View>
     </AppPage>
   );

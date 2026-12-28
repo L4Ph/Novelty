@@ -1,5 +1,6 @@
 import { Text, View, type JSX } from "nsh";
 import { genreName, metaText, type Novel } from "../data";
+import { openWork, titleKey, type Place } from "../store";
 import { Badge } from "../ui/Badge";
 import { Icon } from "../ui/Icon";
 import { RowButton } from "../ui/RowButton";
@@ -15,15 +16,15 @@ function statusLabel(novel: Novel): string {
  * Reads `props.novel` only inside JSX bindings so recycled List cells follow their item. */
 export function NovelTile(props: {
   novel: Novel;
+  place: Place;
   rank?: number;
   inLibrary?: boolean;
-  onPress: () => void;
   action?: JSX.Element;
 }) {
   return (
     <View style={[{ ...row, backgroundColor: color.bg() }, divider()]}>
       <RowButton
-        onPress={() => props.onPress()}
+        onPress={() => openWork(props.novel, props.place)}
         accessibilityLabel={`${props.novel.title ?? "タイトルなし"}。${props.novel.writer ?? ""}・${genreName(props.novel.source, props.novel.genreId)}${metaText(props.novel) ? `・${metaText(props.novel)}` : ""}`}
         style={{
           ...flex1,
@@ -51,6 +52,8 @@ export function NovelTile(props: {
           <View style={{ ...flex1, gap: space.xs }}>
             <View style={{ ...rowTop, gap: space.sm }}>
               <Text
+                testID={titleKey(props.novel, props.place)}
+                sharedBounds={titleKey(props.novel, props.place)}
                 style={{
                   ...flex1,
                   ...type.bodyStrong,

@@ -83,10 +83,22 @@ function App() {
               case "home":
                 return <HomePage />;
               case "detail":
-                return <DetailPage source={route.source} workId={route.workId} />;
+                return (
+                  <DetailPage
+                    source={route.source}
+                    workId={route.workId}
+                    title={route.title}
+                    place={route.place}
+                  />
+                );
               case "reader":
                 return (
-                  <ReaderPage source={route.source} workId={route.workId} episode={route.episode} />
+                  <ReaderPage
+                    source={route.source}
+                    workId={route.workId}
+                    episode={route.episode}
+                    place={route.place}
+                  />
                 );
               case "search":
                 return <SearchPage query={route.query} />;

@@ -10,7 +10,7 @@ import { Loading } from "../ui/Loading";
 import { Segmented } from "../ui/Segmented";
 import { SelectField } from "../ui/SelectField";
 import { color, divider, flex1, row, screen, space, type } from "../ui/theme";
-import { libraryRevision, nav, settings, type Route } from "../store";
+import { libraryRevision, settings, type Route } from "../store";
 
 type SearchQuery = Extract<Route, { name: "search" }>["query"];
 
@@ -282,8 +282,8 @@ export function SearchPage(props: { query: SearchQuery }) {
               </View>
             ) : null}
             <List
-              each={items()}
-              keyExtractor={(n: data.Novel, i: number) => `${n.source}:${n.workId}:${i}`}
+              each={data.uniqueWorks(items())}
+              keyExtractor={(n: data.Novel) => `${n.source}:${n.workId}`}
               estimatedItemSize={86}
               style={flex1}
               footer={
@@ -302,15 +302,8 @@ export function SearchPage(props: { query: SearchQuery }) {
               {(n: () => data.Novel) => (
                 <NovelTile
                   novel={n()}
+                  place="search"
                   inLibrary={libKeys()?.has(`${n().source}:${n().workId}`) ?? false}
-                  onPress={() =>
-                    nav.push({
-                      name: "detail",
-                      source: n().source,
-                      workId: n().workId,
-                      title: n().title ?? "",
-                    })
-                  }
                 />
               )}
             </List>

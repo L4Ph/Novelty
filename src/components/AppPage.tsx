@@ -11,9 +11,17 @@ export function AppPage(props: {
   headerRight?: JSX.Element;
   headerTitle?: JSX.Element;
   statusBarHidden?: boolean;
+  /** The view the page is named after moves in from the page below; the rest fades. */
+  shared?: boolean;
+  onTransitionStart?: (e: { closing: boolean }) => void;
+  onGestureCancel?: () => void;
   onBackPress?: () => void;
   onDismiss?: () => void;
 }) {
+  const animation = () => {
+    if (reduceMotion()) return "none";
+    return props.shared === true ? "shared" : "slide";
+  };
   return (
     <NavPage
       title={props.title}
@@ -31,7 +39,9 @@ export function AppPage(props: {
         tintColor: color.primary(),
       }}
       statusBar={props.statusBarHidden === true ? { hidden: true } : undefined}
-      animation={reduceMotion() ? "none" : "slide"}
+      animation={animation()}
+      onTransitionStart={props.onTransitionStart}
+      onGestureCancel={props.onGestureCancel}
       onBackPress={props.onBackPress}
       onDismiss={props.onDismiss}
       style={screen()}

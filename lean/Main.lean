@@ -55,8 +55,63 @@ def rubyCases : List Json :=
   , rubyCase "text-after" [t "a", .rtOpen, t "r", .rtClose, t "b"]
   , rubyCase "no-rt" [t "a", .rbOpen, t "b", .rbClose] ]
 
+open App.Shared in
+section
+
+/-- Work 1 has three episodes and work 2 has two, as in `App.test.tsx`. -/
+def toc : Work → List Nat
+  | 1 => [1, 2, 3]
+  | _ => [1, 2]
+
+def placeName : Place → String
+  | .library => "library"
+  | .explore => "explore"
+  | .history => "history"
+  | .search => "search"
+  | .author => "author"
+  | .downloads => "downloads"
+
+/-- As `titleKey` and `episodeKey` in `src/store/nav.ts` write them. -/
+def Key.toString : Key → String
+  | .title p w => s!"title:{placeName p}:{w}"
+  | .episode w n => s!"episode:{w}:{n}"
+
+def Act.toJson : Act → Json
+  | .openWork p w => Json.mkObj [("do", "openWork"), ("at", placeName p), ("work", w)]
+  | .resume p w _ => Json.mkObj [("do", "resume"), ("at", placeName p), ("work", w)]
+  | .settle => Json.mkObj [("do", "settle")]
+  | .readMain _ => Json.mkObj [("do", "readMain")]
+  | .readRow n => Json.mkObj [("do", "readRow"), ("episode", n)]
+  | .turn n => Json.mkObj [("do", "turn"), ("episode", n)]
+  | .leave (.shelf _) => Json.mkObj [("do", "downloads")]
+  | .leave _ => Json.mkObj [("do", "settings")]
+  | .refresh _ => Json.mkObj [("do", "refresh")]
+  | .back => Json.mkObj [("do", "back")]
+
+/-- The names on the top page after each step of a walk from the home page. -/
+def walk (stack : List Page) : List Act → Except String (List Json)
+  | [] => .ok []
+  | a :: rest => do
+    let some next@(top :: _) := step toc stack a | throw s!"not offered: {repr a}"
+    let expect := Json.arr ((keys toc top).map (Json.str ∘ Key.toString)).toArray
+    return (Act.toJson a).setObjVal! "shows" expect :: (← walk next rest)
+
+def walks : Except String Json := do
+  let home : Page := .shelf [(.library, 1), (.library, 2), (.history, 1)]
+  let all ← [
+    [.openWork .library 2, .readRow 1, .turn 2, .back, .back],
+    [.openWork .library 1, .readMain 2, .turn 3, .back, .back],
+    [.resume .history 1 2, .settle, .back, .back],
+    [.resume .history 1 2, .back],
+    [.leave (.shelf [(.downloads, 1)]), .openWork .downloads 1, .readRow 3, .back, .back, .back],
+    [.leave .plain, .back] ].mapM (walk [home])
+  return Json.arr (all.map (Json.arr ·.toArray)).toArray
+
+end
+
 def main : IO Unit := do
   let out := Json.mkObj
     [("inline", Json.arr (inlineCases.map inlineCase).toArray),
-     ("ruby", Json.arr rubyCases.toArray)]
+     ("ruby", Json.arr rubyCases.toArray),
+     ("shared", ← IO.ofExcept walks)]
   IO.println out.compress

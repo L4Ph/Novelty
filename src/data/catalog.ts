@@ -100,6 +100,11 @@ export function genreName(source: Source, genreId?: string | null): string {
   return GENRES[source].find((g) => g.id === genreId)?.name ?? "不明";
 }
 
+/** Each work once: a site's pages overlap when its order changes between two requests. */
+export const uniqueWorks = (novels: Novel[]): Novel[] => [
+  ...new Map(novels.map((n) => [`${n.source}:${n.workId}`, n])).values(),
+];
+
 export function metaText(novel: Novel): string {
   const point = novel.allPoint;
   if (point === null || point === undefined) return "";

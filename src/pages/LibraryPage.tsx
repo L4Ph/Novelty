@@ -233,18 +233,7 @@ export function LibraryPage(props: { onOpenExplore?: () => void }) {
           style={{ flex: 1 }}
         >
           {(n: () => data.Novel) => (
-            <NovelTile
-              novel={n()}
-              onPress={() =>
-                nav.push({
-                  name: "detail",
-                  source: n().source,
-                  workId: n().workId,
-                  title: n().title ?? "",
-                })
-              }
-              action={<NovelActions novel={n()} />}
-            />
+            <NovelTile novel={n()} place="library" action={<NovelActions novel={n()} />} />
           )}
         </List>
       </If>

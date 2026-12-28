@@ -50,7 +50,7 @@ export function ExplorePage(props: { onOpenLibrary: () => void }) {
       nextPage = page.nextPage;
       if (!hasMore) break;
     }
-    return { novels: out, hasMore, nextPage };
+    return { novels: data.uniqueWorks(out), hasMore, nextPage };
   });
 
   const libSet = computed(async () => {
@@ -75,10 +75,6 @@ export function ExplorePage(props: { onOpenLibrary: () => void }) {
     const current = ranking();
     if (!current || ranking.loading() || !current.hasMore) return;
     pageCount.update((p) => p + 1);
-  };
-
-  const openDetail = (n: data.Novel) => {
-    nav.push({ name: "detail", source: n.source, workId: n.workId, title: n.title ?? "" });
   };
 
   const error = () =>
@@ -228,9 +224,9 @@ export function ExplorePage(props: { onOpenLibrary: () => void }) {
             {(n: () => data.Novel, i: () => number) => (
               <NovelTile
                 novel={n()}
+                place="explore"
                 rank={i() + 1}
                 inLibrary={libSet()?.has(`${n().source}:${n().workId}`) ?? false}
-                onPress={() => openDetail(n())}
               />
             )}
           </List>

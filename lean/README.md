@@ -11,6 +11,7 @@ Rendering, measurement and widget constraints are out of scope (not expressible 
 | `Jlreq/Inline.lean` | Inline content model and `｜base《ruby》` syntax | `parse_render` (no lost/duplicated/reordered characters), `tryRuby_spec`, `takeUntil_spec` |
 | `Jlreq/Class.lean` | JLREQ 30 character classes, line-start/line-end kinsoku, unbreakable pairs, default spacing | `classes_complete`, `no_break_after_opening`, `no_break_before_closing`, `aki_le_half` |
 | `App/Ruby.lean` | HTML `<ruby>` extraction contract (`Seg` → `Inline`) | `extractRuby_plain` (base text never disappears), `extractRuby_reading` (reading never disappears) |
+| `App/Shared.lean` | Navigation, and the title or episode row that stays on screen across it (`src/store/nav.ts`) | `opened_thing_moves` (what was pressed moves), `nothing_else_moves`, `names_unique`, `settle_lands` |
 
 `parse_render` and `extractRuby_plain` are the core. The old Dart implementation dropped base text when `<rt>` was broken and when `<rb>` was missing, violating these theorems.
 
@@ -32,7 +33,7 @@ lake build          # build including proofs
 lake exe vectors    # emit JSON conformance vectors
 ```
 
-`lake exe vectors` emits `{"inline": [...], "ruby": [...]}`; place it under `test/fixtures/` and diff-test implementations against the spec.
+`lake exe vectors` emits `{"inline": [...], "ruby": [...], "shared": [...]}`, kept in `crates/tategaki-core/tests/fixtures/lean_vectors.json`. `cargo test` checks the first two against the Rust code; `App.test.tsx` takes the walks of `shared` in the app. Emit it again after changing the spec.
 
 Known open issue: `<ruby><rt>x</rt></ruby>` with empty base currently keeps both as `ruby "" x`; whether the renderer shows it as reading or plain text is undecided (no characters are lost either way).
 
@@ -82,5 +83,5 @@ Lean is for pure computation specs; moving everything to Lean only creates non-r
 3. `CharClass` / `Aki` — spacing range and bracket solid setting
 4. `Break` / `Column` / `Page` — content preservation, width bound, termination
 5. `Async` — Loading always reaches Data/Error
-6. `RouteStack` — stack never empty after push/pop
+6. `RouteStack` — done (`App/Shared.lean`)
 7. `Ncode` / episode index — normalization idempotence
