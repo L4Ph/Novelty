@@ -27,6 +27,10 @@ hooks {
         check = "mise run test"
         depends = List("check")
       }
+      ["app"] {
+        check = "mise run app"
+        depends = List("check")
+      }
       ["lean"] {
         check = "mise run lean"
         depends = List("check")

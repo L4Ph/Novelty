@@ -32,6 +32,7 @@ export function Segmented(props: {
             disabled={props.disabled === true}
             onChange={() => props.onChange(option.value)}
             accessibilityLabel={option.label}
+            hitSlop={space.xs}
             style={{
               ...row,
               justifyContent: "center",

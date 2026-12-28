@@ -27,8 +27,8 @@ jobs:
         with:
           cache: true
 
-      - name: Install clippy component
-        run: rustup component add clippy
+      - name: Install clippy and rustfmt
+        run: rustup component add clippy rustfmt
 
       - name: Setup Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -45,6 +45,34 @@ jobs:
       - name: Test
         run: mise run test
 
+  app:
+    name: App
+    runs-on: ubuntu-latest
+    # Builds the engine that runs the app without a device.
+    timeout-minutes: 60
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: Setup mise
+        uses: jdx/mise-action@1648a7812b9aeae629881980618f079932869151 # v4.0.1
+        with:
+          cache: true
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install JS dependencies
+        run: npm ci
+
+      - name: Check types, screens and transitions
+        run: mise run app
+
   lean:
     name: Lean proofs
     runs-on: ubuntu-latest
@@ -59,3 +87,7 @@ jobs:
         uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee # v1
         with:
           lake-package-directory: lean
+
+      - name: Check that the tests replay this spec
+        working-directory: lean
+        run: lake exe vectors | cmp - ../crates/tategaki-core/tests/fixtures/lean_vectors.json

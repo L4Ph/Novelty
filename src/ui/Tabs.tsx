@@ -30,6 +30,7 @@ export function Tabs(props: {
             accessibilityLabel={option.label}
             style={{
               minHeight: touchTarget,
+              minWidth: touchTarget,
               justifyContent: "center",
               paddingHorizontal: space.md,
               backgroundColor: "transparent",

@@ -55,9 +55,13 @@ for m in crates/*/Cargo.toml ext/novelty-native/Cargo.toml; do
 done
 """
 
+[tasks.app]
+description = "Type-check the TSX and run the app headless: transitions, control sizes, contrast"
+run = "nsh check App.tsx && nsh test"
+
 [tasks.lean]
-description = "Build the Lean specification"
-run = "cd lean && lake build"
+description = "Build the Lean proofs and check that the tests replay this spec"
+run = "cd lean && lake build && lake exe vectors | cmp - ../crates/tategaki-core/tests/fixtures/lean_vectors.json"
 
 [tasks.fmt]
 description = "Format every Rust crate"

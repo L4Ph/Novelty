@@ -1,4 +1,4 @@
-import { describe, expect, open, test, type App } from "nsh/test";
+import { describe, expect, open, test, type AccessibilityNode, type App } from "nsh/test";
 import vectors from "./crates/tategaki-core/tests/fixtures/lean_vectors.json";
 
 // Works 1 and 2 of lean/Main.lean, and their tables of contents.
@@ -166,6 +166,81 @@ test("a work read again moves to the top of the history, as what it now is", asy
   await app.back();
   await app.wait(400); // A title on its way back is drawn above the rows, out of their order.
   expect(rows()).toEqual(["作品2", "第2話", "作品1", "第3話"]);
+});
+
+const tab = (name: string, ...then: string[]) => [`role:tab[${name}]`, ...then];
+const WORK = `id:title:library:${WORKS[0]}`;
+const SCREENS: Record<string, string[]> = {
+  library: [],
+  "library filter": ["絞り込み"],
+  "library menu": ["その他の操作 >> nth=0"],
+  explore: tab("見つける"),
+  history: tab("履歴"),
+  more: tab("もっと"),
+  detail: [WORK],
+  "detail menu": [WORK, "エピソードの操作 >> nth=0"],
+  reader: [WORK, "text:/話から読む$/", "label:/本文$/"],
+  search: ["検索 >> nth=0"],
+  downloads: tab("もっと", "text:ダウンロード"),
+  "reading settings": tab("もっと", "text:閲覧設定"),
+  "display settings": tab("もっと", "text:表示設定"),
+  storage: tab("もっと", "text:データとストレージ"),
+  about: tab("もっと", "text:アプリについて"),
+  gallery: tab("もっと", "text:コンポーネントギャラリー"),
+};
+
+/** Everything else with a role is something to press. */
+const STILL = new Set([
+  "alert",
+  "group",
+  "header",
+  "menu",
+  "progressbar",
+  "radiogroup",
+  "status",
+  "tablist",
+  "toolbar",
+]);
+/** `touchTarget` of src/ui/theme.ts on Android. */
+const TARGET = 48;
+/**
+ * The small button and a segment, whose hitSlop makes up the rest.
+ * shortcut: headless layout knows no hitSlop, so any control this high passes; ask for the
+ * real target when nsh/test reports it.
+ */
+const SLOPPED = new Set([36, 40]);
+
+const rolesOf = (node: AccessibilityNode): Set<string> =>
+  new Set([
+    ...(node.role && !STILL.has(node.role) ? [node.role] : []),
+    ...node.children.flatMap((child) => [...rolesOf(child)]),
+  ]);
+
+describe("every control has a name and room for a finger", () => {
+  for (const [name, path] of Object.entries(SCREENS)) {
+    test(name, async () => {
+      const app = await start();
+      for (const step of path) await app.press(step);
+      const wrong: string[] = [];
+      const root = app.accessibility();
+      expect(root !== null).toBe(true);
+      for (const role of root ? rolesOf(root) : []) {
+        for (let i = 0; i < app.count(`role:${role}`); i += 1) {
+          const selector = `role:${role} >> nth=${i}`;
+          const label = app.accessibility(selector)?.name;
+          const { width, height } = app.layout(selector) ?? { width: 0, height: 0 };
+          if (!label) wrong.push(`${role} ${i} has no name (${app.texts(selector).join()})`);
+          // A slider has its role on the thumb; the track around it takes the finger.
+          if (role === "adjustable") continue;
+          const small = SLOPPED.has(height);
+          if (!small && (width < TARGET || height < TARGET)) {
+            wrong.push(`${role} ${label || i} is ${width}×${height}`);
+          }
+        }
+      }
+      expect(wrong).toEqual([]);
+    });
+  }
 });
 
 test("a work that two pages of a site's list share is shown once", async () => {

@@ -108,7 +108,7 @@ export function Button(props: ButtonProps) {
       accessibilityLabel={props.accessibilityLabel}
       accessibilityHint={props.accessibilityHint}
       testID={props.testID}
-      hitSlop={props.hitSlop}
+      hitSlop={props.hitSlop ?? (size === "sm" ? smallHitSlop : undefined)}
       expanded={props.expanded}
       hasPopup={props.hasPopup}
       style={[variantStyle(variant, size), props.style]}
