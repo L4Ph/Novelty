@@ -102,8 +102,8 @@ function LibraryRow(props: { novel: data.Novel }) {
   );
 }
 
-/** How tall the words to read on from stand. */
-const WORDS = 272;
+/** How tall the words to read on from stand, and how much of the width they take. */
+const WORDS = { height: 176, share: 0.6 };
 
 /** The words the user stopped at, on the one dark face of the page: a press reads on. */
 function ReadOn(props: { novel: data.Novel; top: number }) {
@@ -129,7 +129,7 @@ function ReadOn(props: { novel: data.Novel; top: number }) {
       body: body === "" ? (title ?? "") : body,
     };
   });
-  const width = () => windowSize().width - space.page * 2;
+  const width = () => Math.round((windowSize().width - space.page * 2) * WORDS.share);
   const page = computed(() => {
     const st = settings();
     const body = text()?.body;
@@ -140,7 +140,7 @@ function ReadOn(props: { novel: data.Novel; top: number }) {
         st.fontSize,
         st.lineHeight,
         width(),
-        WORDS,
+        WORDS.height,
         true,
         st.isRubyEnabled,
         true,
@@ -156,42 +156,60 @@ function ReadOn(props: { novel: data.Novel; top: number }) {
       sharedResize="clip"
       style={{ backgroundColor: color.ink(), paddingTop: props.top }}
     >
-      <BaseButton
-        onPress={readOn}
-        accessibilityLabel={`続きを読む。${props.novel.title ?? "タイトルなし"}、${text()?.heading ?? ""}`}
-        style={{ paddingHorizontal: space.page, paddingTop: space.lg }}
-        activeStyle={{ opacity: 0.6 }}
+      {/* Set as a page of a book is: the heading at the right, and the lines from there to the
+          left. The button stays at the right, as every action does. */}
+      <View
+        style={{
+          ...row,
+          alignItems: "stretch",
+          gap: space.lg,
+          padding: space.page,
+          paddingTop: space.lg,
+        }}
       >
-        <Canvas
-          style={{
-            width: "100%",
-            height: WORDS,
-            opacity: page().length > 0 ? 1 : 0,
-            transitionProperty: "opacity",
-            transitionDuration: motion.base,
-          }}
-          draw={(cx) => drawOps(cx, page(), token("ink-foreground"), 0, 0)}
-        />
-      </BaseButton>
-      <View style={{ ...row, gap: space.lg, padding: space.page }}>
         <BaseButton
-          onPress={() => openWork(props.novel, "library")}
-          accessibilityLabel={`${props.novel.title ?? "タイトルなし"}。作品のページ`}
-          style={{ ...flex1, gap: space.xs, minHeight: touchTarget, justifyContent: "center" }}
+          onPress={readOn}
+          accessibilityLabel={`続きを読む。${props.novel.title ?? "タイトルなし"}、${text()?.heading ?? ""}`}
           activeStyle={{ opacity: 0.6 }}
         >
-          <Text
-            testID={titleKey(props.novel, "library")}
-            sharedBounds={titleKey(props.novel, "library")}
-            style={{ ...type.footnote, color: color.inkMuted(), numberOfLines: 1 }}
-          >
-            {props.novel.title ?? "タイトルなし"}
-          </Text>
-          <Text style={{ ...type.name, color: color.onInk(), numberOfLines: 1 }}>
-            {text()?.heading ?? ""}
-          </Text>
+          <Canvas
+            style={{
+              width: width(),
+              height: WORDS.height,
+              opacity: page().length > 0 ? 1 : 0,
+              transitionProperty: "opacity",
+              transitionDuration: motion.base,
+            }}
+            draw={(cx) => drawOps(cx, page(), token("ink-foreground"), 0, 0)}
+          />
         </BaseButton>
-        <ReadButton label="続きを読む" onPress={readOn} />
+        <View
+          style={{
+            ...flex1,
+            gap: space.md,
+            justifyContent: "space-between",
+            alignItems: "flex-end",
+          }}
+        >
+          <BaseButton
+            onPress={() => openWork(props.novel, "library")}
+            accessibilityLabel={`${props.novel.title ?? "タイトルなし"}。作品のページ`}
+            style={{ gap: space.xs, minHeight: touchTarget, alignSelf: "stretch" }}
+            activeStyle={{ opacity: 0.6 }}
+          >
+            <Text
+              testID={titleKey(props.novel, "library")}
+              sharedBounds={titleKey(props.novel, "library")}
+              style={{ ...type.caption, color: color.inkMuted(), numberOfLines: 2 }}
+            >
+              {props.novel.title ?? "タイトルなし"}
+            </Text>
+            <Text style={{ ...type.name, color: color.onInk(), numberOfLines: 2 }}>
+              {text()?.heading ?? ""}
+            </Text>
+          </BaseButton>
+          <ReadButton label="続きを読む" onPress={readOn} />
+        </View>
       </View>
     </View>
   );
