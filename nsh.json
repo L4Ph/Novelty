@@ -4,7 +4,14 @@
   "version": "2.0.0",
   "build": 5000,
   "nsh": ">=0.11, <0.12",
-  "icon": "assets/app_icon/icon.png",
+  "icon": {
+    "ios": "assets/app_icon/icon.png",
+    "android": {
+      "foreground": "assets/app_icon/foreground.png",
+      "background": "#1B262C",
+      "monochrome": "assets/app_icon/foreground.png"
+    }
+  },
   "dependencies": {
     "novelty-native": {
       "path": "ext/novelty-native"

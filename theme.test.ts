@@ -20,7 +20,7 @@ const { light, dark } = theme.cssVars;
 test("paper and ink only change places in the dark", () => {
   expect([dark.background, dark.foreground]).toEqual([light.foreground, light.background]);
   // As https://colorbase.app/ja/tools/contrast-checker measures the two.
-  expect(ratio(light.background, light.foreground).toFixed(1)).toBe("15.0");
+  expect(ratio(light.background, light.foreground).toFixed(1)).toBe("14.5");
 });
 
 describe("what is mixed of them can be read", () => {

@@ -5,13 +5,13 @@
       "font-mono": "ui-monospace, monospace"
     },
     "light": {
-      "background": "#FCFCFA",
+      "background": "#FAF8F2",
       "foreground": "#1B262C",
       "destructive": "#934747"
     },
     "dark": {
       "background": "#1B262C",
-      "foreground": "#FCFCFA",
+      "foreground": "#FAF8F2",
       "destructive": "#E4A3A3"
     }
   }
