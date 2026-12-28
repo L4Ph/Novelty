@@ -14,7 +14,6 @@ import { HomePage } from "./src/pages/HomePage";
 import { LicensePage, LicensesPage } from "./src/pages/LicensesPage";
 import { ReaderPage } from "./src/pages/ReaderPage";
 import { RecoveryPage } from "./src/pages/RecoveryPage";
-import { SearchPage } from "./src/pages/SearchPage";
 import { StoragePage } from "./src/pages/StoragePage";
 import { BlockingDialog } from "./src/ui/Dialog";
 import { Loading } from "./src/ui/Loading";
@@ -100,8 +99,6 @@ function App() {
                     place={route.place}
                   />
                 );
-              case "search":
-                return <SearchPage query={route.query} />;
               case "author":
                 return <AuthorPage userId={route.userId} />;
               case "reader-settings":

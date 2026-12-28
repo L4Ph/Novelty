@@ -28,7 +28,6 @@ inductive Place where
   | library
   | explore
   | history
-  | search
   | author
   | downloads
   deriving DecidableEq, Repr
@@ -39,7 +38,7 @@ inductive Key where
   deriving DecidableEq, Repr
 
 inductive Page where
-  /-- The home page with all its tabs, a search, an author's works, the downloads. -/
+  /-- The home page with all its tabs, an author's works, the downloads. -/
   | shelf (titles : List (Place × Work))
   /-- A work's page, opened from its title at `place`. -/
   | detail (work : Work) (place : Place)

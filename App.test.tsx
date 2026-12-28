@@ -357,7 +357,7 @@ test("a ranking asks the site for its filters, and none stands in for one that f
   const app = await start({}, 1600, narou(asked), {});
   await app.press("role:tab[見つける]");
   await app.press("絞り込み >> nth=1"); // The library has the first.
-  await app.press("ジャンル");
+  await app.press("label:/^ジャンル、/");
   await app.press("text:推理〔文芸〕");
   await app.wait(400); // The list of genres covers the page until it is gone.
   expect(asked.at(-1)?.get("genre")).toBe("304");
@@ -368,16 +368,20 @@ test("a ranking asks the site for its filters, and none stands in for one that f
   expect(app.texts()).not.toContain("dailypoint 304");
 });
 
-test("the results of a search name it, and back is to the form", async () => {
+test("a search opens over the tab, its results take the list's place, and back is to the list", async () => {
   const app = await start({}, 1600, narou([]), {});
   await app.press("検索 >> nth=0");
   await app.type("検索キーワード >> nth=0", "異世界");
   await app.press("text:検索する");
   expect(app.texts()).toContain("「異世界」の検索結果");
-  await app.back();
+  await app.wait(400); // The sheet covers the page until it is gone.
+  await app.press("検索条件を変更");
   expect(app.texts()).toContain("検索する");
+  await app.press("閉じる >> nth=0");
+  await app.wait(400);
   await app.back();
-  expect(app.texts()).not.toContain("検索する");
+  expect(app.texts()).not.toContain("「異世界」の検索結果");
+  expect(app.count(WORK)).toBe(1);
 });
 
 test("reading goes on past the part of the table of contents that is saved", async () => {

@@ -51,14 +51,20 @@ export function HomePage() {
           importantForAccessibility={active() === "library" ? "auto" : "no-hide-descendants"}
           style={tabStyle(active() === "library")}
         >
-          <LibraryPage onOpenExplore={() => active.set("explore")} />
+          <LibraryPage
+            active={active() === "library"}
+            onOpenExplore={() => active.set("explore")}
+          />
         </View>
         <View
           accessibilityElementsHidden={active() !== "explore"}
           importantForAccessibility={active() === "explore" ? "auto" : "no-hide-descendants"}
           style={tabStyle(active() === "explore")}
         >
-          <ExplorePage onOpenLibrary={() => active.set("library")} />
+          <ExplorePage
+            active={active() === "explore"}
+            onOpenLibrary={() => active.set("library")}
+          />
         </View>
         <View
           accessibilityElementsHidden={active() !== "history"}

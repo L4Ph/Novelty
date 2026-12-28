@@ -67,7 +67,6 @@ def placeName : Place → String
   | .library => "library"
   | .explore => "explore"
   | .history => "history"
-  | .search => "search"
   | .author => "author"
   | .downloads => "downloads"
 

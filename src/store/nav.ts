@@ -4,10 +4,10 @@
 //! its walks on the app.
 
 import { createNavStack } from "nsh/base";
-import type { Novel, SearchInput, Source } from "../data";
+import type { Novel, Source } from "../data";
 
 /** The lists of works. Home holds three of them at once, so a title is named with its place. */
-export type Place = "library" | "explore" | "history" | "search" | "author" | "downloads";
+export type Place = "library" | "explore" | "history" | "author" | "downloads";
 
 export interface WorkId {
   source: Source;
@@ -19,7 +19,6 @@ export type Route =
   | { name: "detail"; source: Source; workId: string; title: string; place: Place }
   /** `place` is unset when the episode was opened from its row. */
   | { name: "reader"; source: Source; workId: string; episode: number; place?: Place }
-  | { name: "search"; query: SearchInput }
   | { name: "author"; userId: number }
   | { name: "reader-settings" }
   | { name: "appearance-settings" }

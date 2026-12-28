@@ -2,6 +2,7 @@ import { Disclosure } from "../ui/Disclosure";
 import { computed, List, signal, Text, View } from "nsh";
 import * as data from "../data";
 import { NovelTile } from "../components/NovelTile";
+import { createSearch, SearchForm, SearchResults } from "../components/Search";
 import { SiteTabs } from "../components/SiteTabs";
 import { Button, IconButton } from "../ui/Button";
 import { EmptyState } from "../ui/EmptyState";
@@ -10,14 +11,15 @@ import { SelectField } from "../ui/SelectField";
 import { SwitchRow } from "../ui/SwitchRow";
 import { Tabs } from "../ui/Tabs";
 import { color, divider, flex1, row, screen, space, type } from "../ui/theme";
-import { libraryRevision, nav, settings } from "../store";
+import { libraryRevision, settings } from "../store";
 
-export function ExplorePage(props: { onOpenLibrary: () => void }) {
+export function ExplorePage(props: { active: boolean; onOpenLibrary: () => void }) {
   const source = signal<data.Source>("narou");
   const rankingType = signal("d");
   const onlyOngoing = signal(false);
   const genreId = signal("");
   const filterOpen = signal(false);
+  const search = createSearch(() => props.active);
   const pageCount = signal(1);
 
   const cache = new Map<string, { novels: data.Novel[]; hasMore: boolean; nextPage: number }>();
@@ -87,7 +89,11 @@ export function ExplorePage(props: { onOpenLibrary: () => void }) {
 
   return (
     <View style={screen()}>
-      <If when={settings().isOfflineMode}>
+      <SearchForm search={search} />
+      <If when={search.shown()}>
+        <SearchResults search={search} place="explore" />
+      </If>
+      <If when={!search.shown() && settings().isOfflineMode}>
         <EmptyState
           icon="cloud-off"
           title="オフラインモード中は検索・ランキングを利用できません"
@@ -97,7 +103,7 @@ export function ExplorePage(props: { onOpenLibrary: () => void }) {
           }
         />
       </If>
-      <If when={!settings().isOfflineMode}>
+      <If when={!search.shown() && !settings().isOfflineMode}>
         <View style={screen()}>
           <SiteTabs
             label="サイト"
@@ -108,11 +114,7 @@ export function ExplorePage(props: { onOpenLibrary: () => void }) {
               { value: "kakuyomu", label: "カクヨム" },
             ]}
           >
-            <IconButton
-              icon="search"
-              label="検索"
-              onPress={() => nav.push({ name: "search", query: { source: source() } })}
-            />
+            <IconButton icon="search" label="検索" onPress={() => search.ask(source())} />
             <IconButton
               icon="sliders-horizontal"
               label="絞り込み"
