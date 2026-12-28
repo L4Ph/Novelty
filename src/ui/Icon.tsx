@@ -69,6 +69,7 @@ export type IconTone =
   | "muted"
   | "primary"
   | "on-primary"
+  | "on-destructive"
   | "destructive"
   | "success"
   | "warning";
@@ -78,6 +79,7 @@ const TONES: Record<IconTone, () => string> = {
   muted: color.iconMuted,
   primary: color.iconPrimary,
   "on-primary": color.iconOnPrimary,
+  "on-destructive": color.onDestructive,
   destructive: color.iconDestructive,
   success: color.iconSuccess,
   warning: color.iconWarning,

@@ -40,11 +40,13 @@ export function Segmented(props: {
               gap: space.xs,
               borderRadius: radius.sm(),
               paddingHorizontal: space.md,
-              backgroundColor: active ? color.bg() : "transparent",
+              backgroundColor: active ? color.selected() : "transparent",
+              borderWidth: 1,
+              borderColor: active ? color.indicator() : "transparent",
               transitionProperty: "colors, transform",
               transitionDuration: motion.instant,
             }}
-            hoverStyle={{ backgroundColor: active ? color.bg() : color.rowHover() }}
+            hoverStyle={{ backgroundColor: active ? color.selected() : color.rowHover() }}
             activeStyle={{ scale: 0.98 }}
             focusVisibleStyle={focusRing()}
             disabledStyle={{ opacity: 0.4 }}

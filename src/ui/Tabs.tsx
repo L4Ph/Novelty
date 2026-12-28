@@ -18,7 +18,7 @@ export function Tabs(props: {
       indicatorStyle={
         props.indicator === false
           ? undefined
-          : { bottom: 0, height: 2, backgroundColor: color.primary() }
+          : { bottom: 0, height: 2, backgroundColor: color.indicator() }
       }
     >
       {props.options.map((option) => {

@@ -17,7 +17,7 @@ export function ProgressBar(props: { value: number; label?: string }) {
       indicatorStyle={{
         height: 8,
         borderRadius: radius.full(),
-        backgroundColor: color.primary(),
+        backgroundColor: color.indicator(),
       }}
     />
   );

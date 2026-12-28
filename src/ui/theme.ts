@@ -1,6 +1,11 @@
 import { colorScheme, platform, token, type InputStyle, type TextStyle, type ViewStyle } from "nsh";
 
-/** Semantic color tokens from theme.json (reactive when read in a style binding). */
+/**
+ * Semantic color tokens from theme.json (reactive when read in a style binding).
+ *
+ * The values are the ramps colorbase.app makes of the app icon's #66b9d2 (GMK Noel's Legends);
+ * new ones come from them too: https://colorbase.app/ja/tools/generator?color=66b9d2&tab=shade
+ */
 export const color = {
   bg: () => token("background"),
   fg: () => token("foreground"),
@@ -8,10 +13,13 @@ export const color = {
   cardFg: () => token("card-foreground"),
   popover: () => token("popover"),
   popoverFg: () => token("popover-foreground"),
+  /** The icon's blue, for faces only: as text it is too light. */
+  fill: () => token("fill"),
+  onFill: () => token("fill-foreground"),
+  fillHover: () => token("fill-hover"),
+  fillActive: () => token("fill-active"),
+  /** The blue that can be read. Android's own dialogs write with this token. */
   primary: () => token("primary"),
-  onPrimary: () => token("primary-foreground"),
-  primaryHover: () => token("primary-hover"),
-  primaryActive: () => token("primary-active"),
   primarySubtle: () => token("primary-subtle"),
   secondary: () => token("secondary"),
   onSecondary: () => token("secondary-foreground"),
@@ -19,8 +27,6 @@ export const color = {
   secondaryActive: () => token("secondary-active"),
   muted: () => token("muted"),
   mutedFg: () => token("muted-foreground"),
-  accent: () => token("accent"),
-  onAccent: () => token("accent-foreground"),
   destructive: () => token("destructive"),
   onDestructive: () => token("destructive-foreground"),
   destructiveHover: () => token("destructive-hover"),
@@ -34,6 +40,10 @@ export const color = {
   warningSubtle: () => token("warning-subtle"),
   border: () => token("border"),
   input: () => token("input"),
+  /** A switch, checkbox or radio that is off. */
+  off: () => token("off"),
+  /** What shows a state: how far, which one is chosen. */
+  indicator: () => token("indicator"),
   ring: () => token("ring"),
   rowHover: () => token("row-hover"),
   rowPressed: () => token("row-pressed"),
@@ -107,11 +117,18 @@ export const shadow = {
   popover: () =>
     colorScheme() === "dark"
       ? "0 4px 16px rgba(0, 0, 0, 0.45)"
-      : "0 4px 16px rgba(28, 27, 24, 0.12)",
+      : "0 4px 16px rgba(20, 37, 42, 0.12)",
   dialog: () =>
     colorScheme() === "dark"
       ? "0 12px 32px rgba(0, 0, 0, 0.55)"
-      : "0 12px 32px rgba(28, 27, 24, 0.18)",
+      : "0 12px 32px rgba(20, 37, 42, 0.18)",
+};
+
+/** White and `fill` are 2.2:1 apart, so the knob of a switch or slider brings its own edge. */
+export const knob: ViewStyle = {
+  backgroundColor: "#ffffff",
+  borderWidth: 1.5,
+  borderColor: "#335d69",
 };
 
 export const row: ViewStyle = { flexDirection: "row", alignItems: "center" };

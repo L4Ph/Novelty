@@ -37,7 +37,7 @@ export function RadioRow(props: {
                   justifyContent: "center",
                   borderRadius: radius.full(),
                   borderWidth: 2,
-                  borderColor: checked ? color.primary() : color.input(),
+                  borderColor: checked ? color.indicator() : color.off(),
                 }}
               >
                 <View
@@ -45,7 +45,7 @@ export function RadioRow(props: {
                     width: 10,
                     height: 10,
                     borderRadius: radius.full(),
-                    backgroundColor: color.primary(),
+                    backgroundColor: color.indicator(),
                     opacity: checked ? 1 : 0,
                   }}
                 />

@@ -1,6 +1,6 @@
 import { Text, View, type ViewRef } from "nsh";
 import { Switch } from "nsh/base";
-import { color, flex1, focusRing, radius, row, space, touchTarget, type } from "./theme";
+import { color, flex1, focusRing, knob, radius, row, space, touchTarget, type } from "./theme";
 
 /** A setting switch with label and optional description. */
 export function SwitchRow(props: {
@@ -50,14 +50,14 @@ export function SwitchRow(props: {
           alignItems: "flex-end",
         }}
         focusVisibleStyle={focusRing()}
-        trackClass="bg-input checked:bg-primary transition-colors motion-reduce:transition-none"
+        trackClass="bg-off checked:bg-fill transition-colors motion-reduce:transition-none"
         trackStyle={{ height: 28, width: 48, borderRadius: radius.full(), padding: 2 }}
         thumbClass="checked:translate-x-5 transition-transform motion-reduce:transition-none"
         thumbStyle={{
           width: 24,
           height: 24,
           borderRadius: radius.full(),
-          backgroundColor: color.card(),
+          ...knob,
         }}
         disabledStyle={{ opacity: 0.4 }}
       />

@@ -42,7 +42,7 @@ export function AppMenuItem(props: {
   disabled?: boolean;
   testID?: string;
 }) {
-  const fg = props.destructive === true ? color.destructive() : color.fg();
+  const fg = () => (props.destructive === true ? color.destructive() : color.fg());
   return (
     <BaseMenuItem
       onSelect={props.onSelect}
@@ -64,7 +64,7 @@ export function AppMenuItem(props: {
             tone={props.destructive === true ? "destructive" : "default"}
           />
         ) : null}
-        <Text style={{ ...type.body, ...flex1, color: fg }}>{props.label}</Text>
+        <Text style={{ ...type.body, ...flex1, color: fg() }}>{props.label}</Text>
       </>
     </BaseMenuItem>
   );

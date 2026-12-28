@@ -36,7 +36,7 @@ export function SelectField(props: SelectFieldProps) {
         testID={props.testID}
         popupStyle={popupSurface()}
         listStyle={{ paddingVertical: space.xs }}
-        itemClass="group rounded-sm focus:bg-row-hover selected:bg-selected"
+        itemClass="group rounded-sm focus:bg-row-hover selected:bg-muted"
         itemStyle={{ ...menuItem(), ...type.body, color: color.fg() }}
         renderItem={(entry) => (
           <View style={{ ...row, flex: 1, gap: space.sm }}>

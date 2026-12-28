@@ -17,11 +17,11 @@ interface VariantColors {
 
 const VARIANTS: Record<ButtonVariant, VariantColors> = {
   primary: {
-    bg: color.primary,
-    hover: color.primaryHover,
-    active: color.primaryActive,
-    border: null,
-    fg: color.onPrimary,
+    bg: color.fill,
+    hover: color.fillHover,
+    active: color.fillActive,
+    border: color.indicator,
+    fg: color.onFill,
     iconTone: "on-primary",
   },
   secondary: {
@@ -54,7 +54,7 @@ const VARIANTS: Record<ButtonVariant, VariantColors> = {
     active: color.destructiveActive,
     border: null,
     fg: color.onDestructive,
-    iconTone: "on-primary",
+    iconTone: "on-destructive",
   },
 };
 

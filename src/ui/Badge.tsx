@@ -5,7 +5,7 @@ export type BadgeTone = "neutral" | "primary" | "success" | "warning" | "danger"
 
 const TONES: Record<BadgeTone, () => { bg: string; fg: string }> = {
   neutral: () => ({ bg: color.muted(), fg: color.mutedFg() }),
-  primary: () => ({ bg: color.primarySubtle(), fg: color.onAccent() }),
+  primary: () => ({ bg: color.primarySubtle(), fg: color.primary() }),
   success: () => ({ bg: color.successSubtle(), fg: color.success() }),
   warning: () => ({ bg: color.warningSubtle(), fg: color.warning() }),
   danger: () => ({ bg: color.destructiveSubtle(), fg: color.destructive() }),
@@ -13,7 +13,8 @@ const TONES: Record<BadgeTone, () => { bg: string; fg: string }> = {
 
 /** Short state or classification label. */
 export function Badge(props: { label: string; tone?: BadgeTone }) {
-  const tone = TONES[props.tone ?? "neutral"]();
+  // Called in the style: a color read here would stay as it was when the theme changes.
+  const tone = () => TONES[props.tone ?? "neutral"]();
   return (
     <Text
       style={{
@@ -22,8 +23,8 @@ export function Badge(props: { label: string; tone?: BadgeTone }) {
         borderRadius: radius.sm(),
         paddingHorizontal: 6,
         paddingVertical: 2,
-        backgroundColor: tone.bg,
-        color: tone.fg,
+        backgroundColor: tone().bg,
+        color: tone().fg,
       }}
     >
       {props.label}

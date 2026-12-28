@@ -28,7 +28,7 @@ export function Loading(props: { label?: string; compact?: boolean }) {
           height: 6,
           width: "33%",
           borderRadius: radius.full(),
-          backgroundColor: color.primary(),
+          backgroundColor: color.indicator(),
           animationName: reduceMotion() ? undefined : "pulse",
           animationDuration: reduceMotion() ? undefined : "1.2s",
           animationIterationCount: reduceMotion() ? undefined : "infinite",

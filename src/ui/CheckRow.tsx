@@ -35,8 +35,8 @@ export function CheckRow(props: {
         height: 22,
         borderRadius: radius.sm(),
         borderWidth: 2,
-        borderColor: props.checked ? color.primary() : color.input(),
-        backgroundColor: props.checked ? color.primary() : "transparent",
+        borderColor: props.checked ? color.indicator() : color.off(),
+        backgroundColor: props.checked ? color.fill() : "transparent",
         ...center,
       }}
       indicator={props.checked ? <Icon name="check" size="sm" tone="on-primary" /> : <View />}

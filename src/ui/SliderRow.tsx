@@ -1,6 +1,6 @@
 import { Text, View } from "nsh";
 import { Slider } from "nsh/base";
-import { color, radius, space, type } from "./theme";
+import { color, knob, radius, space, type } from "./theme";
 
 /** A labeled slider with the current value. `onChange` previews, `onChangeEnd` commits. */
 export function SliderRow(props: {
@@ -36,15 +36,13 @@ export function SliderRow(props: {
         style={{ minHeight: 44 }}
         trackStyle={{ height: 32, justifyContent: "center" }}
         indicatorStyle={{ height: 6, borderRadius: radius.full(), backgroundColor: color.muted() }}
-        rangeStyle={{ borderRadius: radius.full(), backgroundColor: color.primary() }}
+        rangeStyle={{ borderRadius: radius.full(), backgroundColor: color.indicator() }}
         thumbClass="focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
         thumbStyle={{
           width: 24,
           height: 24,
           borderRadius: radius.full(),
-          borderWidth: 2,
-          borderColor: color.primary(),
-          backgroundColor: color.bg(),
+          ...knob,
         }}
         disabledStyle={{ opacity: 0.4 }}
       />
