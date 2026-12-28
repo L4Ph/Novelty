@@ -2,11 +2,8 @@
 
 import { Parsers } from "novelty-native";
 import { RANKING_TYPES } from "./catalog";
-import { fetchText, parseJson } from "./novels";
+import { fetchText, NAROU_OF, parseJson } from "./novels";
 import type { Novel, RankingFilter, SearchInput, Source } from "./types";
-
-const NAROU_OF =
-  "t-n-u-w-s-bg-g-k-gf-gl-nt-e-ga-l-ti-i-ir-ibl-igl-izk-its-iti-gp-dp-wp-mp-qp-yp-f-imp-r-a-ah-sa-ka-nu-ua";
 
 export async function searchNovels(
   query: SearchInput,

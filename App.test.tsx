@@ -243,6 +243,11 @@ describe("every control has a name and room for a finger", () => {
   }
 });
 
+test("Narou is asked for the keywords wherever a work is read", async () => {
+  const { NAROU_OF } = await import("./src/data/novels");
+  expect(NAROU_OF.split("-")).toContain("k");
+});
+
 test("a work that two pages of a site's list share is shown once", async () => {
   const { uniqueWorks } = await import("./src/data/catalog");
   const works = [novel(0), novel(1), { ...novel(0), title: "改題" }] as Parameters<

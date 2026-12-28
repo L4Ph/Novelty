@@ -4,8 +4,9 @@ import { Db, Parsers } from "novelty-native";
 import { NotFoundError, RetrievalError } from "./errors";
 import type { EpisodeMeta, Novel, NovelDetail, Source } from "./types";
 
-const NAROU_OF =
-  "t-n-u-w-s-g-gf-gl-nt-e-ga-l-ti-i-ir-ibl-igl-izk-its-iti-gp-dp-wp-mp-qp-yp-f-imp-r-a-ah-sa-ka-nu-ua";
+/** The fields asked of Narou's API: every one the parser reads. */
+export const NAROU_OF =
+  "t-n-u-w-s-bg-g-k-gf-gl-nt-e-ga-l-ti-i-ir-ibl-igl-izk-its-iti-gp-dp-wp-mp-qp-yp-f-imp-r-a-ah-sa-ka-nu-ua";
 
 export async function fetchText(url: string): Promise<string> {
   let response: Response;
