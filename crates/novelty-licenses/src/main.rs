@@ -32,8 +32,8 @@ struct Package {
     license: String,
     /// `owner/name` on GitHub.
     repository: String,
-    /// One of the app's own crates.
-    own: bool,
+    /// Where it is, when Cargo took it from a directory and not from its registry.
+    path: Option<PathBuf>,
 }
 
 impl Package {
@@ -53,8 +53,18 @@ impl Package {
                 .join("/")
                 .trim_end_matches(".git")
                 .to_owned(),
-            own: package.next().is_some_and(|path| path.starts_with("(/")),
+            path: package
+                .next()
+                .filter(|path| path.starts_with("(/"))
+                .map(|path| path.trim_matches(['(', ')']).into()),
         })
+    }
+
+    /// One of the app's own crates. `nsh add` keeps those of others in directories too.
+    fn own(&self) -> bool {
+        self.path
+            .as_ref()
+            .is_some_and(|path| !path.to_string_lossy().contains("/.nsh/nshms/"))
     }
 }
 
@@ -90,7 +100,8 @@ fn check_compiled(root: &Path, packages: &BTreeSet<Package>) -> Result<()> {
         };
         for entry in built {
             let name = entry?.file_name().to_string_lossy().into_owned();
-            if !names.contains(name.as_str()) {
+            // NSH names the crate around the app after its extensions: an old one may lie there.
+            if !name.starts_with("nsh-app-") && !names.contains(name.as_str()) {
                 return Err(format!("{name} is compiled for {target}: add its feature").into());
             }
         }
@@ -141,10 +152,15 @@ fn license_files(dir: &Path, found: &mut Vec<PathBuf>) -> Result<()> {
 /// The texts in the crate or, when it has none, its repository's from `texts/`.
 fn texts_of(package: &Package, sources: &[PathBuf], kept: &Path) -> Result<Vec<String>> {
     let dir = format!("{}-{}", package.name, package.version);
-    let dir = sources
-        .iter()
-        .map(|source| source.join(&dir))
-        .find(|dir| dir.is_dir())
+    let dir = package
+        .path
+        .clone()
+        .or_else(|| {
+            sources
+                .iter()
+                .map(|source| source.join(&dir))
+                .find(|dir| dir.is_dir())
+        })
         .ok_or_else(|| format!("{dir} is not in Cargo's registry"))?;
     let mut files = Vec::new();
     license_files(&dir, &mut files)?;
@@ -252,7 +268,7 @@ fn main() -> Result<()> {
     let sources = fs::read_dir(Path::new(&home).join("registry/src"))?
         .map(|entry| Ok(entry?.path()))
         .collect::<Result<Vec<_>>>()?;
-    for package in packages.iter().filter(|package| !package.own) {
+    for package in packages.iter().filter(|package| !package.own()) {
         let texts = texts_of(package, &sources, &kept)?;
         page.add(&package.name, &package.license, texts);
     }
@@ -277,8 +293,12 @@ mod tests {
         );
         assert_eq!(package.license, "MIT OR Apache-2.0");
         assert_eq!(package.repository, "reem/rust-mac");
-        assert!(!package.own);
-        assert!(Package::parse("novelty-db v0.1.0 (/src/novelty-db)||").is_some_and(|p| p.own));
+        assert!(!package.own());
+        let own = |line| Package::parse(line).is_some_and(|package| package.own());
+        assert!(own("novelty-db v0.1.0 (/src/novelty-db)||"));
+        assert!(!own(
+            "nsh-icon v0.2.6 (/home/me/.nsh/nshms/nsh-icon/0.2.6)|Apache-2.0|"
+        ));
     }
 
     #[test]
