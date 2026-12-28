@@ -1,74 +1,127 @@
-import { AlertDialog as BaseAlertDialog, Dialog as BaseDialog } from "nsh/base";
-import { Clipboard, type ViewStyle } from "nsh";
+import { Clipboard, Scroll, signal, View, type ViewStyle } from "nsh";
+import { Dialog as BaseDialog } from "nsh/base";
 import type { AppError } from "../data/errors";
+import { Button, type ButtonVariant } from "./Button";
 import { Loading } from "./Loading";
 import { Txt } from "./Txt";
-import { popup, scrim, space } from "./theme";
+import { popup, row, scrim, space } from "./theme";
 
 const styles = {
-  blocking: (): ViewStyle => ({
+  panel: (): ViewStyle => ({
     ...popup(),
-    alignItems: "center",
-    maxWidth: 320,
+    margin: "auto",
+    width: "88%",
+    maxWidth: 400,
+    maxHeight: "80%",
+    gap: space.md,
     padding: space.xl,
   }),
+  text: { flexShrink: 1 } as ViewStyle,
+  actions: {
+    ...row,
+    flexWrap: "wrap",
+    justifyContent: "flex-end",
+    gap: space.sm,
+    paddingTop: space.sm,
+  } as ViewStyle,
 };
 
-export interface ConfirmOptions {
+interface Question {
+  title: string;
+  description: string;
+  /** The last is the main one, at the right. */
+  actions: { id: string; label: string; variant: ButtonVariant }[];
+}
+
+const question = signal<Question | null>(null);
+const open = signal(false);
+let answer: (id: string | null) => void = () => undefined;
+
+/** Resolves with the action pressed, or null when it is left without one. */
+function ask(next: Question): Promise<string | null> {
+  answer(null);
+  question.set(next);
+  open.set(true);
+  return new Promise((resolve) => {
+    answer = resolve;
+  });
+}
+
+function close(id: string | null): void {
+  open.set(false);
+  answer(id);
+}
+
+/** Where every question of the app is asked: the same on each platform. */
+export function DialogHost() {
+  return (
+    <BaseDialog
+      open={open()}
+      onOpenChange={(e) => {
+        if (!e.open) close(null);
+      }}
+      animation="fade"
+      role="alertdialog"
+      accessibilityLabel={question()?.title ?? ""}
+      accessibilityDescription={question()?.description}
+      backdropStyle={{ backgroundColor: scrim }}
+      style={styles.panel()}
+    >
+      <Txt kind="title" role="header" accessibilityLevel={2}>
+        {question()?.title ?? ""}
+      </Txt>
+      <Scroll style={styles.text}>
+        <Txt>{question()?.description ?? ""}</Txt>
+      </Scroll>
+      <View style={styles.actions}>
+        {(question()?.actions ?? []).map((action) => (
+          <Button label={action.label} variant={action.variant} onPress={() => close(action.id)} />
+        ))}
+      </View>
+    </BaseDialog>
+  );
+}
+
+/** Resolves true when confirmed. */
+export const confirmAction = async (options: {
   title: string;
   description: string;
   confirmLabel: string;
-  cancelLabel?: string;
   destructive?: boolean;
-  presentation?: "alert" | "actionSheet";
-}
-
-/** Shows a system confirmation dialog; resolves true when confirmed. */
-export async function confirmAction(options: ConfirmOptions): Promise<boolean> {
-  const result = await BaseAlertDialog.show({
+}): Promise<boolean> =>
+  (await ask({
     title: options.title,
     description: options.description,
-    presentation: options.presentation,
     actions: [
-      { label: options.cancelLabel ?? "キャンセル", role: "cancel", id: "cancel" },
+      { id: "cancel", label: "キャンセル", variant: "text" },
       {
-        label: options.confirmLabel,
-        role: options.destructive === true ? "destructive" : "default",
         id: "confirm",
+        label: options.confirmLabel,
+        variant: options.destructive === true ? "destructive" : "primary",
       },
     ],
-  });
-  return result.action === "confirm";
-}
+  })) === "confirm";
 
-/** Shows a system alert with an OK action. */
 export async function showAlert(title: string, description: string): Promise<void> {
-  await BaseAlertDialog.show({
-    title,
-    description,
-    actions: [{ label: "OK", role: "cancel", id: "ok" }],
-  });
+  await ask({ title, description, actions: [{ id: "ok", label: "OK", variant: "primary" }] });
 }
 
-/** Shows an error dialog: summary, detail and a copy action. */
+/** What failed, with the detail to copy for a report. */
 export async function showError(error: AppError): Promise<void> {
-  const description = error.detail
-    ? `${error.message}\n\n${error.detail.slice(0, 800)}`
-    : error.message;
-  const result = await BaseAlertDialog.show({
-    title: error.title,
-    description,
+  const { title, message, detail } = error;
+  const pressed = await ask({
+    title,
+    description: detail ? `${message}\n\n${detail.slice(0, 800)}` : message,
     actions: [
-      ...(error.detail ? [{ label: "詳細をコピー", id: "copy" as const }] : []),
-      { label: "OK", role: "cancel" as const, id: "ok" },
+      ...(detail ? [{ id: "copy", label: "詳細をコピー", variant: "text" as const }] : []),
+      { id: "ok", label: "OK", variant: "primary" },
     ],
   });
-  if (result.action === "copy" && error.detail) {
-    try {
-      await Clipboard.writeText(error.detail);
-    } catch {
-      // Copy is best effort; the dialog already showed the detail.
-    }
+  if (pressed !== "copy" || !detail) return;
+  try {
+    await Clipboard.writeText(detail);
+  } catch {
+    // Copying is best effort; the dialog already showed the detail.
   }
 }
 
@@ -84,7 +137,7 @@ export function BlockingDialog(props: { label: string | null }) {
       closeOnBackdropPress={false}
       closeOnSwipe={false}
       backdropStyle={{ backgroundColor: scrim }}
-      style={styles.blocking()}
+      style={styles.panel()}
     >
       <Loading label={props.label ?? "処理中"} />
       <Txt kind="small" tone="muted" role="status" style={{ textAlign: "center" }}>

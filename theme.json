@@ -5,22 +5,14 @@
       "font-mono": "ui-monospace, monospace"
     },
     "light": {
-      "background": "#F6F2E7",
+      "background": "#FFFCF0",
       "foreground": "#1B262C",
-      "destructive": "#934747",
-      "popover": "#F6F2E7",
-      "popover-foreground": "#1B262C",
-      "primary": "#1B262C",
-      "muted-foreground": "#5D6364"
+      "destructive": "#934747"
     },
     "dark": {
       "background": "#1B262C",
-      "foreground": "#F6F2E7",
-      "destructive": "#E4A3A3",
-      "popover": "#1B262C",
-      "popover-foreground": "#F6F2E7",
-      "primary": "#F6F2E7",
-      "muted-foreground": "#B4B5AF"
+      "foreground": "#FFFCF0",
+      "destructive": "#E4A3A3"
     }
   }
 }

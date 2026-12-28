@@ -233,7 +233,7 @@ export function DetailPage(props: {
     const ok = await confirmAction({
       title: "ライブラリから削除",
       description: `「${d.novel.title ?? "タイトルなし"}」をライブラリから削除します。保存済みの本文は残ります。`,
-      confirmLabel: "ライブラリから削除",
+      confirmLabel: "削除",
       destructive: true,
     });
     if (!ok) return;

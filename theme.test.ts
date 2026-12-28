@@ -20,10 +20,10 @@ const { light, dark } = theme.cssVars;
 test("paper and ink only change places in the dark", () => {
   expect([dark.background, dark.foreground]).toEqual([light.foreground, light.background]);
   // As https://colorbase.app/ja/tools/contrast-checker measures the two.
-  expect(ratio(light.background, light.foreground).toFixed(1)).toBe("13.8");
+  expect(ratio(light.background, light.foreground).toFixed(1)).toBe("15.0");
 });
 
-describe("what is mixed of them can be read, and the system's dialogs have the same colors", () => {
+describe("what is mixed of them can be read", () => {
   for (const [mode, c] of Object.entries(theme.cssVars).filter(([name]) => name !== "theme") as [
     string,
     typeof light,
@@ -35,12 +35,6 @@ describe("what is mixed of them can be read, and the system's dialogs have the s
         (text) => ratio(text, c.background) < 4.5 || ratio(text, pressed) < 4.5,
       );
       expect(low).toEqual([]);
-      expect([c.popover, c["popover-foreground"], c.primary, c["muted-foreground"]]).toEqual([
-        c.background,
-        c.foreground,
-        c.foreground,
-        muted.toUpperCase(),
-      ]);
     });
   }
 });

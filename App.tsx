@@ -15,7 +15,7 @@ import { LicensePage, LicensesPage } from "./src/pages/LicensesPage";
 import { ReaderPage } from "./src/pages/ReaderPage";
 import { RecoveryPage } from "./src/pages/RecoveryPage";
 import { StoragePage } from "./src/pages/StoragePage";
-import { BlockingDialog } from "./src/ui/Dialog";
+import { BlockingDialog, DialogHost } from "./src/ui/Dialog";
 import { Loading } from "./src/ui/Loading";
 import { ToastViewport } from "./src/ui/Toast";
 import { Txt } from "./src/ui/Txt";
@@ -117,6 +117,7 @@ function App() {
           }}
         </NavStack>
       </If>
+      <DialogHost />
       <BlockingDialog label={blockingLabel()} />
       <ToastViewport entries={toastEntries()} />
     </View>

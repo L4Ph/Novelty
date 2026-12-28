@@ -371,6 +371,22 @@ test("a ranking asks the site for its filters, and none stands in for one that f
   expect(app.texts()).not.toContain("dailypoint 304");
 });
 
+test("deleting is asked for first, and leaving the question deletes nothing", async () => {
+  const deleted: unknown[] = [];
+  const app = await start({ "Db.deleteHistory": async (...work) => void deleted.push(work) });
+  await app.press("role:tab[履歴]");
+  await app.press("履歴から削除 >> nth=0");
+  await app.press("role:button[キャンセル]");
+  await app.wait(400);
+  await app.press("履歴から削除 >> nth=0");
+  await app.back();
+  await app.wait(400);
+  expect(deleted).toEqual([]);
+  await app.press("履歴から削除 >> nth=0");
+  await app.press("role:button[削除]");
+  expect(deleted).toEqual([["narou", "n1"]]);
+});
+
 test("a search opens over the tab, its results take the list's place, and back is to the list", async () => {
   const app = await start({}, 1600, narou([]), {});
   await app.press("検索 >> nth=0");

@@ -19,7 +19,7 @@ async function confirmRemove(novel: data.Novel, deleteDownloads: boolean) {
     description: deleteDownloads
       ? `「${title}」をライブラリから削除し、保存済みの本文も削除します。`
       : `「${title}」をライブラリから削除します。保存済みの本文は残ります。`,
-    confirmLabel: deleteDownloads ? "削除" : "ライブラリから削除",
+    confirmLabel: "削除",
     destructive: deleteDownloads,
   });
   if (!ok) return;

@@ -21,7 +21,7 @@ const fg = () => token("foreground");
 /**
  * Two colors, paper and ink, that change places in the dark; the rest is mixed of them. What is on
  * or the main button is ink with paper on it. Red is for what deletes and what failed.
- * theme.json names some more after these, for the dialogs Android draws itself.
+ * The paper is Flexoki's, made for reading on screens: https://stephango.com/flexoki (MIT).
  */
 export const color = {
   bg,

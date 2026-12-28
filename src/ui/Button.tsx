@@ -14,8 +14,8 @@ import {
   touchTarget,
 } from "./theme";
 
-/** `primary` is the one main action of a screen, `outline` any other, `text` a quiet one. */
-export type ButtonVariant = "primary" | "outline" | "text";
+/** `primary` is the one main action of a screen, `destructive` that one when it deletes, `outline` any other, `text` a quiet one. */
+export type ButtonVariant = "primary" | "destructive" | "outline" | "text";
 
 const styles = {
   button: (variant: ButtonVariant): ViewStyle => ({
@@ -42,6 +42,7 @@ const styles = {
 
 const FACES: Record<ButtonVariant, () => ViewStyle> = {
   primary: () => ({ backgroundColor: color.fg() }),
+  destructive: () => ({ backgroundColor: color.destructive() }),
   outline: () => ({ borderWidth: 1.5, borderColor: color.mutedFg() }),
   text: () => ({}),
 };
@@ -56,14 +57,15 @@ export function Button(props: {
   style?: ViewStyle;
 }) {
   const variant = props.variant ?? "primary";
-  const tone = variant === "primary" ? "inverse" : "default";
+  const filled = variant === "primary" || variant === "destructive";
+  const tone = filled ? "inverse" : "default";
   return (
     <BaseButton
       onPress={props.onPress}
       disabled={props.disabled === true}
       accessibilityLabel={props.label}
       style={[styles.button(variant), props.style]}
-      activeStyle={variant === "primary" ? { opacity: 0.8 } : pressed()}
+      activeStyle={filled ? { opacity: 0.8 } : pressed()}
       focusVisibleStyle={focusRing()}
       disabledStyle={styles.disabled}
     >
