@@ -40,7 +40,7 @@ pub(crate) fn class_of_char(ch: char) -> Cls {
         return Cls::Sutegana;
     }
     let code = ch as u32;
-    if code == 0x30FC || ch == '丨' {
+    if "ー丨〜～".contains(ch) {
         return Cls::Prolonged;
     }
     if "！？!?︕︖".contains(ch) {

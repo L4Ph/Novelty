@@ -283,3 +283,82 @@ fn vertical_layout_emits_tcy_rotated_ruby_and_kenten_ops() {
     let tcy = ops.iter().find(|op| op["text"] == "12").unwrap();
     assert!(tcy["rotate"].is_null());
 }
+
+#[test]
+fn middle_dots_stay_dots_and_wave_dashes_are_turned() {
+    let elements = vec![
+        Element::Text("ア・イ〜".into()),
+        Element::Ruby {
+            base: "猫".into(),
+            ruby: "ね～".into(),
+        },
+        Element::Kenten {
+            base: "犬".into(),
+            mark: "・".into(),
+        },
+    ];
+    let layout = layout_vertical(&elements, 16.0, 1.5, 400.0, 600.0, true, true);
+    let ops = layout["pages"][0].as_array().unwrap();
+    let drawn: Vec<(&str, bool)> = ops
+        .iter()
+        .map(|op| (op["text"].as_str().unwrap(), op["rotate"] == true))
+        .collect();
+    assert_eq!(
+        drawn,
+        [
+            ("ア", false),
+            ("・", false),
+            ("イ", false),
+            ("〜", true),
+            ("猫", false),
+            ("ね", false),
+            ("～", true),
+            ("犬", false),
+            ("・", false),
+        ]
+    );
+}
+
+/// Whatever the height, no character is lost, and no column starts with 。 or ends with 「.
+#[test]
+fn columns_break_where_they_may_and_keep_every_character() {
+    let text = "婚約破棄された悪役令嬢ですが、そういう女、前のグループにもいました。\n\
+                「えっ！？」と言った。「うそ、でしょう？」\nうわぁぁぁぁぁぁぁぁぁぁぁぁぁぁ。";
+    for height in 3_u8..40 {
+        let layout = layout_vertical(
+            &[Element::Text(text.into())],
+            10.0,
+            1.5,
+            400.0,
+            f32::from(height).mul_add(10.0, 5.0),
+            true,
+            false,
+        );
+        let mut columns: Vec<(String, String)> = Vec::new();
+        for op in layout["pages"][0].as_array().unwrap() {
+            // Columns are 15 wide; a character stands inside its own.
+            let column = format!("{:.0}", (op["x"].as_f64().unwrap() / 15.0).floor());
+            let ch = op["text"].as_str().unwrap();
+            match columns.last_mut() {
+                Some((at, run)) if *at == column => run.push_str(ch),
+                _ => columns.push((column, ch.to_string())),
+            }
+        }
+        let drawn: String = columns.iter().map(|(_, run)| run.as_str()).collect();
+        let whole: String = parse_text(text)
+            .iter()
+            .filter_map(|t| match t {
+                Token::Char(ch) => Some(*ch),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(drawn, whole, "height {height}");
+        for (_, run) in columns.iter().filter(|_| height > 3) {
+            assert!(
+                !run.starts_with(['︒', '︑', '﹂', '︕', '︖']),
+                "height {height}: {run}"
+            );
+            assert!(!run.ends_with('﹁'), "height {height}: {run}");
+        }
+    }
+}

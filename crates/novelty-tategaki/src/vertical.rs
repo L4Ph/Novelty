@@ -195,11 +195,8 @@ fn adjust(
     max_height: f32,
     em: f32,
 ) -> Vec<Placed> {
-    if placed.len() < 2 || is_last {
-        return placed;
-    }
     let remaining = max_height - used;
-    if remaining.abs() < 0.01 {
+    if placed.len() < 2 || remaining.abs() < 0.01 || (is_last && remaining > 0.0) {
         return placed;
     }
     if remaining > 0.0 {
@@ -260,6 +257,34 @@ fn make_column(placed: Vec<Placed>, line_pitch: f32) -> Column {
     }
 }
 
+/// How many of the items a column keeps, `next` being the class of what follows them. An item sent
+/// on takes with it whatever may not be parted from it. Where that reaches back too far, as in
+/// ぁぁぁぁ。, small kana and ー start a column after all (JLREQ 3.1.7 lets them); failing that the
+/// column is just filled.
+fn column_break(placed: &[Placed], next: Option<Cls>, max_height: f32, em: f32) -> usize {
+    let mut slack = 0.0_f32;
+    let mut full = 1;
+    for (i, item) in placed.iter().enumerate().skip(1) {
+        slack = aki(placed[i - 1].measured.last, item.measured.first).mul_add(em, slack);
+        if column_bottom(&placed[..=i]) - slack <= max_height + 0.01 {
+            full = i + 1;
+        }
+    }
+    let find = |may_start: fn(Cls) -> bool| {
+        (1..=full).rev().take(4).find(|&n| {
+            let after = placed.get(n).map(|p| p.measured.first).or(next);
+            after.is_none_or(|cls| {
+                may_start(cls) && !is_tail_prohibited(placed[n - 1].measured.last)
+            })
+        })
+    };
+    find(|cls| !is_head_prohibited(cls))
+        .or_else(|| {
+            find(|cls| !is_head_prohibited(cls) || matches!(cls, Cls::Sutegana | Cls::Prolonged))
+        })
+        .unwrap_or(full)
+}
+
 fn build_columns(tokens: &[Token], max_height: f32, em: f32, line_pitch: f32) -> Vec<Column> {
     let mut columns = Vec::new();
     let mut index = 0_usize;
@@ -276,14 +301,8 @@ fn build_columns(tokens: &[Token], max_height: f32, em: f32, line_pitch: f32) ->
         }
         let mut placed: Vec<Placed> = Vec::new();
         let mut used = 0.0_f32;
-        let mut ended_by_newline = false;
-        while index < tokens.len() {
-            if matches!(tokens[index], Token::NewLine) {
-                index += 1;
-                pending_empty = true;
-                ended_by_newline = true;
-                break;
-            }
+        let mut next = None;
+        while index < tokens.len() && !matches!(tokens[index], Token::NewLine) {
             let measured = measure(&tokens[index], em, max_height);
             let gap = if placed.is_empty() {
                 0.0
@@ -292,11 +311,7 @@ fn build_columns(tokens: &[Token], max_height: f32, em: f32, line_pitch: f32) ->
             };
             let needed = used + gap + measured.advance;
             if needed > max_height && !placed.is_empty() && !is_head_prohibited(measured.first) {
-                if placed.len() > 1 && is_tail_prohibited(placed.last().unwrap().measured.last) {
-                    placed.pop();
-                    index -= 1;
-                    used = column_bottom(&placed);
-                }
+                next = Some(measured.first);
                 break;
             }
             let inline_offset = used + gap;
@@ -308,21 +323,28 @@ fn build_columns(tokens: &[Token], max_height: f32, em: f32, line_pitch: f32) ->
             used = inline_offset + placed.last().unwrap().measured.advance;
             index += 1;
         }
+        if !placed.is_empty() {
+            let kept = column_break(&placed, next, max_height, em);
+            index -= placed.len() - kept;
+            placed.truncate(kept);
+        }
+        // Only now is it known whether the paragraph ends here.
+        let is_last = matches!(tokens.get(index), None | Some(Token::NewLine));
+        if index < tokens.len() && is_last {
+            index += 1;
+            pending_empty = true;
+        }
         if placed.is_empty() {
             if pending_empty {
                 continue;
             }
             break;
         }
-        let is_last = ended_by_newline || index >= tokens.len();
-        let mut adjusted = adjust(placed, used, is_last, max_height, em);
-        let mut final_used = column_bottom(&adjusted);
-        while adjusted.len() > 1 && final_used > max_height + 0.01 {
-            adjusted.pop();
-            index -= 1;
-            final_used = column_bottom(&adjusted);
-        }
-        columns.push(make_column(adjusted, line_pitch));
+        let used = column_bottom(&placed);
+        columns.push(make_column(
+            adjust(placed, used, is_last, max_height, em),
+            line_pitch,
+        ));
         if index >= tokens.len() && !pending_empty {
             break;
         }
@@ -347,13 +369,22 @@ fn rotated_op(text: &str, x: f32, y: f32, size: f32, scale: f32) -> Value {
     })
 }
 
+/// One upright character. Few fonts have a vertical wave dash, so the horizontal one is turned.
+fn char_op(ch: char, x: f32, y: f32, size: f32) -> Value {
+    if matches!(ch, '〜' | '～') {
+        rotated_op(&ch.to_string(), x, y, size, 1.0)
+    } else {
+        text_op(&ch.to_string(), x, y, size)
+    }
+}
+
 fn emit_item(p: &Placed, x: f32, em: f32, ops: &mut Vec<Value>) {
     let y = p.inline_offset;
     match &p.measured.kind {
         Kind::Char(ch) => {
             let extent = char_extent(*ch, em);
             let dx = x + (p.measured.base_extent - extent) / 2.0;
-            ops.push(text_op(&ch.to_string(), dx, y, em));
+            ops.push(char_op(*ch, dx, y, em));
         }
         Kind::Tcy(text) => {
             ops.push(text_op(text, x, y, em));
@@ -371,7 +402,7 @@ fn emit_item(p: &Placed, x: f32, em: f32, ops: &mut Vec<Value>) {
             for (i, ch) in base.iter().enumerate() {
                 let extent = char_extent(*ch, em);
                 let dx = x + (base_width - extent) / 2.0;
-                ops.push(text_op(&ch.to_string(), dx, (i as f32).mul_add(em, y), em));
+                ops.push(char_op(*ch, dx, (i as f32).mul_add(em, y), em));
             }
             if ruby.is_empty() {
                 return;
@@ -403,7 +434,7 @@ fn emit_item(p: &Placed, x: f32, em: f32, ops: &mut Vec<Value>) {
                     }
                     _ => (i as f32).mul_add(ruby_advance + gap, y + start),
                 };
-                ops.push(text_op(&ch.to_string(), dx, dy, ruby_size));
+                ops.push(char_op(*ch, dx, dy, ruby_size));
             }
         }
         Kind::Kenten { base, mark } => {
@@ -414,10 +445,10 @@ fn emit_item(p: &Placed, x: f32, em: f32, ops: &mut Vec<Value>) {
                 let extent = char_extent(*ch, em);
                 let dx = x + (base_width - extent) / 2.0;
                 let dy = (i as f32).mul_add(em, y);
-                ops.push(text_op(&ch.to_string(), dx, dy, em));
+                ops.push(char_op(*ch, dx, dy, em));
                 let mark_x = dx + extent;
                 let mark_y = dy + (em - mark_height) / 2.0;
-                ops.push(text_op(&mark.to_string(), mark_x, mark_y, mark_size));
+                ops.push(char_op(*mark, mark_x, mark_y, mark_size));
             }
         }
         Kind::Empty => {}
