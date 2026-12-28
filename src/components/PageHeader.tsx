@@ -38,6 +38,8 @@ export function TabHeader(props: { title: string; children?: JSX.Element }) {
       <Text
         role="header"
         accessibilityLevel={1}
+        // Large as it is: doubled, it would break in two on the narrowest phones.
+        maxFontSizeMultiplier={1.5}
         style={{ ...flex1, ...type.display, color: color.fg() }}
       >
         {props.title}

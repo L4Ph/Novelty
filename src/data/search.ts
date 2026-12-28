@@ -5,6 +5,9 @@ import { RANKING_TYPES } from "./catalog";
 import { fetchText, NAROU_OF, parseJson } from "./novels";
 import type { Novel, RankingFilter, SearchInput, Source } from "./types";
 
+/** Narou's API starts no list past its 2000th work. */
+const NAROU_LAST_START = 2000;
+
 export async function searchNovels(
   query: SearchInput,
   page: number,
@@ -46,49 +49,37 @@ export async function fetchRankingPage(
   page: number,
   filter: RankingFilter,
 ): Promise<{ novels: Novel[]; nextPage: number; hasMore: boolean }> {
-  const lim = 20;
   if (source === "narou") {
-    const order = RANKING_TYPES.narou.find((t) => t.id === typeId)?.path ?? "dailypoint";
-    const out: Novel[] = [];
-    let currentPage = page;
-    let hasMoreOnServer = true;
-    let pagesFetched = 0;
-    while (out.length < lim && hasMoreOnServer && pagesFetched < 5) {
-      const params = new URLSearchParams({
-        order,
-        out: "json",
-        of: NAROU_OF,
-        lim: String(lim),
-        st: String((currentPage - 1) * lim + 1),
-      });
-      const text = await fetchText(`https://api.syosetu.com/novelapi/api/?${params.toString()}`);
-      const result = parseJson(
-        "なろうランキング",
-        () => JSON.parse(Parsers.narouApi(text)) as { novels: Novel[] },
-      );
-      hasMoreOnServer = result.novels.length >= lim;
-      for (const novel of result.novels) {
-        if (filter.showOnlyOngoing && novel.end !== 1) continue;
-        if (filter.genreId !== null && novel.genreId !== filter.genreId) continue;
-        out.push(novel);
-      }
-      currentPage += 1;
-      pagesFetched += 1;
-    }
-    return { novels: out, nextPage: currentPage, hasMore: hasMoreOnServer || out.length >= lim };
+    const lim = 20;
+    const params = new URLSearchParams({
+      order: RANKING_TYPES.narou.find((t) => t.id === typeId)?.path ?? "dailypoint",
+      out: "json",
+      of: NAROU_OF,
+      lim: String(lim),
+      st: String((page - 1) * lim + 1),
+    });
+    if (filter.showOnlyOngoing) params.set("type", "r");
+    if (filter.genreId !== null) params.set("genre", filter.genreId);
+    const text = await fetchText(`https://api.syosetu.com/novelapi/api/?${params.toString()}`);
+    const { novels } = parseJson(
+      "なろうランキング",
+      () => JSON.parse(Parsers.narouApi(text)) as { novels: Novel[] },
+    );
+    const hasMore = novels.length >= lim && page * lim < NAROU_LAST_START;
+    return { novels, nextPage: page + 1, hasMore };
   }
   const path = RANKING_TYPES.kakuyomu.find((t) => t.id === typeId)?.path ?? typeId;
+  const genre = filter.genreId?.toLowerCase() ?? "all";
   const params = new URLSearchParams({ work_variation: "long" });
   if (page > 1) params.set("page", String(page));
-  const html = await fetchText(`https://kakuyomu.jp/rankings/all/${path}?${params.toString()}`);
+  const html = await fetchText(
+    `https://kakuyomu.jp/rankings/${genre}/${path}?${params.toString()}`,
+  );
   const result = parseJson(
     "カクヨムランキング",
     () => JSON.parse(Parsers.kakuyomuRanking(html)) as { hasNextPage: boolean; novels: Novel[] },
   );
-  const filtered = result.novels.filter((novel) => {
-    if (filter.showOnlyOngoing && novel.end !== 1) return false;
-    if (filter.genreId !== null && novel.genreId !== filter.genreId) return false;
-    return true;
-  });
-  return { novels: filtered, nextPage: page + 1, hasMore: result.hasNextPage };
+  // Kakuyomu's rankings know no "still running".
+  const novels = result.novels.filter((novel) => !filter.showOnlyOngoing || novel.end === 1);
+  return { novels, nextPage: page + 1, hasMore: result.hasNextPage };
 }

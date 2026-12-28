@@ -12,6 +12,11 @@ export interface Novel {
   genreId?: string | null;
   keyword?: string | null;
   allPoint?: number | null;
+  globalPoint?: number | null;
+  dailyPoint?: number | null;
+  weeklyPoint?: number | null;
+  monthlyPoint?: number | null;
+  quarterPoint?: number | null;
   generalAllNo?: number | null;
   addedAt?: number | null;
   lastEpisodeId?: number | null;
@@ -51,7 +56,6 @@ export interface DownloadSummary {
   source: Source;
   workId: string;
   successCount: number;
-  failureCount: number;
   totalEpisodes: number;
   novel: Novel;
 }

@@ -41,13 +41,17 @@ export const GENRES: Record<Source, { id: string; name: string }[]> = {
   ],
 };
 
-export const RANKING_TYPES: Record<Source, { id: string; label: string; path: string }[]> = {
+/** `point` is what a ranking is ordered by, where the site tells it. */
+export const RANKING_TYPES: Record<
+  Source,
+  { id: string; label: string; path: string; point?: keyof Novel & `${string}Point` }[]
+> = {
   narou: [
-    { id: "d", label: "日間", path: "dailypoint" },
-    { id: "w", label: "週間", path: "weeklypoint" },
-    { id: "m", label: "月間", path: "monthlypoint" },
-    { id: "q", label: "四半期", path: "quarterpoint" },
-    { id: "all", label: "累計", path: "hyoka" },
+    { id: "d", label: "日間", path: "dailypoint", point: "dailyPoint" },
+    { id: "w", label: "週間", path: "weeklypoint", point: "weeklyPoint" },
+    { id: "m", label: "月間", path: "monthlypoint", point: "monthlyPoint" },
+    { id: "q", label: "四半期", path: "quarterpoint", point: "quarterPoint" },
+    { id: "all", label: "累計", path: "hyoka", point: "globalPoint" },
   ],
   kakuyomu: [
     { id: "daily", label: "日間", path: "daily" },
@@ -117,8 +121,7 @@ export function statusLabel(novel: Novel): string {
   return "完結";
 }
 
-export function metaText(novel: Novel): string {
-  const point = novel.allPoint;
+export function metaText(novel: Novel, point = novel.allPoint): string {
   if (point === null || point === undefined) return "";
   const digits = String(point).replace(/\B(?=(\d{3})+$)/g, ",");
   return novel.source === "narou" ? `${digits}pt` : `★${digits}`;

@@ -145,7 +145,12 @@ export function SearchPage(props: { query: SearchQuery }) {
   ];
 
   return (
-    <AppPage title="検索">
+    <AppPage
+      title={showForm() || !word() ? "検索" : `「${word()}」の検索結果`}
+      // Back from the results is to what was asked for.
+      popOnBack={showForm()}
+      onBackPress={() => showForm.set(true)}
+    >
       <View style={screen()}>
         <If when={showForm()}>
           <Scroll style={flex1}>

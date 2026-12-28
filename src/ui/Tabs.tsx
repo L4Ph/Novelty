@@ -1,8 +1,8 @@
-import { Text } from "nsh";
+import { Scroll, Text } from "nsh";
 import { Tab, Tabs as BaseTabs } from "nsh/base";
 import { color, focusRing, row, space, touchTarget, type } from "./theme";
 
-/** Horizontal text tabs (ranking types). */
+/** Horizontal text tabs (ranking types) that share the width; past it, they scroll. */
 export function Tabs(props: {
   label: string;
   value: string;
@@ -10,42 +10,52 @@ export function Tabs(props: {
   onChange: (value: string) => void;
 }) {
   return (
-    <BaseTabs
-      orientation="horizontal"
-      accessibilityLabel={props.label}
-      style={{ ...row, gap: space.xs, paddingHorizontal: space.lg - space.md }}
-      indicatorStyle={{ bottom: 0, height: 2, backgroundColor: color.indicator() }}
+    <Scroll
+      horizontal
+      scrollbar={false}
+      style={{ flexGrow: 0 }}
+      contentStyle={{ flexGrow: 1, paddingHorizontal: space.lg }}
     >
-      {props.options.map((option) => {
-        const selected = props.value === option.value;
-        return (
-          <Tab
-            selected={selected}
-            onPress={() => props.onChange(option.value)}
-            accessibilityLabel={option.label}
-            style={{
-              minHeight: touchTarget,
-              minWidth: touchTarget,
-              justifyContent: "center",
-              paddingHorizontal: space.md,
-              backgroundColor: "transparent",
-            }}
-            hoverStyle={{ backgroundColor: color.rowHover() }}
-            activeStyle={{ backgroundColor: color.rowPressed() }}
-            focusVisibleStyle={focusRing()}
-          >
-            <Text
+      <BaseTabs
+        orientation="horizontal"
+        accessibilityLabel={props.label}
+        style={{ ...row, flexGrow: 1 }}
+        indicatorStyle={{ bottom: 0, height: 2, backgroundColor: color.indicator() }}
+      >
+        {props.options.map((option) => {
+          const selected = props.value === option.value;
+          return (
+            <Tab
+              selected={selected}
+              onPress={() => props.onChange(option.value)}
+              accessibilityLabel={option.label}
               style={{
-                ...type.body,
-                fontWeight: selected ? 600 : 500,
-                color: selected ? color.fg() : color.mutedFg(),
+                minHeight: touchTarget,
+                minWidth: touchTarget,
+                flexGrow: 1,
+                flexShrink: 0,
+                alignItems: "center",
+                justifyContent: "center",
+                paddingHorizontal: space.sm,
+                backgroundColor: "transparent",
               }}
+              hoverStyle={{ backgroundColor: color.rowHover() }}
+              activeStyle={{ backgroundColor: color.rowPressed() }}
+              focusVisibleStyle={focusRing()}
             >
-              {option.label}
-            </Text>
-          </Tab>
-        );
-      })}
-    </BaseTabs>
+              <Text
+                style={{
+                  ...type.body,
+                  fontWeight: selected ? 600 : 500,
+                  color: selected ? color.fg() : color.mutedFg(),
+                }}
+              >
+                {option.label}
+              </Text>
+            </Tab>
+          );
+        })}
+      </BaseTabs>
+    </Scroll>
   );
 }

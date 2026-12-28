@@ -5,8 +5,8 @@ import { Icon } from "../ui/Icon";
 import { RowButton } from "../ui/RowButton";
 import { cardRow, color, flex1, row, space, type } from "../ui/theme";
 
-const metaLine = (n: Novel): string =>
-  [n.writer, statusLabel(n), metaText(n), genreName(n.source, n.genreId)]
+const metaLine = (n: Novel, point?: number | null): string =>
+  [n.writer, statusLabel(n), metaText(n, point ?? n.allPoint), genreName(n.source, n.genreId)]
     .filter((part) => part)
     .join("・");
 
@@ -18,6 +18,8 @@ export function NovelTile(props: {
   first: boolean;
   last: boolean;
   rank?: number;
+  /** What `rank` goes by, when it is not the work's points of all time. */
+  point?: number | null;
   inLibrary?: boolean;
   /** In place of the writer, the status, the score and the genre. */
   note?: string;
@@ -26,7 +28,7 @@ export function NovelTile(props: {
   action?: JSX.Element;
   children?: JSX.Element;
 }) {
-  const note = () => props.note ?? metaLine(props.novel);
+  const note = () => props.note ?? metaLine(props.novel, props.point);
   return (
     <View style={{ ...row, ...cardRow(props.first, props.last) }}>
       <RowButton

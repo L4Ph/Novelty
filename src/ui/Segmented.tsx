@@ -70,6 +70,8 @@ export function Segmented(props: {
                 <Icon name={option.icon} size="sm" tone={active ? "primary" : "muted"} />
               ) : null}
               <Text
+                // Past this the longest name leaves its half on the narrowest phones.
+                maxFontSizeMultiplier={1.3}
                 style={{
                   ...type.footnote,
                   fontWeight: active ? 600 : 500,

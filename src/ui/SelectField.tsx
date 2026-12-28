@@ -22,7 +22,7 @@ export interface SelectFieldProps {
 
 /** A labeled select wrapping nsh/base Select with the app's trigger and popup look. */
 export function SelectField(props: SelectFieldProps) {
-  const current =
+  const current = () =>
     props.items.find((item) => item.value === props.value)?.title ?? props.placeholder ?? "";
   return (
     <View style={{ flexDirection: "column", gap: space.xs }}>
@@ -58,8 +58,8 @@ export function SelectField(props: SelectFieldProps) {
             }}
             focusStyle={focusRing()}
           >
-            <Text style={{ ...type.body, color: current ? color.fg() : color.mutedFg() }}>
-              {current}
+            <Text style={{ ...type.body, color: current() ? color.fg() : color.mutedFg() }}>
+              {current()}
             </Text>
             <Icon name="chevron-down" size="sm" tone="muted" />
           </View>

@@ -1,5 +1,5 @@
 import { Disclosure } from "../ui/Disclosure";
-import { computed, List, Scroll, signal, View } from "nsh";
+import { computed, List, signal, Text, View } from "nsh";
 import * as data from "../data";
 import { NovelTile } from "../components/NovelTile";
 import { TabHeader } from "../components/PageHeader";
@@ -10,7 +10,7 @@ import { Segmented } from "../ui/Segmented";
 import { SelectField } from "../ui/SelectField";
 import { SwitchRow } from "../ui/SwitchRow";
 import { Tabs } from "../ui/Tabs";
-import { finish, flex1, row, screen, space } from "../ui/theme";
+import { color, finish, flex1, row, screen, space, type } from "../ui/theme";
 import { libraryRevision, nav, settings } from "../store";
 
 export function ExplorePage(props: { onOpenLibrary: () => void }) {
@@ -23,16 +23,19 @@ export function ExplorePage(props: { onOpenLibrary: () => void }) {
 
   const cache = new Map<string, { novels: data.Novel[]; hasMore: boolean; nextPage: number }>();
 
-  const ranking = computed(async () => {
+  /** What is asked for. */
+  const listKey = () => `${source()}|${rankingType()}|${onlyOngoing() ? 1 : 0}|${genreId()}`;
+
+  const loaded = computed(async () => {
+    const key = listKey();
     const src = source();
     const type = rankingType();
     const ongoing = onlyOngoing();
     const genre = genreId();
     const pages = pageCount();
     if (settings().isOfflineMode) {
-      return { novels: [] as data.Novel[], hasMore: false, nextPage: 1 };
+      return { key, novels: [] as data.Novel[], hasMore: false, nextPage: 1 };
     }
-    const key = `${src}|${type}|${ongoing ? 1 : 0}|${genre}`;
     const out: data.Novel[] = [];
     let hasMore = false;
     let nextPage = 1;
@@ -51,8 +54,11 @@ export function ExplorePage(props: { onOpenLibrary: () => void }) {
       nextPage = page.nextPage;
       if (!hasMore) break;
     }
-    return { novels: data.uniqueWorks(out), hasMore, nextPage };
+    return { key, novels: data.uniqueWorks(out), hasMore, nextPage };
   });
+  /** The list asked for, once some of it is there: until then `loaded` holds the one before. */
+  const ranking = () => (loaded()?.key === listKey() ? loaded() : undefined);
+  const point = () => data.RANKING_TYPES[source()].find((t) => t.id === rankingType())?.point;
 
   const libSet = computed(async () => {
     libraryRevision();
@@ -74,12 +80,12 @@ export function ExplorePage(props: { onOpenLibrary: () => void }) {
 
   const loadMore = () => {
     const current = ranking();
-    if (!current || ranking.loading() || !current.hasMore) return;
+    if (!current || loaded.loading() || !current.hasMore) return;
     pageCount.update((p) => p + 1);
   };
 
   const error = () =>
-    ranking.error() ? data.toAppError(ranking.error(), "ランキングを取得できませんでした") : null;
+    loaded.error() ? data.toAppError(loaded.error(), "ランキングを取得できませんでした") : null;
 
   return (
     <View style={screen()}>
@@ -120,17 +126,15 @@ export function ExplorePage(props: { onOpenLibrary: () => void }) {
               ]}
             />
           </View>
-          <Scroll horizontal scrollbar={false} style={{ flexGrow: 0 }}>
-            <Tabs
-              label="ランキング種別"
-              value={rankingType()}
-              options={data.RANKING_TYPES[source()].map((t) => ({ value: t.id, label: t.label }))}
-              onChange={(value) => {
-                rankingType.set(value);
-                pageCount.set(1);
-              }}
-            />
-          </Scroll>
+          <Tabs
+            label="ランキング種別"
+            value={rankingType()}
+            options={data.RANKING_TYPES[source()].map((t) => ({ value: t.id, label: t.label }))}
+            onChange={(value) => {
+              rankingType.set(value);
+              pageCount.set(1);
+            }}
+          />
           <Disclosure
             open={filterOpen()}
             content={
@@ -188,20 +192,20 @@ export function ExplorePage(props: { onOpenLibrary: () => void }) {
               </View>
             }
           />
-          <If when={ranking.loading() && !ranking()}>
+          <If when={loaded.loading() && !ranking()}>
             <View style={{ ...flex1, justifyContent: "center" }}>
               <Loading />
             </View>
           </If>
-          <If when={error() !== null}>
+          <If when={error() !== null && !ranking()}>
             <EmptyState
               icon="circle-alert"
               title={error()?.title ?? "エラーが発生しました"}
               description={error()?.message ?? ""}
-              action={<Button label="再試行" variant="outline" onPress={() => ranking.refetch()} />}
+              action={<Button label="再試行" variant="outline" onPress={() => loaded.refetch()} />}
             />
           </If>
-          <If when={ranking() !== undefined && !error() && (ranking()?.novels.length ?? 0) === 0}>
+          <If when={ranking()?.novels.length === 0}>
             <EmptyState
               icon="compass"
               title="作品が見つかりませんでした"
@@ -216,7 +220,21 @@ export function ExplorePage(props: { onOpenLibrary: () => void }) {
             contentStyle={{ paddingVertical: space.md }}
             onLoadMore={loadMore}
             loadMoreThreshold={1.5}
-            footer={ranking.loading() ? <Loading label="読み込み中…" compact /> : null}
+            footer={
+              <View>
+                <If when={ranking() !== undefined && loaded.loading()}>
+                  <Loading label="読み込み中…" compact />
+                </If>
+                <If when={ranking() !== undefined && error() !== null}>
+                  <View style={{ alignItems: "center", gap: space.sm, padding: space.lg }}>
+                    <Text role="alert" style={{ ...type.footnote, color: color.mutedFg() }}>
+                      続きを取得できませんでした
+                    </Text>
+                    <Button label="再試行" variant="outline" onPress={() => loaded.refetch()} />
+                  </View>
+                </If>
+              </View>
+            }
           >
             {(n: () => data.Novel, i: () => number) => (
               <NovelTile
@@ -225,6 +243,7 @@ export function ExplorePage(props: { onOpenLibrary: () => void }) {
                 first={i() === 0}
                 last={i() === (ranking()?.novels.length ?? 0) - 1}
                 rank={i() + 1}
+                point={n()[point() ?? "allPoint"]}
                 inLibrary={libSet()?.has(`${n().source}:${n().workId}`) ?? false}
               />
             )}
