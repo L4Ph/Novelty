@@ -65,7 +65,6 @@ def toc : Work → List Nat
 
 def placeName : Place → String
   | .library => "library"
-  | .resume => "resume"
   | .explore => "explore"
   | .history => "history"
   | .search => "search"
@@ -98,14 +97,12 @@ def walk (stack : List Page) : List Act → Except String (List Json)
     return (Act.toJson a).setObjVal! "shows" expect :: (← walk next rest)
 
 def walks : Except String Json := do
-  let home : Page := .shelf [(.resume, 1), (.library, 1), (.library, 2), (.history, 1)]
+  let home : Page := .shelf [(.library, 1), (.library, 2), (.history, 1)]
   let all ← [
     [.openWork .library 2, .readRow 1, .turn 2, .back, .back],
     [.openWork .library 1, .readMain 2, .turn 3, .back, .back],
     [.resume .history 1 2, .settle, .back, .back],
     [.resume .history 1 2, .back],
-    [.resume .resume 1 2, .settle, .back, .back],
-    [.openWork .resume 1, .readMain 2, .back, .back],
     [.leave (.shelf [(.downloads, 1)]), .openWork .downloads 1, .readRow 3, .back, .back, .back],
     [.leave .plain, .back] ].mapM (walk [home])
   return Json.arr (all.map (Json.arr ·.toArray)).toArray

@@ -57,7 +57,7 @@ export const color = {
   iconDestructive: () => token("icon-destructive"),
   iconSuccess: () => token("icon-success"),
   iconWarning: () => token("icon-warning"),
-  /** The one dark face of a screen: the words to read on from. */
+  /** The one dark face of a work's page: the episode to read on from. */
   ink: () => token("ink"),
   onInk: () => token("ink-foreground"),
   inkMuted: () => token("ink-muted"),

@@ -54,30 +54,27 @@ export function StoragePage() {
   });
 
   const exportDatabase = async () => {
-    setBlocking("データベースをエクスポートしています…");
+    setBlocking("バックアップを作っています…");
     try {
       const saved = await data.backupExport(backupName());
       setBlocking(null);
       if (saved === null || saved === undefined) {
-        toast("エクスポートをキャンセルしました");
+        toast("バックアップをキャンセルしました");
         return;
       }
-      announce("エクスポートが完了しました");
-      await showAlert(
-        "データベースのエクスポートが完了しました",
-        `バックアップファイルを保存しました:\n${saved}`,
-      );
+      announce("バックアップを作りました");
+      await showAlert("バックアップを作りました", `バックアップファイルを保存しました:\n${saved}`);
     } catch (e) {
       setBlocking(null);
-      await showError(data.toAppError(e, "エクスポートに失敗しました"));
+      await showError(data.toAppError(e, "バックアップを作れませんでした"));
     }
   };
 
   const importDatabase = async () => {
     const ok = await confirmAction({
-      title: "データベースを復元しますか?",
+      title: "バックアップから復元しますか？",
       description:
-        "現在のすべてのデータが置き換えられます。\nこの操作は取り消せません。\n\n続行しますか?",
+        "現在のすべてのデータが置き換えられます。\nこの操作は取り消せません。\n\n続行しますか？",
       confirmLabel: "復元する",
       destructive: true,
     });
@@ -88,10 +85,10 @@ export function StoragePage() {
       const staged = JSON.parse(raw) as { cancelled: boolean; pendingPath?: string };
       if (staged.cancelled || !staged.pendingPath) {
         setBlocking(null);
-        toast("インポートをキャンセルしました");
+        toast("復元をキャンセルしました");
         return;
       }
-      setBlocking("データベースをインポートしています…");
+      setBlocking("バックアップから復元しています…");
       await data.backupImportApply(staged.pendingPath);
       await bootstrap();
       invalidateLibrary();
@@ -101,7 +98,7 @@ export function StoragePage() {
       toast("バックアップから復元しました");
     } catch (e) {
       setBlocking(null);
-      await showError(data.toAppError(e, "インポートに失敗しました"));
+      await showError(data.toAppError(e, "復元できませんでした"));
     }
   };
 
@@ -112,9 +109,9 @@ export function StoragePage() {
     <AppPage title="データとストレージ">
       <Scroll style={screen()}>
         <View style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 32px)" }}>
-          <ListGroup title="データベースのバックアップ">
+          <ListGroup title="バックアップ">
             <ListItem
-              title="データベースをエクスポート"
+              title="バックアップを作る"
               subtitle="すべてのデータをバックアップファイルに保存"
               icon="download"
               onPress={() => {
@@ -122,8 +119,8 @@ export function StoragePage() {
               }}
             />
             <ListItem
-              title="データベースをインポート"
-              subtitle="バックアップファイルからすべてのデータを復元"
+              title="バックアップから復元"
+              subtitle="いまのデータはすべて置き換わります"
               icon="refresh-cw"
               onPress={() => {
                 void importDatabase();
@@ -158,7 +155,7 @@ export function StoragePage() {
               <Stat label="作品" value={`${info()?.novels ?? 0}`} />
               <Stat label="ライブラリ" value={`${info()?.library ?? 0}`} />
               <Stat label="履歴" value={`${info()?.history ?? 0}`} />
-              <Stat label="保存済み本文" value={`${info()?.contents ?? 0}話`} />
+              <Stat label="保存済みの本文" value={`${info()?.contents ?? 0}話`} />
               <Stat label="本文の容量" value={sizeLabel(info()?.contentBytes ?? 0)} />
             </ListGroup>
           </If>

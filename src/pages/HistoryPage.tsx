@@ -15,7 +15,7 @@ type Row = { kind: "header"; label: string } | ItemRow;
 async function confirmDelete(novel: data.Novel) {
   const ok = await confirmAction({
     title: "履歴から削除",
-    description: `「${novel.title ?? novel.workId}」の閲覧履歴を削除します。`,
+    description: `「${novel.title ?? novel.workId}」を履歴から削除します。`,
     confirmLabel: "削除",
     destructive: true,
   });

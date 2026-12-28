@@ -13,11 +13,12 @@ import {
   untracked,
   View,
   windowSize,
+  type CanvasRenderingContext2D,
 } from "nsh";
 import { Typesetter } from "novelty-native";
+import GenEiKoburi from "../../assets/fonts/GenEiKoburiMin6-R.ttf";
 import * as data from "../data";
 import { AppPage } from "../components/AppPage";
-import { drawOps, type LayoutResult } from "../components/setText";
 import { Button, IconButton } from "../ui/Button";
 import { EmptyState } from "../ui/EmptyState";
 import { Loading } from "../ui/Loading";
@@ -33,6 +34,25 @@ import {
   titleKey,
   type Place,
 } from "../store";
+
+interface TextOp {
+  t: string;
+  text: string;
+  x: number;
+  y: number;
+  size: number;
+  rotate?: boolean;
+  scale?: number;
+  boxWidth?: number;
+}
+
+interface LayoutResult {
+  width: number;
+  height: number;
+  contentWidth: number;
+  contentHeight: number;
+  pages: TextOp[][];
+}
 
 export function ReaderPage(props: {
   source: data.Source;
@@ -276,6 +296,27 @@ export function ReaderPage(props: {
     });
   });
 
+  const drawOps = (cx: CanvasRenderingContext2D, ops: TextOp[], ox: number, oy: number) => {
+    cx.fillStyle = token("reader-foreground");
+    cx.textAlign = "left";
+    cx.textBaseline = "top";
+    for (const op of ops) {
+      cx.font = `${op.size}px ${GenEiKoburi}`;
+      if (op.rotate) {
+        const scale = op.scale ?? 1;
+        const box = op.boxWidth ?? op.size * scale;
+        cx.save();
+        cx.translate(ox + op.x + box, oy + op.y);
+        cx.rotate(Math.PI / 2);
+        cx.scale(scale, scale);
+        cx.fillText(op.text, 0, 0);
+        cx.restore();
+      } else {
+        cx.fillText(op.text, ox + op.x, oy + op.y);
+      }
+    }
+  };
+
   const headerRight = () => (
     <IconButton
       icon="settings"
@@ -341,7 +382,7 @@ export function ReaderPage(props: {
               ? op.x + x > -100 && op.x + x < width + 100
               : op.y + y > -100 && op.y + y < height + 100,
           );
-          drawOps(cx, ops, token("reader-foreground"), x, y);
+          drawOps(cx, ops, x, y);
         }}
       />
     </View>
@@ -531,7 +572,7 @@ export function ReaderPage(props: {
                     const ops = lay.pages[idx] ?? [];
                     cx.save();
                     cx.translate(16, 16);
-                    drawOps(cx, ops, token("reader-foreground"), 0, 0);
+                    drawOps(cx, ops, 0, 0);
                     cx.restore();
                   }}
                 />

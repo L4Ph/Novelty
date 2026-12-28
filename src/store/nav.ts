@@ -6,18 +6,8 @@
 import { createNavStack } from "nsh/base";
 import type { Novel, SearchInput, Source } from "../data";
 
-/**
- * The lists of works, and the card of the one to go on with. Home holds four of them at once, so a
- * title is named with its place.
- */
-export type Place =
-  | "library"
-  | "resume"
-  | "explore"
-  | "history"
-  | "search"
-  | "author"
-  | "downloads";
+/** The lists of works. Home holds three of them at once, so a title is named with its place. */
+export type Place = "library" | "explore" | "history" | "search" | "author" | "downloads";
 
 export interface WorkId {
   source: Source;

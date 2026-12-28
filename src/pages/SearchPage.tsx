@@ -91,7 +91,7 @@ export function SearchPage(props: { query: SearchQuery }) {
       })
       .catch((e) => {
         if (generation !== current) return;
-        error.set(data.toAppError(e, "検索に失敗しました"));
+        error.set(data.toAppError(e, "検索できませんでした"));
         searched.set(true);
       })
       .finally(() => {
@@ -123,7 +123,7 @@ export function SearchPage(props: { query: SearchQuery }) {
   ];
 
   const typeItems = () => [
-    { value: "", title: "すべて" },
+    { value: "", title: "指定なし" },
     ...Object.entries(data.NOVEL_TYPES).map(([value, label]) => ({ value, title: label })),
   ];
 
@@ -255,7 +255,7 @@ export function SearchPage(props: { query: SearchQuery }) {
               }}
             >
               <If when={loading()}>
-                <Text style={{ ...type.caption, color: color.mutedFg() }}>検索中...</Text>
+                <Text style={{ ...type.caption, color: color.mutedFg() }}>検索中…</Text>
               </If>
               <If when={!loading() && items().length > 0}>
                 <Text style={{ ...type.caption, color: color.mutedFg() }}>{`${allCount()}件`}</Text>

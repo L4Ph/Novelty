@@ -13,8 +13,6 @@ export function AppPage(props: {
   headerRight?: JSX.Element;
   headerTitle?: JSX.Element;
   statusBarHidden?: boolean;
-  /** The status bar lies on a dark face. */
-  statusBarLight?: boolean;
   /** The view the page is named after moves in from the page below; the rest fades. */
   shared?: boolean;
   onTransitionStart?: (e: { closing: boolean }) => void;
@@ -45,11 +43,7 @@ export function AppPage(props: {
         color: color.fg(),
         tintColor: color.primary(),
       }}
-      statusBar={{
-        // Unset, not false: a page put below the one in front would show it again.
-        hidden: props.statusBarHidden === true ? true : undefined,
-        foreground: props.statusBarLight === true ? "light" : "auto",
-      }}
+      statusBar={props.statusBarHidden === true ? { hidden: true } : undefined}
       animation={animation()}
       onTransitionStart={props.onTransitionStart}
       onGestureCancel={props.onGestureCancel}

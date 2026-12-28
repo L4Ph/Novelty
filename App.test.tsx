@@ -111,11 +111,10 @@ const take = async (app: App, step: Step) => {
     case "openWork":
       return app.press(title);
     case "resume":
-      if (step.at === "resume") return app.press("続きを読む");
       await app.press("role:tab[履歴]");
       return app.press(title);
     case "readMain":
-      return app.press("text:/話から読む$/");
+      return app.press("text:読む");
     case "readRow": {
       const row = names(app).find((name) => name.startsWith("episode:")) ?? "";
       return app.press(`id:${row.replace(/\d+$/, `${step.episode}`)} >> role:button >> nth=0`);
@@ -127,7 +126,7 @@ const take = async (app: App, step: Step) => {
     case "downloads":
     case "settings":
       await app.press("role:tab[もっと]");
-      return app.press(step.do === "downloads" ? "text:ダウンロード" : "text:閲覧設定");
+      return app.press(step.do === "downloads" ? "text:保存した作品" : "text:閲覧設定");
     case "back":
       return app.back();
     default:
@@ -195,23 +194,28 @@ test("a work added with the library scrolled below keeps its page in front", asy
   await app.press("role:tab[履歴]");
   await app.press(`id:title:history:${WORKS[1]}`);
   await app.press("ライブラリに追加");
-  await app.press("ライブラリ登録済み"); // Rejects when another page is drawn over this one.
+  await app.press("ライブラリに追加済み"); // Rejects when another page is drawn over this one.
 });
 
 const tab = (name: string, ...then: string[]) => [`role:tab[${name}]`, ...then];
 const WORK = `id:title:library:${WORKS[0]}`;
+/** Reads the first work on from the history. */
+const readOn = async (app: App) => {
+  await app.press("role:tab[履歴]");
+  await app.press(`id:title:history:${WORKS[0]}`);
+};
 const SCREENS: Record<string, string[]> = {
   library: [],
   "library filter": ["絞り込み"],
-  "library menu": ["その他の操作 >> nth=0"],
+  "library menu": [`hold:${WORK}`],
   explore: tab("見つける"),
   history: tab("履歴"),
   more: tab("もっと"),
   detail: [WORK],
-  "detail menu": [WORK, "エピソードの操作 >> nth=0"],
-  reader: [WORK, "text:/話から読む$/", "label:/本文$/"],
+  "detail menu": [WORK, `hold:id:episode:${WORKS[0]}:1`],
+  reader: [WORK, "text:読む", "label:/本文$/"],
   search: ["検索 >> nth=0"],
-  downloads: tab("もっと", "text:ダウンロード"),
+  downloads: tab("もっと", "text:保存した作品"),
   "reading settings": tab("もっと", "text:閲覧設定"),
   "display settings": tab("もっと", "text:表示設定"),
   storage: tab("もっと", "text:データとストレージ"),
@@ -220,6 +224,9 @@ const SCREENS: Record<string, string[]> = {
   license: tab("もっと", "text:アプリについて", "text:オープンソースライセンス", "text:Lucide"),
   gallery: tab("もっと", "text:コンポーネントギャラリー"),
 };
+
+const go = (app: App, step: string) =>
+  step.startsWith("hold:") ? app.longPress(step.slice(5)) : app.press(step);
 
 /** Everything else with a role is something to press. */
 const STILL = new Set([
@@ -243,6 +250,9 @@ const TARGET = 48;
  * real target when nsh/test reports it.
  */
 const SLOPPED = new Set([36, 42]);
+/** Words the screens gave up: one thing has one word (未読, 既読, 保存, バックアップ, 復元, 話, 履歴). */
+const RETIRED =
+  /残り|読了|最新まで|ダウンロード|エクスポート|インポート|エピソード|閲覧履歴|失敗しました/;
 /** All that is small and yet stands at the left: whose works are shown, and a name to press. */
 const AT_LEFT = new Set(["すべて", "なろう", "カクヨム", "作者"]);
 
@@ -252,11 +262,11 @@ const rolesOf = (node: AccessibilityNode): Set<string> =>
     ...node.children.flatMap((child) => [...rolesOf(child)]),
   ]);
 
-describe("every control has a name and room for a finger, an action is at the right, and at most one is the main one", () => {
+describe("every control has a name and room for a finger, an action is at the right, at most one is the main one, and no word is a retired one", () => {
   for (const [name, path] of Object.entries(SCREENS)) {
     test(name, async () => {
       const app = await start();
-      for (const step of path) await app.press(step);
+      for (const step of path) await go(app, step);
       const wrong: string[] = [];
       const main: string[] = [];
       const root = app.accessibility();
@@ -284,6 +294,7 @@ describe("every control has a name and room for a finger, an action is at the ri
         }
       }
       expect(wrong).toEqual([]);
+      expect(app.texts().filter((text) => RETIRED.test(text))).toEqual([]);
       if (name !== "gallery") expect(main).toEqual(main.slice(0, 1));
     });
   }
@@ -294,10 +305,18 @@ test("every episode at hand is listed, and one that numbers itself is numbered o
   expect([
     episodeTitle(3, "第3話　旅立ち"),
     episodeTitle(3, "第三話"),
+    episodeTitle(3, "03話　旅立ち"),
     episodeTitle(3, "旅立ち"),
     episodeTitle(3, "第二章 秘密の話"),
     episodeTitle(3, null),
-  ]).toEqual(["第3話　旅立ち", "第三話", "第3話　旅立ち", "第3話　第二章 秘密の話", "第3話"]);
+  ]).toEqual([
+    "第3話　旅立ち",
+    "第三話",
+    "03話　旅立ち",
+    "第3話　旅立ち",
+    "第3話　第二章 秘密の話",
+    "第3話",
+  ]);
   const novels = { ...detail("narou", "n1"), novel: { ...novel(0), generalAllNo: 101 } };
   const episodes = Array.from({ length: 101 }, (_, n) => ({ index: n + 1, subtitle: "旅" }));
   const app = await start(
@@ -328,7 +347,7 @@ const narou = (asked: URLSearchParams[]) => ({
     const params = new URLSearchParams(url.slice(url.indexOf("?") + 1));
     asked.push(params);
     const name = params.get("word") ?? `${params.get("order")} ${params.get("genre")}`;
-    const work = { ncode: "N1", title: name, writer: "作者", daily_point: 1234, all_point: 99999 };
+    const work = { ncode: "N1", title: name, writer: "作者" };
     return { body: JSON.stringify([{ allcount: 1 }, work]) };
   },
 });
@@ -337,7 +356,6 @@ test("a ranking asks the site for its filters, and none stands in for one that f
   const asked: URLSearchParams[] = [];
   const app = await start({}, 1600, narou(asked), {});
   await app.press("role:tab[見つける]");
-  expect(app.texts().join()).toContain("1,234pt"); // Today's points, as the ranking goes by them.
   await app.press("絞り込み >> nth=1"); // The library has the first.
   await app.press("ジャンル");
   await app.press("text:推理〔文芸〕");
@@ -372,7 +390,7 @@ test("reading goes on past the part of the table of contents that is saved", asy
   const work = { ...novel(0), generalAllNo: 101, lastEpisodeId: 100 };
   const app = await start(
     {
-      "Db.library": async () => JSON.stringify([work]),
+      "Db.history": async () => JSON.stringify([work]),
       "Db.novel": async () => JSON.stringify({ novel: work, episodes, inLibrary: true }),
       "Db.getEpisode": async (_source, _workId, episode) =>
         JSON.stringify({ content: episode === 100 ? '{"txt":"本文","rb":[]}' : null }),
@@ -383,7 +401,7 @@ test("reading goes on past the part of the table of contents that is saved", asy
     { "https://ncode.syosetu.com/n1/*": page },
     {},
   );
-  await app.press("続きを読む");
+  await readOn(app);
   await app.drag("label:/本文$/", { x: -80, y: 0 });
   expect(asked).toEqual(["?p=2", "101/"]);
   await app.drag("label:/本文$/", { x: -80, y: 0 }); // The last there is.
@@ -401,7 +419,7 @@ for (const vertical of [true, false]) {
       null,
       { isVertical: vertical, isOfflineMode: true },
     );
-    await app.press("続きを読む");
+    await readOn(app);
     await app.wait(700);
     const screen = vertical ? 390 : 800;
     const drawn = () => {
@@ -420,7 +438,7 @@ for (const vertical of [true, false]) {
     // Reading on goes back there; the row of the episode starts it over.
     const place = drawn();
     await app.back();
-    await app.press("text:/話から読む$/");
+    await app.press("text:読む");
     await app.wait(700);
     expect(drawn()).toEqual(place);
     await app.back();
@@ -441,12 +459,12 @@ test("reading on goes back to the page turned to, and the next episode starts at
     { isVertical: true, isPageFlip: true, isOfflineMode: true },
   );
   const turn = (x: number, y: number) => app.drag("label:/ページ/", { x, y });
-  await app.press("続きを読む");
+  await readOn(app);
   await turn(80, 0);
   await turn(80, 0);
   expect(app.count("label:/第2話。ページ 3 /")).toBe(1);
   await app.back();
-  await app.press("text:/話から読む$/");
+  await app.press("text:読む");
   expect(app.count("label:/第2話。ページ 3 /")).toBe(1);
   await turn(0, -80);
   expect(app.count("label:/第3話。ページ 1 /")).toBe(1);

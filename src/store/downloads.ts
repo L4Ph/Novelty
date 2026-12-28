@@ -87,7 +87,7 @@ export async function downloadNovel(
         ...base,
         current: total - result.failures,
         isDownloading: false,
-        error: `${result.failures}話のダウンロードに失敗しました`,
+        error: `${result.failures}話を保存できませんでした`,
       });
     } else {
       clearDownloadState(novel.source, novel.workId);
@@ -100,7 +100,7 @@ export async function downloadNovel(
       ...base,
       current: downloadState(novel.source, novel.workId)?.current ?? 0,
       isDownloading: false,
-      error: data.toAppError(e, "ダウンロードに失敗しました").message,
+      error: data.toAppError(e, "保存できませんでした").message,
     });
     invalidateDownloads();
     throw e;

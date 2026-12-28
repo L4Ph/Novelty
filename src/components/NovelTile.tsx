@@ -5,7 +5,7 @@ import { Icon } from "../ui/Icon";
 import { RowButton } from "../ui/RowButton";
 import { color, divider, figure, flex1, row, space, type } from "../ui/theme";
 
-/** What stands at the right of a row: `残り` **250**, or **662** `話` over `連載中`. */
+/** What stands at the right of a row: `未読` **250**, or **662** `話` over `連載中`. */
 export interface Count {
   before?: string;
   value?: number;

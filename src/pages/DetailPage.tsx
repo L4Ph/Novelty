@@ -1,5 +1,4 @@
 import { Clipboard, computed, List, safeAreaInsets, signal, Text, untracked, View } from "nsh";
-import { ContextMenu } from "nsh/base";
 import * as data from "../data";
 import { AppPage } from "../components/AppPage";
 import { ReadButton } from "../components/ReadButton";
@@ -9,21 +8,10 @@ import { confirmAction, showError } from "../ui/Dialog";
 import { EmptyState } from "../ui/EmptyState";
 import { Icon, type IconName } from "../ui/Icon";
 import { Loading } from "../ui/Loading";
-import { AppMenuItem, AppMenuSeparator } from "../ui/Menu";
+import { AppMenuItem, AppMenuSeparator, HoldMenu } from "../ui/Menu";
 import { ProgressBar } from "../ui/ProgressBar";
 import { Surface } from "../ui/Surface";
-import {
-  color,
-  control,
-  divider,
-  flex1,
-  motion,
-  popupSurface,
-  prose,
-  row,
-  space,
-  type,
-} from "../ui/theme";
+import { color, control, divider, flex1, motion, prose, row, space, type } from "../ui/theme";
 import {
   addNovelToLibrary,
   deleteEpisodeBody,
@@ -45,7 +33,6 @@ import {
   type Place,
 } from "../store";
 
-/** An episode whose menu a held finger opens. */
 function EpisodeRow(props: {
   episode: data.EpisodeMeta;
   sharedKey: string;
@@ -58,9 +45,7 @@ function EpisodeRow(props: {
 }) {
   const saved = () => props.episode.isDownloaded === true;
   return (
-    <ContextMenu
-      popupStyle={popupSurface()}
-      backdropStyle={{ backgroundColor: color.overlay() }}
+    <HoldMenu
       trigger={
         <View
           testID={props.sharedKey}
@@ -104,25 +89,24 @@ function EpisodeRow(props: {
     >
       <If when={saved()}>
         <AppMenuItem
-          label="ダウンロードを削除"
+          label="保存済みの本文を削除"
           icon="trash-2"
           destructive
           onSelect={props.onRemove}
         />
       </If>
       <If when={!saved()}>
-        <AppMenuItem label="ダウンロード" icon="download" onSelect={props.onDownload} />
+        <AppMenuItem label="保存" icon="download" onSelect={props.onDownload} />
       </If>
       <AppMenuSeparator />
       <AppMenuItem label="読む" icon="book-open" onSelect={props.onRead} />
-    </ContextMenu>
+    </HoldMenu>
   );
 }
 
 /** One of the two things to do with a work beside reading it. */
 function WorkAction(props: {
   label: string;
-  accessibilityLabel?: string;
   icon: IconName;
   on?: boolean;
   disabled?: boolean;
@@ -132,7 +116,7 @@ function WorkAction(props: {
     <RowButton
       onPress={props.onPress}
       disabled={props.disabled}
-      accessibilityLabel={props.accessibilityLabel ?? props.label}
+      accessibilityLabel={props.label}
       style={{ ...row, ...flex1, justifyContent: "center", gap: space.sm, minHeight: 56 }}
     >
       <>
@@ -222,7 +206,7 @@ export function DetailPage(props: {
     }
     const ok = await confirmAction({
       title: "ライブラリから削除",
-      description: `「${d.novel.title ?? "タイトルなし"}」をライブラリから削除しますか？ダウンロード済みの本文は残ります。`,
+      description: `「${d.novel.title ?? "タイトルなし"}」をライブラリから削除します。保存済みの本文は残ります。`,
       confirmLabel: "ライブラリから削除",
       destructive: true,
     });
@@ -239,7 +223,7 @@ export function DetailPage(props: {
     const d = detail();
     if (!d?.novel) return;
     if (untracked(() => settings().isOfflineMode)) {
-      toast("オフラインモード中はダウンロードできません", "error");
+      toast("オフラインモード中は保存できません", "error");
       return;
     }
     try {
@@ -247,38 +231,38 @@ export function DetailPage(props: {
       invalidateDownloads();
       if (result.failures > 0) {
         await showError({
-          title: "一部の話をダウンロードできませんでした",
-          message: `${result.failures}話のダウンロードに失敗しました。`,
+          title: "一部の話を保存できませんでした",
+          message: `${result.failures}話を保存できませんでした。`,
         });
       }
       if (result.needsLibraryAddition) {
         const add = await confirmAction({
-          title: "ライブラリに追加しますか?",
+          title: "ライブラリに追加しますか？",
           description: `「${d.novel.title ?? d.novel.workId}」をライブラリに追加します。`,
           confirmLabel: "追加",
         });
         if (add) await addNovelToLibrary(d.novel);
       }
     } catch (e) {
-      await showError(data.toAppError(e, "ダウンロードに失敗しました"));
+      await showError(data.toAppError(e, "保存できませんでした"));
     }
   };
 
   const downloadOne = async (ep: data.EpisodeMeta) => {
     if (untracked(() => settings().isOfflineMode)) {
-      toast("オフラインモード中はダウンロードできません", "error");
+      toast("オフラインモード中は保存できません", "error");
       return;
     }
     try {
       const ok = await downloadEpisode(props.source, props.workId, ep, detail()?.novel ?? null);
       if (!ok) {
         await showError({
-          title: "ダウンロードに失敗しました",
-          message: "この話を保存できませんでした。",
+          title: "この話を保存できませんでした",
+          message: "時間をおいて再度お試しください。",
         });
       }
     } catch (e) {
-      await showError(data.toAppError(e, "ダウンロードに失敗しました"));
+      await showError(data.toAppError(e, "保存できませんでした"));
     }
   };
 
@@ -290,7 +274,7 @@ export function DetailPage(props: {
     try {
       await deleteEpisodeBody(props.source, props.workId, ep.index);
     } catch (e) {
-      await showError(data.toAppError(e, "削除に失敗しました"));
+      await showError(data.toAppError(e, "削除できませんでした"));
     }
   };
 
@@ -301,7 +285,7 @@ export function DetailPage(props: {
     Clipboard.writeText(`${n.title ?? ""}\n${url}`)
       .then(() => toast("コピーしました"))
       .catch((e) => {
-        void showError(data.toAppError(e, "コピーに失敗しました"));
+        void showError(data.toAppError(e, "コピーできませんでした"));
       });
   };
 
@@ -316,10 +300,9 @@ export function DetailPage(props: {
     const last = detail()?.lastReadEpisode;
     return last ? nextPlace(props, last, totalEpisodes()) : null;
   });
-  /** As the library counts it: 0 as well when nothing is read. */
   const unread = () => {
-    const last = detail()?.lastReadEpisode;
-    return last ? totalEpisodes() - last : 0;
+    const d = detail();
+    return d?.novel ? data.unreadCount(d.novel, d.lastReadEpisode) : 0;
   };
   const isNext = (e: data.EpisodeMeta) => e.index === place()?.episode;
   const scrolled = signal(0);
@@ -429,8 +412,7 @@ export function DetailPage(props: {
         </View>
         <View style={{ ...row, ...divider() }}>
           <WorkAction
-            label={d?.inLibrary === true ? "ライブラリにあり" : "ライブラリに追加"}
-            accessibilityLabel={d?.inLibrary === true ? "ライブラリ登録済み" : "ライブラリに追加"}
+            label={d?.inLibrary === true ? "ライブラリに追加済み" : "ライブラリに追加"}
             icon="heart"
             on={d?.inLibrary === true}
             onPress={() => {
@@ -455,7 +437,7 @@ export function DetailPage(props: {
         <View style={{ gap: space.xl, padding: space.page, paddingTop: space.xl }}>
           {offline() ? (
             <Text style={{ ...type.footnote, color: color.mutedFg() }}>
-              オフラインモード中はダウンロードできません
+              オフラインモード中は保存できません
             </Text>
           ) : null}
           {progress() ? (
@@ -466,10 +448,10 @@ export function DetailPage(props: {
                     ? ((progress()?.current ?? 0) / (progress()?.total ?? 1)) * 100
                     : 0
                 }
-                label="ダウンロード進捗"
+                label="保存の進み具合"
               />
               <Text style={{ ...type.caption, color: color.mutedFg() }}>
-                {`${progress()?.current ?? 0} / ${progress()?.total ?? 0} 話`}
+                {`${progress()?.total ?? 0}話中${progress()?.current ?? 0}話`}
               </Text>
               {progress()?.error ? (
                 <Text
@@ -621,7 +603,7 @@ export function DetailPage(props: {
                   </Text>
                   {unread() > 0 ? (
                     <Text style={{ ...type.caption, color: color.mutedFg() }}>
-                      {`残り${unread()}話`}
+                      {`未読${unread()}話`}
                     </Text>
                   ) : null}
                 </View>

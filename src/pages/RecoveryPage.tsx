@@ -13,22 +13,19 @@ function backupName(): string {
 
 export function RecoveryPage(props: { report: string; onRetry: () => void }) {
   const exportDirect = async () => {
-    setBlocking("データベースをエクスポートしています…");
+    setBlocking("バックアップを作っています…");
     try {
       const saved = await data.backupExportDirect(backupName());
       setBlocking(null);
       if (saved === null || saved === undefined) {
-        toast("エクスポートをキャンセルしました");
+        toast("バックアップをキャンセルしました");
         return;
       }
-      announce("エクスポートが完了しました");
-      await showAlert(
-        "データベースのエクスポートが完了しました",
-        `バックアップファイルを保存しました:\n${saved}`,
-      );
+      announce("バックアップを作りました");
+      await showAlert("バックアップを作りました", `バックアップファイルを保存しました:\n${saved}`);
     } catch (e) {
       setBlocking(null);
-      await showError(data.toAppError(e, "エクスポートに失敗しました"));
+      await showError(data.toAppError(e, "バックアップを作れませんでした"));
     }
   };
 
@@ -67,7 +64,7 @@ export function RecoveryPage(props: { report: string; onRetry: () => void }) {
           accessibilityLevel={1}
           style={{ ...type.callout, fontWeight: 700, color: color.fg() }}
         >
-          データベースの更新に失敗しました
+          読書データを更新できませんでした
         </Text>
       </View>
       <View style={{ ...flex1, padding: space.lg, gap: space.md }}>
@@ -82,9 +79,9 @@ export function RecoveryPage(props: { report: string; onRetry: () => void }) {
             {props.report}
           </Text>
         </Scroll>
-        <Button label="もう一度試す" onPress={props.onRetry} />
+        <Button label="再試行" onPress={props.onRetry} />
         <Button
-          label="データベースをエクスポート"
+          label="バックアップを作る"
           variant="outline"
           onPress={() => {
             void exportDirect();

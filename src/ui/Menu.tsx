@@ -1,5 +1,6 @@
 import { Text, View, type JSX, type StyleProp, type ViewStyle } from "nsh";
 import {
+  ContextMenu,
   Menu as BaseMenu,
   MenuItem as BaseMenuItem,
   MenuSeparator as BaseMenuSeparator,
@@ -30,6 +31,19 @@ export function MenuPopup(props: MenuPopupProps) {
     >
       {props.children}
     </BaseMenu>
+  );
+}
+
+/** A row whose menu a held finger opens. */
+export function HoldMenu(props: { trigger: JSX.Element; children?: JSX.Element }) {
+  return (
+    <ContextMenu
+      popupStyle={popupSurface()}
+      backdropStyle={{ backgroundColor: color.overlay() }}
+      trigger={props.trigger}
+    >
+      {props.children}
+    </ContextMenu>
   );
 }
 

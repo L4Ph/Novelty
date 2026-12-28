@@ -41,17 +41,13 @@ export const GENRES: Record<Source, { id: string; name: string }[]> = {
   ],
 };
 
-/** `point` is what a ranking is ordered by, where the site tells it. */
-export const RANKING_TYPES: Record<
-  Source,
-  { id: string; label: string; path: string; point?: keyof Novel & `${string}Point` }[]
-> = {
+export const RANKING_TYPES: Record<Source, { id: string; label: string; path: string }[]> = {
   narou: [
-    { id: "d", label: "日間", path: "dailypoint", point: "dailyPoint" },
-    { id: "w", label: "週間", path: "weeklypoint", point: "weeklyPoint" },
-    { id: "m", label: "月間", path: "monthlypoint", point: "monthlyPoint" },
-    { id: "q", label: "四半期", path: "quarterpoint", point: "quarterPoint" },
-    { id: "all", label: "累計", path: "hyoka", point: "globalPoint" },
+    { id: "d", label: "日間", path: "dailypoint" },
+    { id: "w", label: "週間", path: "weeklypoint" },
+    { id: "m", label: "月間", path: "monthlypoint" },
+    { id: "q", label: "四半期", path: "quarterpoint" },
+    { id: "all", label: "累計", path: "hyoka" },
   ],
   kakuyomu: [
     { id: "daily", label: "日間", path: "daily" },
@@ -109,9 +105,13 @@ export const uniqueWorks = (novels: Novel[]): Novel[] => [
   ...new Map(novels.map((n) => [`${n.source}:${n.workId}`, n])).values(),
 ];
 
+/** How many episodes are unread, wherever it is told. A short story is one. */
+export const unreadCount = (novel: Novel, lastEpisodeId = novel.lastEpisodeId): number =>
+  Math.max(0, (novel.generalAllNo || 1) - (lastEpisodeId ?? 0));
+
 /** Many writers number their episodes themselves. */
 export const episodeTitle = (index: number, subtitle?: string | null): string =>
-  /^第[\d０-９〇一二三四五六七八九十百千]+話/.test(subtitle ?? "")
+  /^(第[\d０-９〇一二三四五六七八九十百千]+|[\d０-９]+)話/.test(subtitle ?? "")
     ? (subtitle ?? "")
     : `第${index}話　${subtitle ?? ""}`.trim();
 
@@ -121,7 +121,8 @@ export function statusLabel(novel: Novel): string {
   return "完結";
 }
 
-export function metaText(novel: Novel, point = novel.allPoint): string {
+export function metaText(novel: Novel): string {
+  const point = novel.allPoint;
   if (point === null || point === undefined) return "";
   const digits = String(point).replace(/\B(?=(\d{3})+$)/g, ",");
   return novel.source === "narou" ? `${digits}pt` : `★${digits}`;

@@ -43,7 +43,7 @@ async function fetchEpisode(
     const toc = await fetchTocPage("kakuyomu", workId, 1, novel);
     url = toc.find((e) => e.index === episode.index)?.url ?? null;
   }
-  if (!url) throw new RetrievalError("エピソードのURLが解決できません");
+  if (!url) throw new RetrievalError("話のURLを取得できませんでした");
   const html = await fetchText(url);
   const parsed = parseJson(
     "カクヨム本文",
@@ -155,11 +155,7 @@ export async function downloadNovel(
       else failures += 1;
       onProgress(success, true);
     }
-    onProgress(
-      success,
-      false,
-      failures > 0 ? `${failures}話のダウンロードに失敗しました` : undefined,
-    );
+    onProgress(success, false, failures > 0 ? `${failures}話を保存できませんでした` : undefined);
     const detail = await novelDetail(source, workId);
     return { needsLibraryAddition: !detail.inLibrary, failures };
   } catch (e) {

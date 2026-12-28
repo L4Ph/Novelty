@@ -42,7 +42,7 @@ function DownloadRow(props: { item: () => Row; first: boolean; last: boolean }) 
                 ? (summary().successCount / summary().totalEpisodes) * 100
                 : 0
             }
-            label="保存した話の割合"
+            label="保存の進み具合"
           />
         </NovelTile>
       </If>
@@ -68,11 +68,11 @@ function DownloadRow(props: { item: () => Row; first: boolean; last: boolean }) 
               </Text>
               <View style={{ gap: space.xs }}>
                 <Text style={{ ...type.footnote, color: color.mutedFg() }}>
-                  {`${state().current} / ${state().total} 話`}
+                  {`${state().total}話中${state().current}話`}
                 </Text>
                 <ProgressBar
                   value={state().total > 0 ? (state().current / state().total) * 100 : 0}
-                  label="ダウンロード進捗"
+                  label="保存の進み具合"
                 />
                 {state().error ? (
                   <Text
@@ -124,20 +124,20 @@ export function DownloadsPage() {
 
   const error = () => {
     if (partial.error()) {
-      return data.toAppError(partial.error(), "ダウンロード一覧を読み込めませんでした");
+      return data.toAppError(partial.error(), "保存した作品を読み込めませんでした");
     }
     if (completed.error()) {
-      return data.toAppError(completed.error(), "ダウンロード一覧を読み込めませんでした");
+      return data.toAppError(completed.error(), "保存した作品を読み込めませんでした");
     }
     return null;
   };
 
   return (
-    <AppPage title="ダウンロード">
+    <AppPage title="保存した作品">
       <View style={screen()}>
         <View style={{ paddingHorizontal: space.lg, paddingVertical: space.sm }}>
           <Segmented
-            label="ダウンロード一覧"
+            label="保存した作品"
             value={tab()}
             onChange={(v) => tab.set(v as "some" | "all")}
             options={[

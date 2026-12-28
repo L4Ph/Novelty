@@ -69,7 +69,7 @@ export function toAppError(e: unknown, fallbackTitle = "エラーが発生しま
   }
   if (e instanceof RetrievalError || name === "RetrievalException" || text.includes("HTTP ")) {
     return {
-      title: "取得に失敗しました",
+      title: "取得できませんでした",
       message: "サーバーからデータを取得できませんでした。時間をおいて再度お試しください。",
       detail,
     };

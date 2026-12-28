@@ -15,7 +15,7 @@ export function MorePage() {
         <ListGroup title="読書環境">
           <SwitchRow
             title="オフラインモード"
-            subtitle="通信を行わず、保存済みのコンテンツのみ利用します"
+            subtitle="通信せず、保存済みの本文だけを読みます"
             checked={settings().isOfflineMode}
             onChange={(checked) => {
               void updateSetting("isOfflineMode", checked);
@@ -23,7 +23,7 @@ export function MorePage() {
           />
           <SwitchRow
             title="シークレットモード"
-            subtitle="閲覧履歴の記録を一時停止します"
+            subtitle="履歴の記録を一時停止します"
             checked={settings().isIncognito}
             onChange={(checked) => {
               void updateSetting("isIncognito", checked);
@@ -44,7 +44,7 @@ export function MorePage() {
         </ListGroup>
         <ListGroup title="データ">
           <ListItem
-            title="ダウンロード"
+            title="保存した作品"
             icon="download"
             onPress={() => nav.push({ name: "downloads" })}
           />
