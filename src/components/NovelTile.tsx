@@ -1,34 +1,40 @@
 import { Text, View, type JSX } from "nsh";
-import { genreName, metaText, type Novel } from "../data";
+import { genreName, metaText, statusLabel, type Novel } from "../data";
 import { openWork, titleKey, type Place } from "../store";
-import { Badge } from "../ui/Badge";
 import { Icon } from "../ui/Icon";
 import { RowButton } from "../ui/RowButton";
-import { color, divider, flex1, row, rowTop, space, type } from "../ui/theme";
+import { cardRow, color, flex1, row, space, type } from "../ui/theme";
 
-function statusLabel(novel: Novel): string {
-  if (novel.novelType === 2) return "短編";
-  if (novel.end === 1) return "連載中";
-  return "完結";
-}
+const metaLine = (n: Novel): string =>
+  [n.writer, statusLabel(n), metaText(n), genreName(n.source, n.genreId)]
+    .filter((part) => part)
+    .join("・");
 
-/** One novel row: title, status, writer/genre/points and an optional trailing action.
+/** One novel row of a list drawn as a card.
  * Reads `props.novel` only inside JSX bindings so recycled List cells follow their item. */
 export function NovelTile(props: {
   novel: Novel;
   place: Place;
+  first: boolean;
+  last: boolean;
   rank?: number;
   inLibrary?: boolean;
+  /** In place of the writer, the status, the score and the genre. */
+  note?: string;
+  /** Opens the work's page when unset. */
+  onPress?: () => void;
   action?: JSX.Element;
+  children?: JSX.Element;
 }) {
+  const note = () => props.note ?? metaLine(props.novel);
   return (
-    <View style={[{ ...row, backgroundColor: color.bg() }, divider()]}>
+    <View style={{ ...row, ...cardRow(props.first, props.last) }}>
       <RowButton
-        onPress={() => openWork(props.novel, props.place)}
-        accessibilityLabel={`${props.novel.title ?? "タイトルなし"}。${props.novel.writer ?? ""}・${genreName(props.novel.source, props.novel.genreId)}${metaText(props.novel) ? `・${metaText(props.novel)}` : ""}`}
+        onPress={() => (props.onPress ?? (() => openWork(props.novel, props.place)))()}
+        accessibilityLabel={`${props.novel.title ?? "タイトルなし"}。${note()}`}
         style={{
           ...flex1,
-          ...rowTop,
+          ...row,
           gap: space.md,
           paddingHorizontal: space.lg,
           paddingVertical: space.md,
@@ -37,43 +43,28 @@ export function NovelTile(props: {
       >
         <>
           {props.rank !== undefined ? (
-            <Text
-              style={{
-                width: 28,
-                ...type.callout,
-                fontWeight: 700,
-                color: color.mutedFg(),
-                textAlign: "center",
-              }}
-            >
+            <Text style={{ ...type.bodyStrong, minWidth: space.xl, color: color.mutedFg() }}>
               {props.rank}
             </Text>
           ) : null}
           <View style={{ ...flex1, gap: space.xs }}>
-            <View style={{ ...rowTop, gap: space.sm }}>
-              <Text
-                testID={titleKey(props.novel, props.place)}
-                sharedBounds={titleKey(props.novel, props.place)}
-                style={{
-                  ...flex1,
-                  ...type.bodyStrong,
-                  color: color.fg(),
-                  numberOfLines: 2,
-                }}
-              >
-                {props.novel.title ?? "タイトルなし"}
-              </Text>
-              {props.inLibrary === true ? (
-                <View accessibilityLabel="ライブラリに追加済み" style={{ marginTop: 3 }}>
-                  <Icon name="heart" size="sm" tone="primary" />
-                </View>
-              ) : null}
-              <Badge label={statusLabel(props.novel)} />
-            </View>
-            <Text style={{ ...type.caption, color: color.mutedFg(), numberOfLines: 1 }}>
-              {`${props.novel.writer ?? ""}・${genreName(props.novel.source, props.novel.genreId)}${metaText(props.novel) ? `・${metaText(props.novel)}` : ""}`}
+            <Text
+              testID={titleKey(props.novel, props.place)}
+              sharedBounds={titleKey(props.novel, props.place)}
+              style={{ ...type.bodyStrong, color: color.fg(), numberOfLines: 2 }}
+            >
+              {props.novel.title ?? "タイトルなし"}
             </Text>
+            <Text style={{ ...type.footnote, color: color.mutedFg(), numberOfLines: 1 }}>
+              {note()}
+            </Text>
+            {props.children}
           </View>
+          {props.inLibrary === true ? (
+            <View accessibilityLabel="ライブラリに追加済み">
+              <Icon name="heart" size="sm" tone="primary" />
+            </View>
+          ) : null}
         </>
       </RowButton>
       {props.action}

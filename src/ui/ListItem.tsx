@@ -22,7 +22,7 @@ export function ListItem(props: ListItemProps) {
   const chevron = props.showChevron ?? props.trailing === undefined;
   const minHeight = props.subtitle ? 64 : Math.max(56, touchTarget);
   return (
-    <View style={[{ backgroundColor: color.bg() }, divider()]}>
+    <View style={divider()}>
       <BaseButton
         onPress={props.onPress}
         disabled={props.disabled === true}

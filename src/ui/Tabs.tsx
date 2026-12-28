@@ -14,7 +14,7 @@ export function Tabs(props: {
     <BaseTabs
       orientation="horizontal"
       accessibilityLabel={props.label}
-      style={{ ...row, gap: space.xs, paddingHorizontal: space.sm }}
+      style={{ ...row, gap: space.xs, paddingHorizontal: space.lg - space.md }}
       indicatorStyle={
         props.indicator === false
           ? undefined

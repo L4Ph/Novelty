@@ -1,5 +1,6 @@
 import { describe, expect, open, test, type AccessibilityNode, type App } from "nsh/test";
 import vectors from "./crates/tategaki-core/tests/fixtures/lean_vectors.json";
+import theme from "./theme.json";
 
 // Works 1 and 2 of lean/Main.lean, and their tables of contents.
 const WORKS = ["narou:n1", "kakuyomu:k2"];
@@ -201,6 +202,8 @@ const STILL = new Set([
   "tablist",
   "toolbar",
 ]);
+/** The face of the main button (`finish.primary`), the same in both themes. */
+const FILL = theme.cssVars.light.fill;
 /** `touchTarget` of src/ui/theme.ts on Android. */
 const TARGET = 48;
 /**
@@ -208,7 +211,7 @@ const TARGET = 48;
  * shortcut: headless layout knows no hitSlop, so any control this high passes; ask for the
  * real target when nsh/test reports it.
  */
-const SLOPPED = new Set([36, 40]);
+const SLOPPED = new Set([36, 42]);
 
 const rolesOf = (node: AccessibilityNode): Set<string> =>
   new Set([
@@ -216,12 +219,13 @@ const rolesOf = (node: AccessibilityNode): Set<string> =>
     ...node.children.flatMap((child) => [...rolesOf(child)]),
   ]);
 
-describe("every control has a name and room for a finger", () => {
+describe("every control has a name and room for a finger, and at most one is the main action", () => {
   for (const [name, path] of Object.entries(SCREENS)) {
     test(name, async () => {
       const app = await start();
       for (const step of path) await app.press(step);
       const wrong: string[] = [];
+      const main: string[] = [];
       const root = app.accessibility();
       expect(root !== null).toBe(true);
       for (const role of root ? rolesOf(root) : []) {
@@ -229,6 +233,9 @@ describe("every control has a name and room for a finger", () => {
           const selector = `role:${role} >> nth=${i}`;
           const label = app.accessibility(selector)?.name;
           const { width, height } = app.layout(selector) ?? { width: 0, height: 0 };
+          if (app.viewStyle(selector)?.backgroundColor?.toUpperCase().startsWith(FILL)) {
+            main.push(app.texts(selector).join());
+          }
           if (!label) wrong.push(`${role} ${i} has no name (${app.texts(selector).join()})`);
           // A slider has its role on the thumb; the track around it takes the finger.
           if (role === "adjustable") continue;
@@ -239,6 +246,7 @@ describe("every control has a name and room for a finger", () => {
         }
       }
       expect(wrong).toEqual([]);
+      if (name !== "gallery") expect(main).toEqual(main.slice(0, 1));
     });
   }
 });

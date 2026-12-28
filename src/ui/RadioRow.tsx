@@ -1,6 +1,6 @@
 import { Text, View } from "nsh";
 import { Radio, RadioGroup } from "nsh/base";
-import { color, focusRing, radius, row, space, touchTarget, type } from "./theme";
+import { color, divider, focusRing, radius, row, space, touchTarget, type } from "./theme";
 
 /** A single-choice row group (theme mode and similar settings). */
 export function RadioRow(props: {
@@ -19,6 +19,7 @@ export function RadioRow(props: {
             onChange={() => props.onChange(option.value)}
             style={{
               ...row,
+              ...divider(),
               gap: space.md,
               minHeight: touchTarget,
               paddingHorizontal: space.lg,

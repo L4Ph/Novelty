@@ -1,8 +1,9 @@
 import { isAvailable, Icon as TabIcon, TabBar, type TabBarItem } from "nsh/mobile";
-import { reduceMotion, signal, View } from "nsh";
+import { reduceMotion, safeAreaInsets, signal, View } from "nsh";
 import { AppPage } from "../components/AppPage";
+import { nav } from "../store";
 import { Tabs } from "../ui/Tabs";
-import { color, flex1, motion } from "../ui/theme";
+import { color, dividerTop, flex1, motion } from "../ui/theme";
 import { compassSvg, historySvg, librarySvg, more_horizontalSvg } from "../ui/tabIcons";
 import { ExplorePage } from "./ExplorePage";
 import { HistoryPage } from "./HistoryPage";
@@ -41,12 +42,19 @@ const tabStyle = (selected: boolean) => ({
 
 export function HomePage() {
   const active = signal<TabId>("library");
+  const insets = safeAreaInsets();
+  let top = 0;
+  // The reader takes the status bar away as it comes in, and this page must not jump below it.
+  const statusBar = () => {
+    if (nav.routes().length === 1) top = insets().top;
+    return top;
+  };
   const title = () => TABS.find((t) => t.id === active())?.label ?? "Novelty";
   const selectedIndex = () => TABS.findIndex((t) => t.id === active());
 
   return (
-    <AppPage title={title()}>
-      <View style={{ ...flex1, position: "relative" }}>
+    <AppPage title={title()} headerVisible={false}>
+      <View style={{ ...flex1, position: "relative", marginTop: statusBar() }}>
         <View
           accessibilityElementsHidden={active() !== "library"}
           importantForAccessibility={active() === "library" ? "auto" : "no-hide-descendants"}
@@ -84,7 +92,7 @@ export function HomePage() {
             const next = TABS[index];
             if (next) active.set(next.id);
           }}
-          style={{ backgroundColor: color.bg() }}
+          style={{ ...dividerTop(), backgroundColor: color.card() }}
         />
       ) : (
         <Tabs

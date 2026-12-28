@@ -371,7 +371,7 @@ export function ReaderPage(props: {
               action={
                 <View style={{ ...row, gap: space.sm }}>
                   <Button label="再試行" variant="outline" onPress={() => loaded.refetch()} />
-                  <Button label="戻る" onPress={() => nav.pop()} />
+                  <Button label="戻る" variant="outline" onPress={() => nav.pop()} />
                 </View>
               }
             />
@@ -456,7 +456,13 @@ export function ReaderPage(props: {
                       onPress={() => nav.push({ name: "reader-settings" })}
                       style={flex1}
                     />
-                    <Button label="閉じる" size="sm" onPress={() => nav.pop()} style={flex1} />
+                    <Button
+                      label="閉じる"
+                      variant="outline"
+                      size="sm"
+                      onPress={() => nav.pop()}
+                      style={flex1}
+                    />
                   </View>
                 </View>
               </If>

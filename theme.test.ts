@@ -16,7 +16,7 @@ const TEXT: Partial<Record<Token, Token[]>> = {
   "selected-foreground": ["selected"],
   "fill-foreground": ["fill", "fill-hover", "fill-active"],
   "primary-foreground": ["primary"],
-  "secondary-foreground": ["secondary", "secondary-hover", "secondary-active"],
+  "secondary-foreground": ["secondary"],
   "accent-foreground": ["accent"],
   destructive: ["background", "card", "popover", "destructive-subtle"],
   "destructive-foreground": ["destructive", "destructive-hover", "destructive-active"],

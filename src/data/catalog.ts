@@ -111,17 +111,15 @@ export const episodeTitle = (index: number, subtitle?: string | null): string =>
     ? (subtitle ?? "")
     : `第${index}話　${subtitle ?? ""}`.trim();
 
+export function statusLabel(novel: Novel): string {
+  if (novel.novelType === 2) return "短編";
+  if (novel.end === 1) return "連載中";
+  return "完結";
+}
+
 export function metaText(novel: Novel): string {
   const point = novel.allPoint;
   if (point === null || point === undefined) return "";
-  if (novel.source === "narou") {
-    return `${(point / 1000).toFixed(1)}k pt`;
-  }
-  const digits = String(point);
-  let out = "";
-  for (let i = 0; i < digits.length; i += 1) {
-    if (i > 0 && (digits.length - i) % 3 === 0) out += ",";
-    out += digits[i];
-  }
-  return `★${out}`;
+  const digits = String(point).replace(/\B(?=(\d{3})+$)/g, ",");
+  return novel.source === "narou" ? `${digits}pt` : `★${digits}`;
 }

@@ -2,7 +2,7 @@ import { appInfo, openUrl, Scroll, signal, Text, View } from "nsh";
 import { AppPage } from "../components/AppPage";
 import { FaqAccordion, FaqSection } from "../ui/Accordion";
 import { ListItem } from "../ui/ListItem";
-import { SectionHeader } from "../ui/Surface";
+import { ListGroup } from "../ui/Surface";
 import { color, screen, space, type } from "../ui/theme";
 import { nav, toast } from "../store";
 
@@ -95,57 +95,60 @@ export function AboutPage() {
               {`バージョン ${info.version ?? "1.18.1"} (${info.build ?? 0})`}
             </Text>
           </View>
-          <SectionHeader title="リンク" />
-          <ListItem
-            title="更新情報"
-            external
-            onPress={() => launch("https://github.com/L4Ph/Novelty/releases")}
-          />
-          <ListItem
-            title="ソースコード"
-            external
-            onPress={() => launch("https://github.com/L4Ph/Novelty")}
-          />
-          <ListItem
-            title="ライセンス"
-            external
-            onPress={() => launch("https://github.com/L4Ph/Novelty/blob/main/LICENSE")}
-          />
-          <ListItem
-            title="オープンソースライセンス"
-            onPress={() => nav.push({ name: "licenses" })}
-          />
-          <ListItem
-            title="プライバシーポリシー"
-            external
-            onPress={() => launch("https://github.com/L4Ph/Novelty/blob/main/PRIVACY_POLICY.md")}
-          />
-          <SectionHeader title="ベータ版" />
-          <ListItem
-            title="ベータ版に参加（Google Play）"
-            external
-            onPress={() => launch("https://play.google.com/apps/testing/moe.l4ph.novelty")}
-          />
-          <ListItem
-            title="ベータ版のGoogleグループ"
-            external
-            onPress={() => launch("https://groups.google.com/g/novelty-app")}
-          />
-          <ListItem
-            title="Obtainium（GitHub Releasesから自動更新）"
-            external
-            onPress={() => launch("https://obtainium.imranr.dev/")}
-          />
-          <SectionHeader title="よくある質問" />
-          <FaqAccordion value={openFaq()} onChange={openFaq.set}>
-            {FAQ_ITEMS.map((item, i) => (
-              <FaqSection value={`faq-${i}`} title={item.question}>
-                <Text style={{ ...type.footnote, lineHeight: 20, color: color.mutedFg() }}>
-                  {item.answer.join("\n")}
-                </Text>
-              </FaqSection>
-            ))}
-          </FaqAccordion>
+          <ListGroup title="リンク">
+            <ListItem
+              title="更新情報"
+              external
+              onPress={() => launch("https://github.com/L4Ph/Novelty/releases")}
+            />
+            <ListItem
+              title="ソースコード"
+              external
+              onPress={() => launch("https://github.com/L4Ph/Novelty")}
+            />
+            <ListItem
+              title="ライセンス"
+              external
+              onPress={() => launch("https://github.com/L4Ph/Novelty/blob/main/LICENSE")}
+            />
+            <ListItem
+              title="オープンソースライセンス"
+              onPress={() => nav.push({ name: "licenses" })}
+            />
+            <ListItem
+              title="プライバシーポリシー"
+              external
+              onPress={() => launch("https://github.com/L4Ph/Novelty/blob/main/PRIVACY_POLICY.md")}
+            />
+          </ListGroup>
+          <ListGroup title="ベータ版">
+            <ListItem
+              title="ベータ版に参加（Google Play）"
+              external
+              onPress={() => launch("https://play.google.com/apps/testing/moe.l4ph.novelty")}
+            />
+            <ListItem
+              title="ベータ版のGoogleグループ"
+              external
+              onPress={() => launch("https://groups.google.com/g/novelty-app")}
+            />
+            <ListItem
+              title="Obtainium（GitHub Releasesから自動更新）"
+              external
+              onPress={() => launch("https://obtainium.imranr.dev/")}
+            />
+          </ListGroup>
+          <ListGroup title="よくある質問">
+            <FaqAccordion value={openFaq()} onChange={openFaq.set}>
+              {FAQ_ITEMS.map((item, i) => (
+                <FaqSection value={`faq-${i}`} title={item.question}>
+                  <Text style={{ ...type.footnote, lineHeight: 20, color: color.mutedFg() }}>
+                    {item.answer.join("\n")}
+                  </Text>
+                </FaqSection>
+              ))}
+            </FaqAccordion>
+          </ListGroup>
         </View>
       </Scroll>
     </AppPage>

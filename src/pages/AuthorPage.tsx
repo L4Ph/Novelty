@@ -1,4 +1,4 @@
-import { computed, List, Text, View } from "nsh";
+import { computed, List, safeAreaInsets, Text, View } from "nsh";
 import * as data from "../data";
 import { AppPage } from "../components/AppPage";
 import { NovelTile } from "../components/NovelTile";
@@ -9,6 +9,7 @@ import { color, flex1, space, type } from "../ui/theme";
 import { libraryRevision, settings } from "../store";
 
 export function AuthorPage(props: { userId: number }) {
+  const insets = safeAreaInsets();
   const result = computed(async () => {
     libraryRevision();
     if (settings().isOfflineMode) {
@@ -55,8 +56,9 @@ export function AuthorPage(props: { userId: number }) {
           <List
             each={result() ?? []}
             keyExtractor={(n: data.Novel) => `${n.source}:${n.workId}`}
-            estimatedItemSize={86}
+            estimatedItemSize={92}
             style={flex1}
+            contentStyle={{ paddingBottom: insets().bottom + space.xl }}
             header={
               <Text
                 style={{
@@ -70,10 +72,12 @@ export function AuthorPage(props: { userId: number }) {
               </Text>
             }
           >
-            {(n: () => data.Novel) => (
+            {(n: () => data.Novel, i: () => number) => (
               <NovelTile
                 novel={n()}
                 place="author"
+                first={i() === 0}
+                last={i() === (result()?.length ?? 0) - 1}
                 inLibrary={libKeys()?.has(`${n().source}:${n().workId}`) ?? false}
               />
             )}

@@ -1,6 +1,6 @@
 import { Text, View } from "nsh";
 import { Slider } from "nsh/base";
-import { color, knob, radius, space, type } from "./theme";
+import { color, divider, finish, knob, radius, space, type } from "./theme";
 
 /** A labeled slider with the current value. `onChange` previews, `onChangeEnd` commits. */
 export function SliderRow(props: {
@@ -16,7 +16,15 @@ export function SliderRow(props: {
   testID?: string;
 }) {
   return (
-    <View style={{ gap: space.xs, paddingHorizontal: space.lg, paddingVertical: space.md }}>
+    <View
+      style={{
+        ...divider(),
+        gap: space.xs,
+        paddingHorizontal: space.lg,
+        paddingTop: space.md,
+        paddingBottom: space.xs,
+      }}
+    >
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
         <Text style={{ ...type.body, color: color.fg() }}>{props.label}</Text>
         <Text style={{ ...type.body, fontWeight: 600, color: color.primary() }}>
@@ -35,7 +43,13 @@ export function SliderRow(props: {
         accessibilityLabel={props.label}
         style={{ minHeight: 44 }}
         trackStyle={{ height: 32, justifyContent: "center" }}
-        indicatorStyle={{ height: 6, borderRadius: radius.full(), backgroundColor: color.muted() }}
+        indicatorStyle={{
+          ...finish.groove(),
+          height: 8,
+          borderRadius: radius.full(),
+          borderWidth: 1,
+          borderColor: color.off(),
+        }}
         rangeStyle={{ borderRadius: radius.full(), backgroundColor: color.indicator() }}
         thumbClass="focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
         thumbStyle={{

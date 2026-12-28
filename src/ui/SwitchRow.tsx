@@ -1,6 +1,19 @@
 import { Text, View, type ViewRef } from "nsh";
 import { Switch } from "nsh/base";
-import { color, flex1, focusRing, knob, radius, row, space, touchTarget, type } from "./theme";
+import {
+  color,
+  divider,
+  EDGE,
+  finish,
+  flex1,
+  focusRing,
+  knob,
+  radius,
+  row,
+  space,
+  touchTarget,
+  type,
+} from "./theme";
 
 /** A setting switch with label and optional description. */
 export function SwitchRow(props: {
@@ -16,13 +29,13 @@ export function SwitchRow(props: {
     <View
       style={{
         ...row,
+        ...divider(),
         gap: space.md,
-        minHeight: touchTarget,
         paddingHorizontal: space.lg,
-        paddingVertical: space.md,
+        paddingVertical: space.xs,
       }}
     >
-      <View style={{ ...flex1, gap: 2 }}>
+      <View style={{ ...flex1, gap: 2, paddingVertical: space.xs }}>
         <Text style={{ ...type.body, color: color.fg() }}>{props.title}</Text>
         {props.subtitle ? (
           <View
@@ -51,7 +64,15 @@ export function SwitchRow(props: {
         }}
         focusVisibleStyle={focusRing()}
         trackClass="bg-off checked:bg-fill transition-colors motion-reduce:transition-none"
-        trackStyle={{ height: 28, width: 48, borderRadius: radius.full(), padding: 2 }}
+        trackStyle={{
+          height: 28,
+          width: 48,
+          borderRadius: radius.full(),
+          padding: 2 - EDGE,
+          borderWidth: EDGE,
+          borderColor: props.checked ? color.indicator() : color.off(),
+          boxShadow: finish.groove().boxShadow,
+        }}
         thumbClass="checked:translate-x-5 transition-transform motion-reduce:transition-none"
         thumbStyle={{
           width: 24,

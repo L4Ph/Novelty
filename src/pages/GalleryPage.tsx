@@ -15,7 +15,7 @@ import { RadioRow } from "../ui/RadioRow";
 import { Segmented } from "../ui/Segmented";
 import { SelectField } from "../ui/SelectField";
 import { SliderRow } from "../ui/SliderRow";
-import { SectionHeader, Surface } from "../ui/Surface";
+import { ListGroup, SectionHeader, Surface } from "../ui/Surface";
 import { SwitchRow } from "../ui/SwitchRow";
 import { Tabs } from "../ui/Tabs";
 import { color, radius, row, screen, space, type } from "../ui/theme";
@@ -114,35 +114,31 @@ export function GalleryPage() {
 
           <SectionHeader title="ボタン" />
           <View style={{ paddingHorizontal: space.lg, gap: space.sm }}>
-            {(["primary", "secondary", "outline", "ghost", "destructive"] as const).map(
-              (variant) => (
-                <View
-                  style={{ ...row, flexWrap: "wrap", gap: space.sm, paddingHorizontal: space.lg }}
-                >
-                  <Button label={`${variant} md`} variant={variant} onPress={() => undefined} />
-                  <Button
-                    label={`${variant} sm`}
-                    variant={variant}
-                    size="sm"
-                    onPress={() => undefined}
-                  />
-                  <Button
-                    label={`${variant} lg`}
-                    variant={variant}
-                    size="lg"
-                    onPress={() => undefined}
-                  />
-                  <Button
-                    label="アイコン付き"
-                    variant={variant}
-                    icon="download"
-                    onPress={() => undefined}
-                  />
-                  <Button label="無効" variant={variant} disabled onPress={() => undefined} />
-                  <Button label="処理中" variant={variant} busy onPress={() => undefined} />
-                </View>
-              ),
-            )}
+            {(["primary", "outline", "ghost", "destructive"] as const).map((variant) => (
+              <View style={{ ...row, flexWrap: "wrap", gap: space.sm }}>
+                <Button label={`${variant} md`} variant={variant} onPress={() => undefined} />
+                <Button
+                  label={`${variant} sm`}
+                  variant={variant}
+                  size="sm"
+                  onPress={() => undefined}
+                />
+                <Button
+                  label={`${variant} lg`}
+                  variant={variant}
+                  size="lg"
+                  onPress={() => undefined}
+                />
+                <Button
+                  label="アイコン付き"
+                  variant={variant}
+                  icon="download"
+                  onPress={() => undefined}
+                />
+                <Button label="無効" variant={variant} disabled onPress={() => undefined} />
+                <Button label="処理中" variant={variant} busy onPress={() => undefined} />
+              </View>
+            ))}
           </View>
 
           <SectionHeader title="アイコンボタン" />
@@ -154,7 +150,6 @@ export function GalleryPage() {
             <IconButton
               icon="sliders-horizontal"
               label="絞り込み"
-              variant="secondary"
               selected
               onPress={() => undefined}
             />
@@ -195,40 +190,44 @@ export function GalleryPage() {
             />
           </View>
 
-          <SectionHeader title="スイッチ・チェック・ラジオ" />
-          <SwitchRow title="スイッチ ON" checked={switchOn()} onChange={switchOn.set} />
-          <SwitchRow
-            title="スイッチ OFF"
-            subtitle="説明付き"
-            checked={!switchOn()}
-            onChange={(v) => switchOn.set(!v)}
-          />
-          <SwitchRow title="スイッチ 無効" checked={true} disabled onChange={() => undefined} />
+          <ListGroup title="スイッチ・ラジオ">
+            <SwitchRow title="スイッチ ON" checked={switchOn()} onChange={switchOn.set} />
+            <SwitchRow
+              title="スイッチ OFF"
+              subtitle="説明付き"
+              checked={!switchOn()}
+              onChange={(v) => switchOn.set(!v)}
+            />
+            <SwitchRow title="スイッチ 無効" checked={true} disabled onChange={() => undefined} />
+            <RadioRow
+              label="ラジオ"
+              value={radioValue()}
+              onChange={radioValue.set}
+              options={[
+                { value: "a", title: "選択肢 A", description: "説明 A" },
+                { value: "b", title: "選択肢 B", description: "説明 B" },
+              ]}
+            />
+          </ListGroup>
+
+          <SectionHeader title="チェック" />
           <View style={{ paddingHorizontal: space.lg }}>
             <CheckRow label="チェック ON" checked={checkOn()} onChange={checkOn.set} />
             <CheckRow label="チェック OFF" checked={!checkOn()} onChange={(v) => checkOn.set(!v)} />
             <CheckRow label="チェック 無効" checked={true} disabled onChange={() => undefined} />
           </View>
-          <RadioRow
-            label="ラジオ"
-            value={radioValue()}
-            onChange={radioValue.set}
-            options={[
-              { value: "a", title: "選択肢 A", description: "説明 A" },
-              { value: "b", title: "選択肢 B", description: "説明 B" },
-            ]}
-          />
 
-          <SectionHeader title="スライダー" />
-          <SliderRow
-            label="スライダー"
-            value={sliderValue()}
-            min={0}
-            max={100}
-            step={1}
-            format={(v) => String(v)}
-            onChange={sliderValue.set}
-          />
+          <ListGroup title="スライダー">
+            <SliderRow
+              label="スライダー"
+              value={sliderValue()}
+              min={0}
+              max={100}
+              step={1}
+              format={(v) => String(v)}
+              onChange={sliderValue.set}
+            />
+          </ListGroup>
 
           <SectionHeader title="セグメント・タブ" />
           <View style={{ paddingHorizontal: space.lg, gap: space.sm }}>
@@ -267,16 +266,17 @@ export function GalleryPage() {
             <Loading label="読み込み中" compact />
           </View>
 
-          <SectionHeader title="リスト行" />
-          <ListItem title="通常の行" icon="book-open" onPress={() => undefined} />
-          <ListItem
-            title="説明付きの行"
-            subtitle="補足テキスト"
-            icon="database"
-            onPress={() => undefined}
-          />
-          <ListItem title="外部リンク" external onPress={() => undefined} />
-          <ListItem title="無効な行" disabled onPress={() => undefined} />
+          <ListGroup title="リスト行">
+            <ListItem title="通常の行" icon="book-open" onPress={() => undefined} />
+            <ListItem
+              title="説明付きの行"
+              subtitle="補足テキスト"
+              icon="database"
+              onPress={() => undefined}
+            />
+            <ListItem title="外部リンク" external onPress={() => undefined} />
+            <ListItem title="無効な行" disabled onPress={() => undefined} />
+          </ListGroup>
 
           <SectionHeader title="メニュー・ダイアログ・トースト" />
           <View style={{ ...row, flexWrap: "wrap", gap: space.sm, paddingHorizontal: space.lg }}>

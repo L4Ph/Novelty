@@ -1,76 +1,71 @@
 import { Text, type StyleProp, type ViewStyle } from "nsh";
 import { Button as BaseButton } from "nsh/base";
 import { Icon, type IconName, type IconTone } from "./Icon";
-import { color, control, focusRing, hitSlop as smallHitSlop, motion, radius, row } from "./theme";
+import {
+  color,
+  control,
+  EDGE,
+  finish,
+  focusRing,
+  hitSlop as smallHitSlop,
+  motion,
+  radius,
+  row,
+} from "./theme";
 
-export type ButtonVariant = "primary" | "secondary" | "outline" | "ghost" | "destructive";
+export type ButtonVariant = "primary" | "outline" | "ghost" | "destructive";
 export type ButtonSize = keyof typeof control;
 
-interface VariantColors {
-  bg: () => string;
+interface Variant {
+  face: () => ViewStyle;
   hover: () => string;
   active: () => string;
-  border: (() => string) | null;
   fg: () => string;
   iconTone: IconTone;
 }
 
-const VARIANTS: Record<ButtonVariant, VariantColors> = {
+/** `primary` is the one main action of a screen; the others there are `outline` or `ghost`. */
+const VARIANTS: Record<ButtonVariant, Variant> = {
   primary: {
-    bg: color.fill,
+    face: finish.primary,
     hover: color.fillHover,
     active: color.fillActive,
-    border: color.indicator,
     fg: color.onFill,
     iconTone: "on-primary",
   },
-  secondary: {
-    bg: color.secondary,
-    hover: color.secondaryHover,
-    active: color.secondaryActive,
-    border: null,
-    fg: color.onSecondary,
-    iconTone: "default",
-  },
   outline: {
-    bg: color.bg,
+    face: finish.raised,
     hover: color.rowHover,
     active: color.rowPressed,
-    border: color.input,
     fg: color.fg,
     iconTone: "default",
   },
   ghost: {
-    bg: () => "transparent",
+    face: () => ({ backgroundColor: "transparent" }),
     hover: color.rowHover,
     active: color.rowPressed,
-    border: null,
-    fg: color.fg,
+    fg: color.primary,
     iconTone: "default",
   },
   destructive: {
-    bg: color.destructive,
+    face: finish.destructive,
     hover: color.destructiveHover,
     active: color.destructiveActive,
-    border: null,
     fg: color.onDestructive,
     iconTone: "on-destructive",
   },
 };
 
 function variantStyle(variant: ButtonVariant, size: ButtonSize): ViewStyle {
-  const v = VARIANTS[variant];
   const c = control[size];
   return {
     ...row,
+    ...VARIANTS[variant].face(),
     justifyContent: "center",
     gap: c.gap,
     minHeight: c.height,
     paddingHorizontal: c.paddingX,
     borderRadius: radius.md(),
-    backgroundColor: v.bg(),
-    borderWidth: v.border ? 1 : 0,
-    borderColor: v.border ? v.border() : "transparent",
     transitionProperty: "transform, colors, opacity",
     transitionDuration: motion.instant,
     transitionTimingFunction: motion.easeOut,
@@ -112,11 +107,8 @@ export function Button(props: ButtonProps) {
       expanded={props.expanded}
       hasPopup={props.hasPopup}
       style={[variantStyle(variant, size), props.style]}
-      hoverStyle={{ backgroundColor: v.hover() }}
-      activeStyle={{
-        backgroundColor: v.active(),
-        scale: 0.97,
-      }}
+      hoverStyle={{ ...finish.pressed, backgroundColor: v.hover() }}
+      activeStyle={{ ...finish.pressed, backgroundColor: v.active(), scale: 0.97 }}
       focusVisibleStyle={focusRing()}
       disabledStyle={{ opacity: 0.4 }}
     >
@@ -175,21 +167,22 @@ export function IconButton(props: IconButtonProps) {
       style={[
         {
           ...row,
+          ...(props.selected === true ? { borderWidth: EDGE, ...finish.chosen() } : v.face()),
           justifyContent: "center",
           width: px,
           height: px,
           borderRadius: radius.md(),
-          backgroundColor: props.selected === true ? color.selected() : v.bg(),
-          borderWidth: v.border ? 1 : 0,
-          borderColor: v.border ? v.border() : "transparent",
           transitionProperty: "transform, colors, opacity",
           transitionDuration: motion.instant,
           transitionTimingFunction: motion.easeOut,
         },
         props.style,
       ]}
-      hoverStyle={{ backgroundColor: props.selected === true ? color.selected() : v.hover() }}
-      activeStyle={{ backgroundColor: v.active(), scale: 0.95 }}
+      hoverStyle={{
+        ...finish.pressed,
+        backgroundColor: props.selected === true ? color.selected() : v.hover(),
+      }}
+      activeStyle={{ ...finish.pressed, backgroundColor: v.active(), scale: 0.95 }}
       focusVisibleStyle={focusRing()}
       disabledStyle={{ opacity: 0.4 }}
     >

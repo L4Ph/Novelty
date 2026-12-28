@@ -2,6 +2,7 @@ import { computed, List, signal, View } from "nsh";
 import { Disclosure } from "../ui/Disclosure";
 import * as data from "../data";
 import { NovelTile } from "../components/NovelTile";
+import { TabHeader } from "../components/PageHeader";
 import { Button, IconButton } from "../ui/Button";
 import { confirmAction, showError } from "../ui/Dialog";
 import { EmptyState } from "../ui/EmptyState";
@@ -10,7 +11,7 @@ import { AppMenuItem, AppMenuSeparator, MenuPopup, MenuTriggerRow } from "../ui/
 import { Segmented } from "../ui/Segmented";
 import { SelectField } from "../ui/SelectField";
 import { SwitchRow } from "../ui/SwitchRow";
-import { color, divider, flex1, row, screen, space } from "../ui/theme";
+import { finish, row, screen, space } from "../ui/theme";
 import { libraryRevision, nav, removeNovelFromLibrary, toast } from "../store";
 
 async function confirmRemove(novel: data.Novel, deleteDownloads: boolean) {
@@ -105,24 +106,7 @@ export function LibraryPage(props: { onOpenExplore?: () => void }) {
 
   return (
     <View style={screen()}>
-      <View
-        style={[
-          { ...row, gap: space.sm, paddingHorizontal: space.md, paddingVertical: space.sm },
-          divider(),
-        ]}
-      >
-        <View style={flex1}>
-          <Segmented
-            label="サイトで絞り込み"
-            value={sourceFilter()}
-            onChange={setSource}
-            options={[
-              { value: "", label: "すべて" },
-              { value: "narou", label: "なろう" },
-              { value: "kakuyomu", label: "カクヨム" },
-            ]}
-          />
-        </View>
+      <TabHeader title="ライブラリ">
         <IconButton
           icon="search"
           label="検索"
@@ -140,103 +124,127 @@ export function LibraryPage(props: { onOpenExplore?: () => void }) {
           expanded={filterOpen()}
           onPress={() => filterOpen.set(!filterOpen())}
         />
-      </View>
-      <Disclosure
-        open={filterOpen()}
-        content={
-          <View
-            style={{
-              gap: space.sm,
-              paddingBottom: space.md,
-              backgroundColor: color.card(),
-              ...divider(),
-            }}
-          >
-            <SwitchRow
-              title="連載中のみ"
-              checked={onlyOngoing()}
-              onChange={(checked) => onlyOngoing.set(checked)}
-            />
+      </TabHeader>
+      <List
+        each={view().filtered}
+        keyExtractor={(n: data.Novel) => `${n.source}:${n.workId}`}
+        estimatedItemSize={92}
+        style={{ flex: 1 }}
+        contentStyle={{ paddingBottom: space.lg }}
+        header={
+          <View style={{ paddingBottom: space.lg }}>
             <View style={{ paddingHorizontal: space.lg }}>
-              <SelectField
-                label="ジャンル"
-                value={genreId()}
-                onChange={(value) => genreId.set(value)}
-                items={[
-                  { value: "", title: "指定なし" },
-                  ...genres().map((g) => ({ value: g.id, title: g.name })),
+              <Segmented
+                label="サイトで絞り込み"
+                value={sourceFilter()}
+                onChange={setSource}
+                options={[
+                  { value: "", label: "すべて" },
+                  { value: "narou", label: "なろう" },
+                  { value: "kakuyomu", label: "カクヨム" },
                 ]}
               />
             </View>
-            <View
-              style={{
-                ...row,
-                justifyContent: "flex-end",
-                gap: space.sm,
-                paddingHorizontal: space.lg,
-              }}
-            >
-              <Button
-                label="リセット"
-                variant="outline"
-                size="sm"
-                onPress={() => {
-                  onlyOngoing.set(false);
-                  genreId.set("");
-                }}
+            <Disclosure
+              open={filterOpen()}
+              content={
+                <View
+                  style={{
+                    ...finish.card(),
+                    gap: space.md,
+                    marginHorizontal: space.lg,
+                    marginTop: space.md,
+                    paddingTop: space.xs,
+                    paddingBottom: space.lg,
+                  }}
+                >
+                  <SwitchRow
+                    title="連載中のみ"
+                    checked={onlyOngoing()}
+                    onChange={(checked) => onlyOngoing.set(checked)}
+                  />
+                  <View style={{ paddingHorizontal: space.lg }}>
+                    <SelectField
+                      label="ジャンル"
+                      value={genreId()}
+                      onChange={(value) => genreId.set(value)}
+                      items={[
+                        { value: "", title: "指定なし" },
+                        ...genres().map((g) => ({ value: g.id, title: g.name })),
+                      ]}
+                    />
+                  </View>
+                  <View
+                    style={{
+                      ...row,
+                      justifyContent: "flex-end",
+                      gap: space.sm,
+                      paddingHorizontal: space.lg,
+                    }}
+                  >
+                    <Button
+                      label="リセット"
+                      variant="ghost"
+                      onPress={() => {
+                        onlyOngoing.set(false);
+                        genreId.set("");
+                      }}
+                    />
+                    <Button
+                      label="閉じる"
+                      variant="outline"
+                      onPress={() => filterOpen.set(false)}
+                    />
+                  </View>
+                </View>
+              }
+            />
+            <If when={result() === undefined && result.loading()}>
+              <Loading />
+            </If>
+            <If when={error() !== null}>
+              <EmptyState
+                icon="circle-alert"
+                title={error()?.title ?? "エラーが発生しました"}
+                description={error()?.message ?? ""}
+                action={
+                  <Button label="再試行" variant="outline" onPress={() => result.refetch()} />
+                }
               />
-              <Button label="閉じる" size="sm" onPress={() => filterOpen.set(false)} />
-            </View>
+            </If>
+            <If when={result() !== undefined && !error() && view().filtered.length === 0}>
+              <EmptyState
+                icon="library"
+                title={
+                  view().all.length === 0
+                    ? "ライブラリに小説がありません"
+                    : "条件に一致する小説がありません"
+                }
+                description={
+                  view().all.length === 0
+                    ? "「見つける」から作品を追加してください。"
+                    : "絞り込み条件を変えてください。"
+                }
+                action={
+                  view().all.length === 0 && props.onOpenExplore ? (
+                    <Button label="見つける" variant="outline" onPress={props.onOpenExplore} />
+                  ) : undefined
+                }
+              />
+            </If>
           </View>
         }
       >
-        <View />
-      </Disclosure>
-      <If when={result() === undefined && result.loading()}>
-        <View style={{ ...flex1, justifyContent: "center" }}>
-          <Loading />
-        </View>
-      </If>
-      <If when={error() !== null}>
-        <EmptyState
-          icon="circle-alert"
-          title={error()?.title ?? "エラーが発生しました"}
-          description={error()?.message ?? ""}
-          action={<Button label="再試行" variant="outline" onPress={() => result.refetch()} />}
-        />
-      </If>
-      <If when={result() !== undefined && !error() && view().filtered.length === 0}>
-        <EmptyState
-          icon="library"
-          title={
-            view().all.length === 0
-              ? "ライブラリに小説がありません"
-              : "条件に一致する小説がありません"
-          }
-          description={
-            view().all.length === 0
-              ? "「見つける」から作品を追加してください。"
-              : "絞り込み条件を変えてください。"
-          }
-          action={
-            view().all.length === 0 && props.onOpenExplore ? (
-              <Button label="見つける" variant="outline" onPress={props.onOpenExplore} />
-            ) : undefined
-          }
-        />
-      </If>
-      <If when={view().filtered.length > 0}>
-        <List
-          each={view().filtered}
-          keyExtractor={(n: data.Novel) => `${n.source}:${n.workId}`}
-          estimatedItemSize={86}
-          style={{ flex: 1 }}
-        >
-          {(n: () => data.Novel) => (
-            <NovelTile novel={n()} place="library" action={<NovelActions novel={n()} />} />
-          )}
-        </List>
-      </If>
+        {(n: () => data.Novel, i: () => number) => (
+          <NovelTile
+            novel={n()}
+            place="library"
+            first={i() === 0}
+            last={i() === view().filtered.length - 1}
+            action={<NovelActions novel={n()} />}
+          />
+        )}
+      </List>
     </View>
   );
 }

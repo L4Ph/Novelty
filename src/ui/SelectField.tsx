@@ -35,6 +35,7 @@ export function SelectField(props: SelectFieldProps) {
         accessibilityLabel={props.accessibilityLabel ?? props.label}
         testID={props.testID}
         popupStyle={popupSurface()}
+        backdropStyle={{ backgroundColor: color.overlay() }}
         listStyle={{ paddingVertical: space.xs }}
         itemClass="group rounded-sm focus:bg-row-hover selected:bg-muted"
         itemStyle={{ ...menuItem(), ...type.body, color: color.fg() }}

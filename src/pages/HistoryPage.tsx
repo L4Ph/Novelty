@@ -1,14 +1,16 @@
 import { computed, List, Text, View } from "nsh";
 import * as data from "../data";
+import { NovelTile } from "../components/NovelTile";
+import { TabHeader } from "../components/PageHeader";
 import { Button, IconButton } from "../ui/Button";
-import { RowButton } from "../ui/RowButton";
 import { confirmAction, showError } from "../ui/Dialog";
 import { EmptyState } from "../ui/EmptyState";
 import { Loading } from "../ui/Loading";
-import { color, divider, flex1, row as rowStyle, space, type } from "../ui/theme";
-import { deleteHistoryEntry, historyRevision, resumeWork, titleKey } from "../store";
+import { color, screen, space, type } from "../ui/theme";
+import { deleteHistoryEntry, historyRevision, resumeWork } from "../store";
 
-type Row = { kind: "header"; label: string } | { kind: "item"; novel: data.Novel };
+type ItemRow = { kind: "item"; novel: data.Novel; first: boolean; last: boolean };
+type Row = { kind: "header"; label: string } | ItemRow;
 
 async function confirmDelete(novel: data.Novel) {
   const ok = await confirmAction({
@@ -27,15 +29,14 @@ async function confirmDelete(novel: data.Novel) {
 
 function HistoryRow(props: { item: () => Row }) {
   const current = () => props.item();
-  const novel = () => (current() as { kind: "item"; novel: data.Novel }).novel;
+  const read = () => current() as ItemRow;
   return (
     <View>
       <If when={current().kind === "header"}>
         <View
           style={{
-            backgroundColor: color.bg(),
             paddingHorizontal: space.lg,
-            paddingBottom: space.xs,
+            paddingBottom: space.sm,
             paddingTop: space.lg,
           }}
         >
@@ -49,45 +50,25 @@ function HistoryRow(props: { item: () => Row }) {
         </View>
       </If>
       <If when={current().kind === "item"}>
-        <View style={[{ ...rowStyle, backgroundColor: color.bg() }, divider()]}>
-          <RowButton
-            onPress={() => resumeWork(novel(), "history")}
-            accessibilityLabel={`${novel().title ?? "タイトルなし"}。第${novel().lastEpisodeId ?? 1}話`}
-            style={{
-              ...flex1,
-              gap: space.xs,
-              minHeight: 56,
-              paddingHorizontal: space.lg,
-              paddingVertical: space.md,
-            }}
-          >
-            <>
-              <Text
-                testID={titleKey(novel(), "history")}
-                sharedBounds={titleKey(novel(), "history")}
-                style={{
-                  ...type.bodyStrong,
-                  color: color.fg(),
-                  numberOfLines: 2,
+        <NovelTile
+          novel={read().novel}
+          place="history"
+          first={read().first}
+          last={read().last}
+          note={`第${read().novel.lastEpisodeId ?? 1}話・${data.formatTimeHm(read().novel.viewedAt ?? 0)}`}
+          onPress={() => resumeWork(read().novel, "history")}
+          action={
+            <View style={{ paddingRight: space.sm }}>
+              <IconButton
+                icon="trash-2"
+                label="履歴から削除"
+                onPress={() => {
+                  void confirmDelete(read().novel);
                 }}
-              >
-                {novel().title ?? "タイトルなし"}
-              </Text>
-              <Text style={{ ...type.caption, color: color.mutedFg() }}>
-                {`第${novel().lastEpisodeId ?? 1}話 ・ ${data.formatTimeHm(novel().viewedAt ?? 0)}`}
-              </Text>
-            </>
-          </RowButton>
-          <View style={{ paddingRight: space.sm }}>
-            <IconButton
-              icon="trash-2"
-              label="履歴から削除"
-              onPress={() => {
-                void confirmDelete(novel());
-              }}
-            />
-          </View>
-        </View>
+              />
+            </View>
+          }
+        />
       </If>
     </View>
   );
@@ -112,7 +93,9 @@ export function HistoryPage() {
     const out: Row[] = [];
     for (const g of groups) {
       out.push({ kind: "header", label: g.label });
-      for (const novel of g.items) out.push({ kind: "item", novel });
+      for (const [i, novel] of g.items.entries()) {
+        out.push({ kind: "item", novel, first: i === 0, last: i === g.items.length - 1 });
+      }
     }
     return out;
   });
@@ -121,7 +104,8 @@ export function HistoryPage() {
     rows.error() ? data.toAppError(rows.error(), "履歴を読み込めませんでした") : null;
 
   return (
-    <View style={{ flex: 1 }}>
+    <View style={screen()}>
+      <TabHeader title="履歴" />
       <If when={rows() === undefined && rows.loading()}>
         <View style={{ flex: 1, justifyContent: "center" }}>
           <Loading />
@@ -150,8 +134,9 @@ export function HistoryPage() {
               ? `header:${item.label}`
               : `${item.novel.source}:${item.novel.workId}`
           }
-          estimatedItemSize={72}
+          estimatedItemSize={92}
           style={{ flex: 1 }}
+          contentStyle={{ paddingBottom: space.lg }}
         >
           {(item: () => Row) => <HistoryRow item={item} />}
         </List>

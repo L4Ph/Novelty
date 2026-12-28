@@ -2,6 +2,7 @@ import { Disclosure } from "../ui/Disclosure";
 import { computed, List, Scroll, signal, View } from "nsh";
 import * as data from "../data";
 import { NovelTile } from "../components/NovelTile";
+import { TabHeader } from "../components/PageHeader";
 import { Button, IconButton } from "../ui/Button";
 import { EmptyState } from "../ui/EmptyState";
 import { Loading } from "../ui/Loading";
@@ -9,7 +10,7 @@ import { Segmented } from "../ui/Segmented";
 import { SelectField } from "../ui/SelectField";
 import { SwitchRow } from "../ui/SwitchRow";
 import { Tabs } from "../ui/Tabs";
-import { color, divider, flex1, row, screen, space } from "../ui/theme";
+import { finish, flex1, row, screen, space } from "../ui/theme";
 import { libraryRevision, nav, settings } from "../store";
 
 export function ExplorePage(props: { onOpenLibrary: () => void }) {
@@ -94,22 +95,7 @@ export function ExplorePage(props: { onOpenLibrary: () => void }) {
       </If>
       <If when={!settings().isOfflineMode}>
         <View style={screen()}>
-          <View
-            style={[
-              { ...row, gap: space.sm, paddingHorizontal: space.md, paddingVertical: space.sm },
-              divider(),
-            ]}
-          >
-            <Segmented
-              label="サイト"
-              value={source()}
-              onChange={switchSource}
-              options={[
-                { value: "narou", label: "なろう" },
-                { value: "kakuyomu", label: "カクヨム" },
-              ]}
-            />
-            <View style={flex1} />
+          <TabHeader title="見つける">
             <IconButton
               icon="search"
               label="検索"
@@ -122,8 +108,19 @@ export function ExplorePage(props: { onOpenLibrary: () => void }) {
               expanded={filterOpen()}
               onPress={() => filterOpen.set(!filterOpen())}
             />
+          </TabHeader>
+          <View style={{ paddingHorizontal: space.lg }}>
+            <Segmented
+              label="サイト"
+              value={source()}
+              onChange={switchSource}
+              options={[
+                { value: "narou", label: "なろう" },
+                { value: "kakuyomu", label: "カクヨム" },
+              ]}
+            />
           </View>
-          <Scroll horizontal scrollbar={false} style={divider()}>
+          <Scroll horizontal scrollbar={false} style={{ flexGrow: 0 }}>
             <Tabs
               label="ランキング種別"
               value={rankingType()}
@@ -139,10 +136,12 @@ export function ExplorePage(props: { onOpenLibrary: () => void }) {
             content={
               <View
                 style={{
-                  gap: space.sm,
-                  paddingBottom: space.md,
-                  backgroundColor: color.card(),
-                  ...divider(),
+                  ...finish.card(),
+                  gap: space.md,
+                  marginHorizontal: space.lg,
+                  marginTop: space.sm,
+                  paddingTop: space.xs,
+                  paddingBottom: space.lg,
                 }}
               >
                 <SwitchRow
@@ -177,21 +176,18 @@ export function ExplorePage(props: { onOpenLibrary: () => void }) {
                 >
                   <Button
                     label="リセット"
-                    variant="outline"
-                    size="sm"
+                    variant="ghost"
                     onPress={() => {
                       onlyOngoing.set(false);
                       genreId.set("");
                       pageCount.set(1);
                     }}
                   />
-                  <Button label="閉じる" size="sm" onPress={() => filterOpen.set(false)} />
+                  <Button label="閉じる" variant="outline" onPress={() => filterOpen.set(false)} />
                 </View>
               </View>
             }
-          >
-            <View />
-          </Disclosure>
+          />
           <If when={ranking.loading() && !ranking()}>
             <View style={{ ...flex1, justifyContent: "center" }}>
               <Loading />
@@ -215,8 +211,9 @@ export function ExplorePage(props: { onOpenLibrary: () => void }) {
           <List
             each={ranking()?.novels ?? []}
             keyExtractor={(n: data.Novel) => `${n.source}:${n.workId}`}
-            estimatedItemSize={86}
+            estimatedItemSize={92}
             style={{ flex: 1 }}
+            contentStyle={{ paddingVertical: space.md }}
             onLoadMore={loadMore}
             loadMoreThreshold={1.5}
             footer={ranking.loading() ? <Loading label="読み込み中…" compact /> : null}
@@ -225,6 +222,8 @@ export function ExplorePage(props: { onOpenLibrary: () => void }) {
               <NovelTile
                 novel={n()}
                 place="explore"
+                first={i() === 0}
+                last={i() === (ranking()?.novels.length ?? 0) - 1}
                 rank={i() + 1}
                 inLibrary={libSet()?.has(`${n().source}:${n().workId}`) ?? false}
               />

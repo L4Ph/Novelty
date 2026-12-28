@@ -1,7 +1,7 @@
 import { Text, View, type JSX, type StyleProp, type ViewStyle } from "nsh";
-import { color, radius, space, type } from "./theme";
+import { color, finish, space, type } from "./theme";
 
-/** Flat surface: background, hairline border and the theme radius. No shadow. */
+/** A card on the ground, or a notice in one of the tones. */
 export function Surface(props: {
   children?: JSX.Element;
   style?: StyleProp<ViewStyle>;
@@ -33,10 +33,8 @@ export function Surface(props: {
     <View
       style={[
         {
+          ...finish.card(),
           backgroundColor: bg(),
-          borderRadius: radius.md(),
-          borderWidth: 1,
-          borderColor: color.border(),
           padding: space.lg,
         },
         props.style,
@@ -87,7 +85,15 @@ export function SectionHeader(props: {
   );
 }
 
-/** Page-level block of settings rows: flat list on the background. */
-export function ListGroup(props: { children?: JSX.Element; style?: StyleProp<ViewStyle> }) {
-  return <View style={[{ flexDirection: "column" }, props.style]}>{props.children}</View>;
+/** Rows that belong together, on one card under their title. */
+export function ListGroup(props: { title?: string; children?: JSX.Element }) {
+  return (
+    <View>
+      {props.title ? <SectionHeader title={props.title} /> : null}
+      <View style={{ ...finish.card(), overflow: "hidden", marginHorizontal: space.lg }}>
+        {/* Every row draws a line below it; the card's edge covers the last one. */}
+        <View style={{ marginBottom: -1 }}>{props.children}</View>
+      </View>
+    </View>
+  );
 }

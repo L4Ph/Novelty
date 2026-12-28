@@ -1,4 +1,4 @@
-import { announce, computed, List, Scroll, signal, Text, View } from "nsh";
+import { announce, computed, List, safeAreaInsets, Scroll, signal, Text, View } from "nsh";
 import * as data from "../data";
 import { AppPage } from "../components/AppPage";
 import { NovelTile } from "../components/NovelTile";
@@ -9,12 +9,13 @@ import { Field } from "../ui/Field";
 import { Loading } from "../ui/Loading";
 import { Segmented } from "../ui/Segmented";
 import { SelectField } from "../ui/SelectField";
-import { color, divider, flex1, row, screen, space, type } from "../ui/theme";
+import { color, finish, flex1, row, screen, space, type } from "../ui/theme";
 import { libraryRevision, settings, type Route } from "../store";
 
 type SearchQuery = Extract<Route, { name: "search" }>["query"];
 
 export function SearchPage(props: { query: SearchQuery }) {
+  const insets = safeAreaInsets();
   const source = signal<data.Source>(props.query.source ?? "narou");
   const word = signal(props.query.word ?? "");
   const notword = signal(props.query.notword ?? "");
@@ -29,6 +30,7 @@ export function SearchPage(props: { query: SearchQuery }) {
   const charRange = signal(props.query.totalCharacterCountRange ?? "");
   const showForm = signal(true);
   const items = signal<data.Novel[]>([]);
+  const works = computed(() => data.uniqueWorks(items()));
   const allCount = signal(0);
   const page = signal(1);
   const loading = signal(false);
@@ -163,74 +165,76 @@ export function SearchPage(props: { query: SearchQuery }) {
                   { value: "kakuyomu", label: "カクヨム" },
                 ]}
               />
-              <Field
-                label="検索キーワード"
-                value={word()}
-                onChange={(value) => word.set(value)}
-                placeholder="タイトル、作者名など"
-                returnKeyType="search"
-                onSubmit={() => run(true)}
-              />
-              {source() === "narou" ? (
-                <View style={{ gap: space.xs }}>
-                  <Text style={{ ...type.footnote, fontWeight: 600, color: color.fg() }}>
-                    検索対象
-                  </Text>
-                  <View style={{ ...row, flexWrap: "wrap", columnGap: space.lg }}>
-                    <CheckRow label="タイトル" checked={title()} onChange={(v) => title.set(v)} />
-                    <CheckRow label="あらすじ" checked={ex()} onChange={(v) => ex.set(v)} />
-                    <CheckRow
-                      label="キーワード"
-                      checked={keyword()}
-                      onChange={(v) => keyword.set(v)}
-                    />
-                    <CheckRow label="作者名" checked={wname()} onChange={(v) => wname.set(v)} />
+              <View style={{ ...finish.card(), gap: space.lg, padding: space.lg }}>
+                <Field
+                  label="検索キーワード"
+                  value={word()}
+                  onChange={(value) => word.set(value)}
+                  placeholder="タイトル、作者名など"
+                  returnKeyType="search"
+                  onSubmit={() => run(true)}
+                />
+                {source() === "narou" ? (
+                  <View style={{ gap: space.xs }}>
+                    <Text style={{ ...type.footnote, fontWeight: 600, color: color.fg() }}>
+                      検索対象
+                    </Text>
+                    <View style={{ ...row, flexWrap: "wrap", columnGap: space.lg }}>
+                      <CheckRow label="タイトル" checked={title()} onChange={(v) => title.set(v)} />
+                      <CheckRow label="あらすじ" checked={ex()} onChange={(v) => ex.set(v)} />
+                      <CheckRow
+                        label="キーワード"
+                        checked={keyword()}
+                        onChange={(v) => keyword.set(v)}
+                      />
+                      <CheckRow label="作者名" checked={wname()} onChange={(v) => wname.set(v)} />
+                    </View>
                   </View>
-                </View>
-              ) : null}
-              <SelectField
-                label="ジャンル"
-                value={genreId()}
-                onChange={(value) => genreId.set(value)}
-                items={genreItems()}
-              />
-              {source() === "narou" ? (
-                <>
-                  <SelectField
-                    label="種別"
-                    value={novelType()}
-                    onChange={(value) => novelType.set(value)}
-                    items={typeItems()}
-                  />
-                  <SelectField
-                    label="並び順"
-                    value={order()}
-                    onChange={(value) => order.set(value)}
-                    items={orderItems()}
-                  />
-                  <Field
-                    label="除外キーワード"
-                    value={notword()}
-                    onChange={(value) => notword.set(value)}
-                    placeholder="スペース区切りで入力"
-                  />
-                </>
-              ) : (
-                <>
-                  <SelectField
-                    label="連載状態"
-                    value={serialStatus()}
-                    onChange={(value) => serialStatus.set(value)}
-                    items={serialItems}
-                  />
-                  <SelectField
-                    label="文字数"
-                    value={charRange()}
-                    onChange={(value) => charRange.set(value)}
-                    items={charItems}
-                  />
-                </>
-              )}
+                ) : null}
+                <SelectField
+                  label="ジャンル"
+                  value={genreId()}
+                  onChange={(value) => genreId.set(value)}
+                  items={genreItems()}
+                />
+                {source() === "narou" ? (
+                  <>
+                    <SelectField
+                      label="種別"
+                      value={novelType()}
+                      onChange={(value) => novelType.set(value)}
+                      items={typeItems()}
+                    />
+                    <SelectField
+                      label="並び順"
+                      value={order()}
+                      onChange={(value) => order.set(value)}
+                      items={orderItems()}
+                    />
+                    <Field
+                      label="除外キーワード"
+                      value={notword()}
+                      onChange={(value) => notword.set(value)}
+                      placeholder="スペース区切りで入力"
+                    />
+                  </>
+                ) : (
+                  <>
+                    <SelectField
+                      label="連載状態"
+                      value={serialStatus()}
+                      onChange={(value) => serialStatus.set(value)}
+                      items={serialItems}
+                    />
+                    <SelectField
+                      label="文字数"
+                      value={charRange()}
+                      onChange={(value) => charRange.set(value)}
+                      items={charItems}
+                    />
+                  </>
+                )}
+              </View>
               <Button label="検索する" icon="search" onPress={() => run(true)} />
             </View>
           </Scroll>
@@ -238,17 +242,14 @@ export function SearchPage(props: { query: SearchQuery }) {
         <If when={!showForm()}>
           <View style={flex1}>
             <View
-              style={[
-                { ...row, gap: space.sm, paddingHorizontal: space.md, paddingVertical: space.sm },
-                divider(),
-              ]}
+              style={{
+                ...row,
+                gap: space.sm,
+                paddingHorizontal: space.lg,
+                paddingVertical: space.sm,
+              }}
             >
-              <Button
-                label="検索条件を変更"
-                variant="outline"
-                size="sm"
-                onPress={() => showForm.set(true)}
-              />
+              <Button label="検索条件を変更" variant="outline" onPress={() => showForm.set(true)} />
               <View style={flex1} />
               <If when={loading()}>
                 <Text style={{ ...type.caption, color: color.mutedFg() }}>検索中...</Text>
@@ -282,10 +283,14 @@ export function SearchPage(props: { query: SearchQuery }) {
               </View>
             ) : null}
             <List
-              each={data.uniqueWorks(items())}
+              each={works()}
               keyExtractor={(n: data.Novel) => `${n.source}:${n.workId}`}
-              estimatedItemSize={86}
+              estimatedItemSize={92}
               style={flex1}
+              contentStyle={{
+                paddingTop: space.xs,
+                paddingBottom: insets().bottom + space.xl,
+              }}
               footer={
                 items().length > 0 && items().length < allCount() ? (
                   <View style={{ alignItems: "center", padding: space.md }}>
@@ -299,10 +304,12 @@ export function SearchPage(props: { query: SearchQuery }) {
                 ) : null
               }
             >
-              {(n: () => data.Novel) => (
+              {(n: () => data.Novel, i: () => number) => (
                 <NovelTile
                   novel={n()}
                   place="search"
+                  first={i() === 0}
+                  last={i() === works().length - 1}
                   inLibrary={libKeys()?.has(`${n().source}:${n().workId}`) ?? false}
                 />
               )}

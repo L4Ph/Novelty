@@ -1,6 +1,6 @@
 import { Overlay, reduceMotion, Text } from "nsh";
 import { Toast, ToastStack } from "nsh/base";
-import { color, motion, radius, row, shadow, space, type } from "./theme";
+import { color, finish, motion, row, space, type } from "./theme";
 import { dismissToast, setToastPaused, type ToastEntry } from "../store/toasts";
 
 /** Renders the app's toast stack over everything else. */
@@ -31,12 +31,8 @@ export function ToastViewport(props: { entries: ToastEntry[] }) {
               onDismissRequest={() => dismissToast(entry().id)}
               style={{
                 ...row,
+                ...finish.popup(),
                 gap: space.sm,
-                borderRadius: radius.lg(),
-                borderWidth: 1,
-                borderColor: color.border(),
-                backgroundColor: color.popover(),
-                boxShadow: shadow.popover(),
                 paddingHorizontal: space.lg,
                 paddingVertical: space.md,
                 opacity: entry().status === "present" ? 1 : 0,

@@ -1,5 +1,5 @@
 import { Progress } from "nsh/base";
-import { color, radius } from "./theme";
+import { color, finish, radius } from "./theme";
 
 /** Determinate progress bar (value 0..100). */
 export function ProgressBar(props: { value: number; label?: string }) {
@@ -9,13 +9,13 @@ export function ProgressBar(props: { value: number; label?: string }) {
       accessibilityLabel={props.label ?? "進捗"}
       style={{ width: "100%" }}
       trackStyle={{
-        height: 8,
+        ...finish.groove(),
+        height: 6,
         borderRadius: radius.full(),
-        backgroundColor: color.muted(),
         overflow: "hidden",
       }}
       indicatorStyle={{
-        height: 8,
+        height: 6,
         borderRadius: radius.full(),
         backgroundColor: color.indicator(),
       }}

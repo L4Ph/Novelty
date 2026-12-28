@@ -30,3 +30,19 @@ export function PageHeader(props: { title: string; headerRight?: JSX.Element }) 
     </View>
   );
 }
+
+/** A tab's name with its actions at the right; the home page has no system header. */
+export function TabHeader(props: { title: string; children?: JSX.Element }) {
+  return (
+    <View style={{ ...row, minHeight: 64, paddingLeft: space.lg, paddingRight: space.xs }}>
+      <Text
+        role="header"
+        accessibilityLevel={1}
+        style={{ ...flex1, ...type.display, color: color.fg() }}
+      >
+        {props.title}
+      </Text>
+      {props.children}
+    </View>
+  );
+}

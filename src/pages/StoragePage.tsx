@@ -4,8 +4,8 @@ import { AppPage } from "../components/AppPage";
 import { confirmAction, showAlert, showError } from "../ui/Dialog";
 import { ListItem } from "../ui/ListItem";
 import { Loading } from "../ui/Loading";
-import { SectionHeader, Surface } from "../ui/Surface";
-import { color, screen, space, type } from "../ui/theme";
+import { ListGroup, Surface } from "../ui/Surface";
+import { color, divider, row, screen, space, type } from "../ui/theme";
 import {
   bootstrap,
   downloadsRevision,
@@ -21,6 +21,23 @@ function backupName(): string {
   const d = new Date();
   const p = (n: number) => String(n).padStart(2, "0");
   return `novelty_backup_${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}_v20.db`;
+}
+
+function Stat(props: { label: string; value: string }) {
+  return (
+    <View
+      style={{
+        ...row,
+        ...divider(),
+        justifyContent: "space-between",
+        paddingHorizontal: space.lg,
+        paddingVertical: space.md,
+      }}
+    >
+      <Text style={{ ...type.body, color: color.fg() }}>{props.label}</Text>
+      <Text style={{ ...type.body, color: color.mutedFg() }}>{props.value}</Text>
+    </View>
+  );
 }
 
 export function StoragePage() {
@@ -90,70 +107,67 @@ export function StoragePage() {
     <AppPage title="データとストレージ">
       <Scroll style={screen()}>
         <View style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 32px)" }}>
-          <SectionHeader title="データベースのバックアップ" />
+          <ListGroup title="データベースのバックアップ">
+            <ListItem
+              title="データベースをエクスポート"
+              subtitle="すべてのデータをバックアップファイルに保存"
+              icon="download"
+              onPress={() => {
+                void exportDatabase();
+              }}
+            />
+            <ListItem
+              title="データベースをインポート"
+              subtitle="バックアップファイルからすべてのデータを復元"
+              icon="refresh-cw"
+              onPress={() => {
+                void importDatabase();
+              }}
+            />
+          </ListGroup>
           <Text
             style={{
               paddingHorizontal: space.lg,
-              paddingBottom: space.sm,
+              paddingTop: space.sm,
               ...type.footnote,
               color: color.mutedFg(),
             }}
           >
-            すべてのデータ(ライブラリ、履歴、ダウンロード済み小説)をバックアップ・復元します
+            ライブラリ、履歴、ダウンロード済みの小説が対象です
           </Text>
-          <ListItem
-            title="データベースをエクスポート"
-            subtitle="すべてのデータをバックアップファイルに保存"
-            icon="download"
-            onPress={() => {
-              void exportDatabase();
-            }}
-          />
-          <ListItem
-            title="データベースをインポート"
-            subtitle="バックアップファイルからすべてのデータを復元"
-            icon="refresh-cw"
-            onPress={() => {
-              void importDatabase();
-            }}
-          />
-          <SectionHeader title="ストレージ設定" />
-          <ListItem
-            title="キャッシュを削除"
-            subtitle="現在は利用できません"
-            icon="trash-2"
-            disabled
-            onPress={() => undefined}
-          />
-          <SectionHeader title="統計" />
+          <ListGroup title="ストレージ設定">
+            <ListItem
+              title="キャッシュを削除"
+              subtitle="現在は利用できません"
+              icon="trash-2"
+              disabled
+              onPress={() => undefined}
+            />
+          </ListGroup>
           <If when={info() === undefined && info.loading()}>
             <Loading compact />
           </If>
           <If when={error() !== null}>
-            <Surface tone="destructive-subtle" style={{ marginHorizontal: space.lg }}>
+            <Surface
+              tone="destructive-subtle"
+              style={{ marginHorizontal: space.lg, marginTop: space.xl }}
+            >
               <Text style={{ ...type.footnote, color: color.destructive() }}>
                 {error()?.message ?? ""}
               </Text>
             </Surface>
           </If>
           <If when={info() !== undefined && !error()}>
-            <View style={{ gap: space.xs, paddingHorizontal: space.lg }}>
-              <Text
-                style={{ ...type.body, color: color.fg() }}
-              >{`作品: ${info()?.novels ?? 0}`}</Text>
-              <Text
-                style={{ ...type.body, color: color.fg() }}
-              >{`ライブラリ: ${info()?.library ?? 0}`}</Text>
-              <Text
-                style={{ ...type.body, color: color.fg() }}
-              >{`履歴: ${info()?.history ?? 0}`}</Text>
-              <Text style={{ ...type.body, color: color.fg() }}>
-                {`保存済み本文: ${info()?.contents ?? 0}話`}
-              </Text>
-              <Text style={{ ...type.caption, color: color.mutedFg() }}>
-                {`本文サイズ: ${((info()?.contentBytes ?? 0) / 1024).toFixed(1)} KB`}
-              </Text>
-            </View>
+            <ListGroup title="統計">
+              <Stat label="作品" value={`${info()?.novels ?? 0}`} />
+              <Stat label="ライブラリ" value={`${info()?.library ?? 0}`} />
+              <Stat label="履歴" value={`${info()?.history ?? 0}`} />
+              <Stat label="保存済み本文" value={`${info()?.contents ?? 0}話`} />
+              <Stat
+                label="本文サイズ"
+                value={`${((info()?.contentBytes ?? 0) / 1024).toFixed(1)} KB`}
+              />
+            </ListGroup>
           </If>
         </View>
       </Scroll>

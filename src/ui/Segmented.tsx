@@ -1,7 +1,19 @@
 import { Text } from "nsh";
 import { Toggle, ToggleGroup } from "nsh/base";
 import { Icon, type IconName } from "./Icon";
-import { color, focusRing, motion, radius, row, space, touchTarget, type } from "./theme";
+import {
+  color,
+  EDGE,
+  finish,
+  focusRing,
+  INSET,
+  motion,
+  radius,
+  row,
+  space,
+  touchTarget,
+  type,
+} from "./theme";
 
 /** A single-choice segmented control wrapping ToggleGroup / Toggle. */
 export function Segmented(props: {
@@ -18,10 +30,10 @@ export function Segmented(props: {
       accessibilityLabel={props.label}
       style={{
         ...row,
-        gap: space.xs,
+        ...finish.groove(),
+        gap: INSET,
         borderRadius: radius.md(),
-        backgroundColor: color.muted(),
-        padding: space.xs,
+        padding: INSET,
       }}
     >
       {props.options.map((option) => {
@@ -32,18 +44,19 @@ export function Segmented(props: {
             disabled={props.disabled === true}
             onChange={() => props.onChange(option.value)}
             accessibilityLabel={option.label}
-            hitSlop={space.xs}
+            hitSlop={INSET}
             style={{
               ...row,
               justifyContent: "center",
               flex: 1,
-              minHeight: touchTarget - space.xs * 2,
+              minHeight: touchTarget - INSET * 2,
               gap: space.xs,
-              borderRadius: radius.sm(),
+              borderRadius: radius.md() - INSET,
               paddingHorizontal: space.md,
-              backgroundColor: active ? color.selected() : "transparent",
-              borderWidth: 1,
-              borderColor: active ? color.indicator() : "transparent",
+              borderWidth: EDGE,
+              ...(active
+                ? finish.chosen()
+                : { backgroundColor: "transparent", borderColor: "transparent" }),
               transitionProperty: "colors, transform",
               transitionDuration: motion.instant,
             }}

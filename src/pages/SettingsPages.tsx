@@ -3,7 +3,7 @@ import * as data from "../data";
 import { AppPage } from "../components/AppPage";
 import { RadioRow } from "../ui/RadioRow";
 import { SliderRow } from "../ui/SliderRow";
-import { SectionHeader } from "../ui/Surface";
+import { ListGroup } from "../ui/Surface";
 import { SwitchRow } from "../ui/SwitchRow";
 import { color, screen, space, type } from "../ui/theme";
 import { commitSetting, previewSetting, settings, updateSetting } from "../store";
@@ -18,69 +18,75 @@ export function ReaderSettingsPage() {
       <Scroll style={screen()}>
         <View
           style={{
-            paddingVertical: space.sm,
             paddingBottom: "calc(env(safe-area-inset-bottom) + 32px)",
           }}
         >
-          <SectionHeader title="文字と行間" />
-          <SliderRow
-            label="文字サイズ"
-            value={s().fontSize}
-            min={10}
-            max={30}
-            step={0.5}
-            format={(v) => v.toFixed(1)}
-            onChange={(v) => previewSetting("fontSize", v)}
-            onChangeEnd={() => {
-              void commitSetting("fontSize");
-            }}
-          />
-          <SliderRow
-            label="行間"
-            value={s().lineHeight}
-            min={minLineHeight()}
-            max={3}
-            step={0.1}
-            format={(v) => v.toFixed(1)}
-            onChange={(v) => previewSetting("lineHeight", v)}
-            onChangeEnd={() => {
-              void commitSetting("lineHeight");
-            }}
-          />
-          {s().isRubyEnabled && s().lineHeight < data.MIN_LINE_HEIGHT_WITH_RUBY ? (
-            <Text
-              role="alert"
-              style={{ paddingHorizontal: space.lg, ...type.caption, color: color.destructive() }}
-            >
-              ルビが重なる可能性があります
-            </Text>
-          ) : null}
-          <SectionHeader title="組版" />
-          <SwitchRow
-            title="縦書き"
-            checked={s().isVertical}
-            onChange={(checked) => {
-              void updateSetting("isVertical", checked);
-            }}
-          />
-          {s().isVertical ? (
-            <SwitchRow
-              title="ページ送り"
-              subtitle="オフにすると縦スクロールで読みます"
-              checked={s().isPageFlip}
-              onChange={(checked) => {
-                void updateSetting("isPageFlip", checked);
+          <ListGroup title="文字と行間">
+            <SliderRow
+              label="文字サイズ"
+              value={s().fontSize}
+              min={10}
+              max={30}
+              step={0.5}
+              format={(v) => v.toFixed(1)}
+              onChange={(v) => previewSetting("fontSize", v)}
+              onChangeEnd={() => {
+                void commitSetting("fontSize");
               }}
             />
-          ) : null}
-          <SwitchRow
-            title="ルビを表示"
-            subtitle="オフにすると行間をより小さく設定できます"
-            checked={s().isRubyEnabled}
-            onChange={(checked) => {
-              void updateSetting("isRubyEnabled", checked);
-            }}
-          />
+            <SliderRow
+              label="行間"
+              value={s().lineHeight}
+              min={minLineHeight()}
+              max={3}
+              step={0.1}
+              format={(v) => v.toFixed(1)}
+              onChange={(v) => previewSetting("lineHeight", v)}
+              onChangeEnd={() => {
+                void commitSetting("lineHeight");
+              }}
+            />
+            {s().isRubyEnabled && s().lineHeight < data.MIN_LINE_HEIGHT_WITH_RUBY ? (
+              <Text
+                role="alert"
+                style={{
+                  ...type.caption,
+                  paddingHorizontal: space.lg,
+                  paddingVertical: space.sm,
+                  color: color.destructive(),
+                }}
+              >
+                ルビが重なる可能性があります
+              </Text>
+            ) : null}
+          </ListGroup>
+          <ListGroup title="組版">
+            <SwitchRow
+              title="縦書き"
+              checked={s().isVertical}
+              onChange={(checked) => {
+                void updateSetting("isVertical", checked);
+              }}
+            />
+            {s().isVertical ? (
+              <SwitchRow
+                title="ページ送り"
+                subtitle="オフにすると縦スクロールで読みます"
+                checked={s().isPageFlip}
+                onChange={(checked) => {
+                  void updateSetting("isPageFlip", checked);
+                }}
+              />
+            ) : null}
+            <SwitchRow
+              title="ルビを表示"
+              subtitle="オフにすると行間をより小さく設定できます"
+              checked={s().isRubyEnabled}
+              onChange={(checked) => {
+                void updateSetting("isRubyEnabled", checked);
+              }}
+            />
+          </ListGroup>
         </View>
       </Scroll>
     </AppPage>
@@ -99,16 +105,17 @@ export function AppearanceSettingsPage() {
   ];
   return (
     <AppPage title="表示設定">
-      <View style={{ ...screen(), paddingTop: space.sm }}>
-        <SectionHeader title="テーマ" />
-        <RadioRow
-          label="テーマ"
-          options={modes}
-          value={settings().themeMode}
-          onChange={(value) => {
-            void updateSetting("themeMode", value as data.Settings["themeMode"]);
-          }}
-        />
+      <View style={screen()}>
+        <ListGroup title="テーマ">
+          <RadioRow
+            label="テーマ"
+            options={modes}
+            value={settings().themeMode}
+            onChange={(value) => {
+              void updateSetting("themeMode", value as data.Settings["themeMode"]);
+            }}
+          />
+        </ListGroup>
       </View>
     </AppPage>
   );

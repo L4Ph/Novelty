@@ -2,7 +2,7 @@ import { AlertDialog as BaseAlertDialog, Dialog as BaseDialog } from "nsh/base";
 import { Clipboard, Text, View } from "nsh";
 import type { AppError } from "../data/errors";
 import { Loading } from "./Loading";
-import { color, radius, shadow, space, type } from "./theme";
+import { color, finish, space, type } from "./theme";
 
 export interface ConfirmOptions {
   title: string;
@@ -75,11 +75,7 @@ export function BlockingDialog(props: { label: string | null }) {
       closeOnSwipe={false}
       backdropStyle={{ backgroundColor: color.overlay() }}
       style={{
-        backgroundColor: color.popover(),
-        borderRadius: radius.lg(),
-        borderWidth: 1,
-        borderColor: color.border(),
-        boxShadow: shadow.dialog(),
+        ...finish.popup(),
         paddingHorizontal: space.xl,
         paddingVertical: space.xl,
         gap: space.md,

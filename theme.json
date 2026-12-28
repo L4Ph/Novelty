@@ -1,9 +1,9 @@
 {
   "cssVars": {
     "theme": {
-      "radius-sm": "4px",
-      "radius": "8px",
-      "radius-lg": "12px",
+      "radius-sm": "6px",
+      "radius": "12px",
+      "radius-lg": "20px",
       "radius-full": "999px",
       "font-sans": "Noto Sans JP, sans-serif",
       "font-mono": "ui-monospace, monospace"
@@ -24,8 +24,6 @@
       "primary-subtle": "#E0F1F6",
       "secondary": "#E0F1F6",
       "secondary-foreground": "#14252A",
-      "secondary-hover": "#D1EAF2",
-      "secondary-active": "#C2E3ED",
       "muted": "#E0F1F6",
       "muted-foreground": "#525D60",
       "accent": "#B3DCE2",
@@ -79,8 +77,6 @@
       "primary-subtle": "#1F383F",
       "secondary": "#1F383F",
       "secondary-foreground": "#EBEEEF",
-      "secondary-hover": "#294A54",
-      "secondary-active": "#335D69",
       "muted": "#1F383F",
       "muted-foreground": "#ACBABE",
       "accent": "#B3DCE2",

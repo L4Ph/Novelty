@@ -1,5 +1,6 @@
 import { Scroll, Text, View } from "nsh";
 import { AppPage } from "../components/AppPage";
+import { ListGroup } from "../ui/Surface";
 import { color, divider, screen, space, type } from "../ui/theme";
 
 const LICENSES = [
@@ -18,14 +19,18 @@ export function LicensesPage() {
           <Text style={{ padding: space.lg, ...type.caption, color: color.mutedFg() }}>
             © 2026 L4Ph — このアプリは以下のオープンソースソフトウェアを使用しています。
           </Text>
-          {LICENSES.map((l) => (
-            <View style={{ paddingHorizontal: space.lg, paddingVertical: space.md, ...divider() }}>
-              <Text style={{ ...type.bodyStrong, color: color.fg() }}>{l.name}</Text>
-              <Text style={{ marginTop: 2, ...type.caption, color: color.mutedFg() }}>
-                {l.license}
-              </Text>
-            </View>
-          ))}
+          <ListGroup>
+            {LICENSES.map((l) => (
+              <View
+                style={{ paddingHorizontal: space.lg, paddingVertical: space.md, ...divider() }}
+              >
+                <Text style={{ ...type.bodyStrong, color: color.fg() }}>{l.name}</Text>
+                <Text style={{ marginTop: 2, ...type.caption, color: color.mutedFg() }}>
+                  {l.license}
+                </Text>
+              </View>
+            ))}
+          </ListGroup>
         </View>
       </Scroll>
     </AppPage>
