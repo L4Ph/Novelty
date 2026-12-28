@@ -1,10 +1,11 @@
 import { Scroll, signal, View, type ViewStyle } from "nsh";
 import { Button } from "nsh/base";
-import { Icon } from "./Icon";
+import { CaretDown } from "nsh-icon-phosphor";
+import { Icon } from "nsh-icon";
 import { RadioRows } from "./RadioRow";
 import { Sheet } from "./Sheet";
 import { Txt } from "./Txt";
-import { flex1, focusRing, inputShell, pressed, row, space } from "./theme";
+import { flex1, focusRing, inputShell, pressed, row, space, iconSize, tint } from "./theme";
 
 /** Past this many, the choices rest at half the screen. */
 const SHORT = 7;
@@ -40,7 +41,7 @@ export function SelectField(props: {
       >
         <>
           <Txt style={flex1}>{current()}</Txt>
-          <Icon name="chevron-down" size="sm" tone="muted" />
+          <Icon icon={CaretDown} size={iconSize.sm} style={tint("muted")} />
         </>
       </Button>
       <Sheet

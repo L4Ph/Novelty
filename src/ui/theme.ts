@@ -32,6 +32,20 @@ export const color = {
   destructive: () => token("destructive"),
 };
 
+/** What a text or an icon is written in. */
+export const TONES = {
+  default: color.fg,
+  muted: color.mutedFg,
+  inverse: color.bg,
+  destructive: color.destructive,
+};
+export type Tone = keyof typeof TONES;
+/** For an icon of nsh-icon, which takes the color of text. */
+export const tint = (tone: Tone = "default"): TextStyle => ({ color: TONES[tone]() });
+
+/** Beside small text, and by itself. */
+export const iconSize = { sm: 16, md: 24 } as const;
+
 /** Lies between the page and what opens over it. */
 export const scrim = "rgba(0, 0, 0, 0.5)";
 

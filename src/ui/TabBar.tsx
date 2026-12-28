@@ -1,8 +1,8 @@
 import type { ViewStyle } from "nsh";
 import { Tab, Tabs } from "nsh/base";
-import { Icon, type IconName } from "./Icon";
+import { Icon } from "nsh-icon";
 import { Txt } from "./Txt";
-import { center, color, flex1, focusRing, pressed, row, space } from "./theme";
+import { center, color, flex1, focusRing, pressed, row, space, iconSize, tint } from "./theme";
 
 const styles = {
   bar: (bottom: number): ViewStyle => ({
@@ -15,11 +15,11 @@ const styles = {
   tab: { ...center, ...flex1, gap: 2, paddingVertical: space.sm } as ViewStyle,
 };
 
-/** The app's sections along the bottom of the screen. The system's bar has no color of its own to set. */
+/** The app's sections, the chosen one filled, along the bottom of the screen. The system's bar has no color of its own to set. */
 export function TabBar<T extends string>(props: {
   label: string;
   value: T;
-  options: { value: T; label: string; icon: IconName }[];
+  options: { value: T; label: string; icon: string; chosen: string }[];
   onChange: (value: T) => void;
   /** The safe area below the tabs. */
   bottom: number;
@@ -42,7 +42,11 @@ export function TabBar<T extends string>(props: {
             focusVisibleStyle={focusRing()}
           >
             <>
-              <Icon name={option.icon} tone={selected() ? "default" : "muted"} />
+              <Icon
+                icon={selected() ? option.chosen : option.icon}
+                size={iconSize.md}
+                style={tint(selected() ? "default" : "muted")}
+              />
               <Txt
                 kind="small"
                 tone={selected() ? "default" : "muted"}

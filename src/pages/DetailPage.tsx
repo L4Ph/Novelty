@@ -8,6 +8,16 @@ import {
   View,
   type ViewStyle,
 } from "nsh";
+import {
+  BookOpen,
+  Copy,
+  DownloadSimple,
+  Heart,
+  HeartFill,
+  Trash,
+  WarningCircle,
+  X,
+} from "nsh-icon-phosphor";
 import * as data from "../data";
 import { AppPage } from "../components/AppPage";
 import { ReadButton } from "../components/ReadButton";
@@ -15,13 +25,13 @@ import { Button, IconButton } from "../ui/Button";
 import { RowButton } from "../ui/RowButton";
 import { confirmAction, showError } from "../ui/Dialog";
 import { EmptyState } from "../ui/EmptyState";
-import { Icon, type IconName } from "../ui/Icon";
+import { Icon } from "nsh-icon";
 import { Loading } from "../ui/Loading";
 import { HoldMenu, MenuItem } from "../ui/Menu";
 import { ProgressBar } from "../ui/ProgressBar";
 import { Notice } from "../ui/Rows";
 import { Txt } from "../ui/Txt";
-import { color, divider, flex1, motion, row, space } from "../ui/theme";
+import { color, divider, flex1, motion, row, space, iconSize, tint } from "../ui/theme";
 import {
   addNovelToLibrary,
   deleteEpisodeBody,
@@ -122,17 +132,12 @@ function EpisodeRow(props: {
       }
     >
       <If when={saved()}>
-        <MenuItem
-          label="保存済みの本文を削除"
-          icon="trash-2"
-          destructive
-          onSelect={props.onRemove}
-        />
+        <MenuItem label="保存済みの本文を削除" icon={Trash} destructive onSelect={props.onRemove} />
       </If>
       <If when={!saved()}>
-        <MenuItem label="保存" icon="download" onSelect={props.onDownload} />
+        <MenuItem label="保存" icon={DownloadSimple} onSelect={props.onDownload} />
       </If>
-      <MenuItem label="読む" icon="book-open" onSelect={props.onRead} />
+      <MenuItem label="読む" icon={BookOpen} onSelect={props.onRead} />
     </HoldMenu>
   );
 }
@@ -140,7 +145,7 @@ function EpisodeRow(props: {
 /** One of the two things to do with a work beside reading it. */
 function WorkAction(props: {
   label: string;
-  icon: IconName;
+  icon: string;
   disabled?: boolean;
   onPress: () => void;
 }) {
@@ -152,7 +157,7 @@ function WorkAction(props: {
       style={styles.action}
     >
       <>
-        <Icon name={props.icon} size="sm" />
+        <Icon icon={props.icon} size={iconSize.sm} style={tint()} />
         <Txt kind="small" weight={600}>
           {props.label}
         </Txt>
@@ -422,7 +427,7 @@ export function DetailPage(props: {
         <View style={styles.actions()}>
           <WorkAction
             label={d?.inLibrary === true ? "ライブラリに追加済み" : "ライブラリに追加"}
-            icon="heart"
+            icon={d?.inLibrary === true ? HeartFill : Heart}
             onPress={() => {
               void toggleLibrary();
             }}
@@ -430,7 +435,7 @@ export function DetailPage(props: {
           <View style={styles.between()} />
           <WorkAction
             label={saving() ? "保存を停止" : "すべて保存"}
-            icon={saving() ? "x" : "download"}
+            icon={saving() ? X : DownloadSimple}
             disabled={offline() && !saving()}
             onPress={() => {
               if (saving()) {
@@ -503,7 +508,7 @@ export function DetailPage(props: {
   };
 
   /** Made anew for each header that shows it: one element is in one place only. */
-  const headerRight = () => <IconButton icon="copy" label="作品情報をコピー" onPress={copyInfo} />;
+  const headerRight = () => <IconButton icon={Copy} label="作品情報をコピー" onPress={copyInfo} />;
 
   const ready = () => detailError() === null && Boolean(detail()?.novel);
   const initialLoading = () =>
@@ -531,7 +536,7 @@ export function DetailPage(props: {
     >
       <If when={detailError() !== null}>
         <EmptyState
-          icon="circle-alert"
+          icon={WarningCircle}
           title={detailError()?.title ?? "エラーが発生しました"}
           description={detailError()?.message ?? ""}
           action={<Button label="再試行" variant="outline" onPress={() => detail.refetch()} />}
@@ -539,7 +544,7 @@ export function DetailPage(props: {
       </If>
       <If when={detailError() === null && !ready() && !initialLoading()}>
         <EmptyState
-          icon="circle-alert"
+          icon={WarningCircle}
           title={refreshError()?.error.title ?? "作品が見つかりませんでした"}
           description={
             refreshError()?.error.message ?? "作品が削除されたか、URL が正しくありません。"

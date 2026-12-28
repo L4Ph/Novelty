@@ -6,6 +6,28 @@
       "version": "0.1.0",
       "path": "ext/novelty-native",
       "module": "novelty-native"
+    },
+    {
+      "name": "nsh-icon",
+      "version": "0.2.6",
+      "source": "crates.io",
+      "checksum": "sha256-706260762cf2f8160fbbcb63ee2af6ca8396ad118337844c446c7ba31a161004",
+      "dir": "nsh-icon/0.2.6",
+      "module": "nsh-icon"
+    },
+    {
+      "name": "nsh-icon-phosphor",
+      "version": "0.2.6",
+      "source": "crates.io",
+      "checksum": "sha256-fb2551cd1b849060cbfaef1cc6d527096baedebb2c48bf1b8338647b1040eb6a",
+      "dir": "nsh-icon-phosphor/0.2.6",
+      "module": "nsh-icon-phosphor/native",
+      "exports": {
+        "nsh-icon-phosphor": "tsx/index.ts"
+      },
+      "dependencies": [
+        "nsh-icon"
+      ]
     }
   ]
 }

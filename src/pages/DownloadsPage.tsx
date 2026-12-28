@@ -1,4 +1,5 @@
 import { computed, List, safeAreaInsets, signal, View, type ViewStyle } from "nsh";
+import { DownloadSimple, WarningCircle } from "nsh-icon-phosphor";
 import * as data from "../data";
 import { AppPage } from "../components/AppPage";
 import { NovelTile } from "../components/NovelTile";
@@ -152,7 +153,7 @@ export function DownloadsPage() {
         />
         <If when={error() !== null}>
           <EmptyState
-            icon="circle-alert"
+            icon={WarningCircle}
             title={error()?.title ?? "エラーが発生しました"}
             description={error()?.message ?? ""}
             action={
@@ -174,7 +175,7 @@ export function DownloadsPage() {
             </View>
           </If>
           <If when={partial() !== undefined && rows().length === 0}>
-            <EmptyState icon="download" title="一部だけ保存した作品はありません" />
+            <EmptyState icon={DownloadSimple} title="一部だけ保存した作品はありません" />
           </If>
           <If when={rows().length > 0}>
             <List
@@ -199,7 +200,7 @@ export function DownloadsPage() {
             </View>
           </If>
           <If when={completed() !== undefined && (completed()?.length ?? 0) === 0}>
-            <EmptyState icon="download" title="全話を保存した作品はありません" />
+            <EmptyState icon={DownloadSimple} title="全話を保存した作品はありません" />
           </If>
           <If when={(completed()?.length ?? 0) > 0}>
             <List

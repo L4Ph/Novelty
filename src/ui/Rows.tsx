@@ -1,9 +1,10 @@
 import { View, type JSX, type ViewStyle } from "nsh";
+import { ArrowSquareOut, CaretRight, WarningCircle } from "nsh-icon-phosphor";
 import { Button } from "./Button";
 import { RowButton } from "./RowButton";
-import { Icon, type IconName } from "./Icon";
+import { Icon } from "nsh-icon";
 import { Txt } from "./Txt";
-import { divider, flex1, row, space } from "./theme";
+import { divider, flex1, row, space, iconSize, tint } from "./theme";
 
 const styles = {
   line: (): ViewStyle => ({
@@ -38,7 +39,7 @@ export function RowText(props: { title: string; subtitle?: string }) {
 export function ListItem(props: {
   title: string;
   subtitle?: string;
-  icon?: IconName;
+  icon?: string;
   onPress: () => void;
   /** Leaves the app. */
   external?: boolean;
@@ -47,12 +48,12 @@ export function ListItem(props: {
     <View style={divider()}>
       <RowButton onPress={props.onPress} link={props.external} style={styles.line()}>
         <>
-          {props.icon ? <Icon name={props.icon} tone="muted" /> : null}
+          {props.icon ? <Icon icon={props.icon} size={iconSize.md} style={tint("muted")} /> : null}
           <RowText title={props.title} subtitle={props.subtitle} />
           <Icon
-            name={props.external === true ? "external-link" : "chevron-right"}
-            size="sm"
-            tone="muted"
+            icon={props.external === true ? ArrowSquareOut : CaretRight}
+            size={iconSize.sm}
+            style={tint("muted")}
           />
         </>
       </RowButton>
@@ -94,7 +95,7 @@ export function ListGroup(props: { title: string; children?: JSX.Element }) {
 export function Notice(props: { text: string; retry?: () => void }) {
   return (
     <View style={[styles.line(), divider()]}>
-      <Icon name="circle-alert" tone="muted" />
+      <Icon icon={WarningCircle} size={iconSize.md} style={tint("muted")} />
       <Txt kind="small" role="alert" style={flex1}>
         {props.text}
       </Txt>

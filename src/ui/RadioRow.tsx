@@ -1,8 +1,9 @@
 import type { ViewStyle } from "nsh";
 import { Radio, RadioGroup } from "nsh/base";
-import { Icon } from "./Icon";
+import { Check } from "nsh-icon-phosphor";
+import { Icon } from "nsh-icon";
 import { RowText } from "./Rows";
-import { focusRing, pressed, row, space, touchTarget } from "./theme";
+import { focusRing, pressed, row, space, touchTarget, iconSize, tint } from "./theme";
 
 const styles = {
   row: {
@@ -34,7 +35,9 @@ export function RadioRows(props: {
         >
           <>
             <RowText title={option.title} subtitle={option.description} />
-            {props.value === option.value ? <Icon name="check" /> : null}
+            {props.value === option.value ? (
+              <Icon icon={Check} size={iconSize.md} style={tint()} />
+            ) : null}
           </>
         </Radio>
       ))}

@@ -241,11 +241,6 @@ fn main() -> Result<()> {
         read(root.join("assets/fonts/OFL.txt"))?,
     );
     page.add(
-        "Lucide",
-        "ISC AND MIT",
-        read(kept.join("lucide-icons/lucide.txt"))?,
-    );
-    page.add(
         "Rust",
         "MIT OR Apache-2.0",
         read(kept.join("rust-lang/rust.txt"))?,

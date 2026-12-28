@@ -1,4 +1,5 @@
 import { announce, computed, Scroll, View } from "nsh";
+import { ArrowsClockwise, DownloadSimple } from "nsh-icon-phosphor";
 import * as data from "../data";
 import { AppPage } from "../components/AppPage";
 import { confirmAction, showAlert, showError } from "../ui/Dialog";
@@ -96,7 +97,7 @@ export function StoragePage() {
             <ListItem
               title="バックアップを作る"
               subtitle="すべてのデータをバックアップファイルに保存"
-              icon="download"
+              icon={DownloadSimple}
               onPress={() => {
                 void exportDatabase();
               }}
@@ -104,7 +105,7 @@ export function StoragePage() {
             <ListItem
               title="バックアップから復元"
               subtitle="いまのデータはすべて置き換わります"
-              icon="refresh-cw"
+              icon={ArrowsClockwise}
               onPress={() => {
                 void importDatabase();
               }}

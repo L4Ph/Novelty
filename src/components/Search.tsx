@@ -1,5 +1,6 @@
 import { announce, computed, List, Scroll, signal, View, type ViewStyle } from "nsh";
 import { BackHandler } from "nsh/mobile";
+import { MagnifyingGlass, SlidersHorizontal, WarningCircle, X } from "nsh-icon-phosphor";
 import * as data from "../data";
 import { Button, IconButton } from "../ui/Button";
 import { CheckRow } from "../ui/CheckRow";
@@ -215,7 +216,7 @@ export function SearchForm(props: { search: Search }) {
       title="検索"
       open={formOpen()}
       onClose={() => formOpen.set(false)}
-      footer={<Button label="検索する" icon="search" onPress={() => run(true)} />}
+      footer={<Button label="検索する" icon={MagnifyingGlass} onPress={() => run(true)} />}
     >
       <Tabs
         label="検索サイト"
@@ -318,15 +319,15 @@ export function SearchResults(props: { search: Search; place: Place }) {
           {word() ? `「${word()}」の検索結果` : "検索結果"}
         </Txt>
         <IconButton
-          icon="sliders-horizontal"
+          icon={SlidersHorizontal}
           label="検索条件を変更"
           onPress={() => formOpen.set(true)}
         />
-        <IconButton icon="x" label="検索を閉じる" onPress={close} />
+        <IconButton icon={X} label="検索を閉じる" onPress={close} />
       </View>
       <If when={error() !== null}>
         <EmptyState
-          icon="circle-alert"
+          icon={WarningCircle}
           title={error()?.title ?? ""}
           description={error()?.message}
           action={<Button label="再試行" variant="outline" onPress={() => run(true)} />}
@@ -339,7 +340,7 @@ export function SearchResults(props: { search: Search; place: Place }) {
       </If>
       <If when={error() === null && !loading() && items().length === 0}>
         <EmptyState
-          icon="search"
+          icon={MagnifyingGlass}
           title="見つかりませんでした"
           description="検索条件を変えてください。"
         />

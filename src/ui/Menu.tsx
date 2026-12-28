@@ -1,8 +1,18 @@
 import type { JSX, ViewStyle } from "nsh";
 import { ContextMenu, MenuItem as BaseMenuItem } from "nsh/base";
-import { Icon, type IconName } from "./Icon";
+import { Icon } from "nsh-icon";
 import { Txt } from "./Txt";
-import { bottomPopup, pressed, radius, row, scrim, space, touchTarget } from "./theme";
+import {
+  bottomPopup,
+  pressed,
+  radius,
+  row,
+  scrim,
+  space,
+  touchTarget,
+  iconSize,
+  tint,
+} from "./theme";
 
 const styles = {
   popup: (): ViewStyle => ({
@@ -35,7 +45,7 @@ export function HoldMenu(props: { trigger: JSX.Element; children?: JSX.Element }
 export function MenuItem(props: {
   label: string;
   onSelect: () => void;
-  icon?: IconName;
+  icon?: string;
   destructive?: boolean;
 }) {
   const tone = () => (props.destructive === true ? "destructive" : "default");
@@ -49,7 +59,7 @@ export function MenuItem(props: {
       activeStyle={pressed()}
     >
       <>
-        {props.icon ? <Icon name={props.icon} tone={tone()} /> : null}
+        {props.icon ? <Icon icon={props.icon} size={iconSize.md} style={tint(tone())} /> : null}
         <Txt tone={tone()}>{props.label}</Txt>
       </>
     </BaseMenuItem>

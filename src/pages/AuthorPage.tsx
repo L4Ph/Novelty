@@ -1,4 +1,5 @@
 import { computed, List, safeAreaInsets, View } from "nsh";
+import { MagnifyingGlass, WarningCircle } from "nsh-icon-phosphor";
 import * as data from "../data";
 import { AppPage } from "../components/AppPage";
 import { NovelTile } from "../components/NovelTile";
@@ -44,14 +45,14 @@ export function AuthorPage(props: { userId: number }) {
         </If>
         <If when={error() !== null}>
           <EmptyState
-            icon="circle-alert"
+            icon={WarningCircle}
             title={error()?.title ?? "エラーが発生しました"}
             description={error()?.message ?? ""}
             action={<Button label="再試行" variant="outline" onPress={() => result.refetch()} />}
           />
         </If>
         <If when={result() !== undefined && !error() && (result()?.length ?? 0) === 0}>
-          <EmptyState icon="search" title="作品が見つかりませんでした" />
+          <EmptyState icon={MagnifyingGlass} title="作品が見つかりませんでした" />
         </If>
         <If when={(result()?.length ?? 0) > 0}>
           <List

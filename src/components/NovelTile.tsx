@@ -1,10 +1,11 @@
 import { View, type JSX, type TextStyle, type ViewStyle } from "nsh";
+import { HeartFill } from "nsh-icon-phosphor";
 import { genreName, statusLabel, type Novel } from "../data";
 import { openWork, titleKey, type Place } from "../store";
-import { Icon } from "../ui/Icon";
+import { Icon } from "nsh-icon";
 import { RowButton } from "../ui/RowButton";
 import { Txt } from "../ui/Txt";
-import { divider, flex1, row, space } from "../ui/theme";
+import { divider, flex1, row, space, iconSize, tint } from "../ui/theme";
 
 const digits = { fontVariant: ["tabular-nums"] } satisfies TextStyle;
 const styles = {
@@ -89,7 +90,7 @@ export function NovelTile(props: {
             <View style={styles.note}>
               {props.inLibrary === true ? (
                 <View accessibilityLabel="ライブラリに追加済み">
-                  <Icon name="heart" size="sm" />
+                  <Icon icon={HeartFill} size={iconSize.sm} style={tint()} />
                 </View>
               ) : null}
               <Txt kind="small" tone="muted" lines={1} style={flex1}>

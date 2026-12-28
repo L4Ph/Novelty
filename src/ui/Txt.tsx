@@ -1,12 +1,5 @@
 import { Text, type JSX, type TextProps, type TextStyle } from "nsh";
-import { color, type } from "./theme";
-
-const TONES = {
-  default: color.fg,
-  muted: color.mutedFg,
-  inverse: color.bg,
-  destructive: color.destructive,
-};
+import { type Tone, TONES, type } from "./theme";
 
 /** All text on the screens: a step of the scale in one of the tones. */
 export function Txt(
@@ -21,7 +14,7 @@ export function Txt(
     | "maxFontSizeMultiplier"
   > & {
     kind?: keyof typeof type;
-    tone?: keyof typeof TONES;
+    tone?: Tone;
     weight?: 400 | 500 | 600;
     /** The most lines it takes. */
     lines?: number;

@@ -1,4 +1,5 @@
 import { computed, List, signal, View } from "nsh";
+import { Books, MagnifyingGlass, SlidersHorizontal, WarningCircle } from "nsh-icon-phosphor";
 import * as data from "../data";
 import { FilterPanel } from "../components/FilterPanel";
 import { NovelTile, type Count } from "../components/NovelTile";
@@ -118,12 +119,12 @@ export function LibraryPage(props: { active: boolean; onOpenExplore?: () => void
               ]}
             >
               <IconButton
-                icon="search"
+                icon={MagnifyingGlass}
                 label="検索"
                 onPress={() => search.ask(sourceFilter() === "kakuyomu" ? "kakuyomu" : "narou")}
               />
               <IconButton
-                icon="sliders-horizontal"
+                icon={SlidersHorizontal}
                 label="絞り込み"
                 // Lit while the list is narrowed, open or not.
                 on={filterOpen() || onlyOngoing() || genreId() !== ""}
@@ -156,7 +157,7 @@ export function LibraryPage(props: { active: boolean; onOpenExplore?: () => void
                 </If>
                 <If when={error() !== null}>
                   <EmptyState
-                    icon="circle-alert"
+                    icon={WarningCircle}
                     title={error()?.title ?? "エラーが発生しました"}
                     description={error()?.message ?? ""}
                     action={
@@ -166,7 +167,7 @@ export function LibraryPage(props: { active: boolean; onOpenExplore?: () => void
                 </If>
                 <If when={result() !== undefined && !error() && view().filtered.length === 0}>
                   <EmptyState
-                    icon="library"
+                    icon={Books}
                     title={
                       view().all.length === 0
                         ? "ライブラリに作品がありません"

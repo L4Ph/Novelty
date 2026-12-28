@@ -1,4 +1,5 @@
 import { computed, List, View, type ViewStyle } from "nsh";
+import { ClockCounterClockwise, Trash, WarningCircle } from "nsh-icon-phosphor";
 import * as data from "../data";
 import { NovelTile } from "../components/NovelTile";
 import { TabHeader } from "../components/PageHeader";
@@ -47,7 +48,7 @@ function HistoryRow(props: { item: () => Row }) {
           action={
             <View style={styles.action}>
               <IconButton
-                icon="trash-2"
+                icon={Trash}
                 label="履歴から削除"
                 onPress={() => {
                   void confirmDelete(read().novel);
@@ -100,7 +101,7 @@ export function HistoryPage() {
       </If>
       <If when={error() !== null}>
         <EmptyState
-          icon="circle-alert"
+          icon={WarningCircle}
           title={error()?.title ?? "エラーが発生しました"}
           description={error()?.message ?? ""}
           action={<Button label="再試行" variant="outline" onPress={() => rows.refetch()} />}
@@ -108,7 +109,7 @@ export function HistoryPage() {
       </If>
       <If when={rows() !== undefined && !error() && (rows() ?? []).length === 0}>
         <EmptyState
-          icon="history"
+          icon={ClockCounterClockwise}
           title="履歴がありません"
           description="作品を読むとここに表示されます。"
         />

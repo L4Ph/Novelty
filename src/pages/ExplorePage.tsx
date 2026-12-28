@@ -1,4 +1,11 @@
 import { computed, List, signal, View, type ViewStyle } from "nsh";
+import {
+  CloudSlash,
+  Compass,
+  MagnifyingGlass,
+  SlidersHorizontal,
+  WarningCircle,
+} from "nsh-icon-phosphor";
 import * as data from "../data";
 import { FilterPanel } from "../components/FilterPanel";
 import { NovelTile } from "../components/NovelTile";
@@ -98,7 +105,7 @@ export function ExplorePage(props: { active: boolean; onOpenLibrary: () => void 
       </If>
       <If when={!search.shown() && settings().isOfflineMode}>
         <EmptyState
-          icon="cloud-off"
+          icon={CloudSlash}
           title="オフラインモード中は検索・ランキングを利用できません"
           description="ライブラリの保存済み作品は読めます。"
           action={
@@ -117,9 +124,9 @@ export function ExplorePage(props: { active: boolean; onOpenLibrary: () => void 
               { value: "kakuyomu", label: "カクヨム" },
             ]}
           >
-            <IconButton icon="search" label="検索" onPress={() => search.ask(source())} />
+            <IconButton icon={MagnifyingGlass} label="検索" onPress={() => search.ask(source())} />
             <IconButton
-              icon="sliders-horizontal"
+              icon={SlidersHorizontal}
               label="絞り込み"
               // Lit while the list is narrowed, open or not.
               on={filterOpen() || onlyOngoing() || genreId() !== ""}
@@ -155,7 +162,7 @@ export function ExplorePage(props: { active: boolean; onOpenLibrary: () => void 
           </If>
           <If when={error() !== null && !ranking()}>
             <EmptyState
-              icon="circle-alert"
+              icon={WarningCircle}
               title={error()?.title ?? "エラーが発生しました"}
               description={error()?.message ?? ""}
               action={<Button label="再試行" variant="outline" onPress={() => loaded.refetch()} />}
@@ -163,7 +170,7 @@ export function ExplorePage(props: { active: boolean; onOpenLibrary: () => void 
           </If>
           <If when={ranking()?.novels.length === 0}>
             <EmptyState
-              icon="compass"
+              icon={Compass}
               title="作品が見つかりませんでした"
               description="絞り込み条件を変えてください。"
             />

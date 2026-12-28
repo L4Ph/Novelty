@@ -1,5 +1,6 @@
 import { View, type JSX, type ViewStyle } from "nsh";
 import { Sheet as BaseSheet } from "nsh/base";
+import { X } from "nsh-icon-phosphor";
 import { IconButton } from "./Button";
 import { Txt } from "./Txt";
 import { bottomPopup, center, color, flex1, radius, row, scrim, space } from "./theme";
@@ -56,7 +57,7 @@ export function Sheet(props: {
           <Txt kind="title" role="header" accessibilityLevel={2} style={flex1}>
             {props.title}
           </Txt>
-          <IconButton icon="x" label="閉じる" onPress={props.onClose} />
+          <IconButton icon={X} label="閉じる" onPress={props.onClose} />
         </View>
         {props.children}
       </>

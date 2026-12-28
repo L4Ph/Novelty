@@ -1,7 +1,16 @@
 import { reduceMotion, safeAreaInsets, signal, View } from "nsh";
+import {
+  Books,
+  BooksFill,
+  ClockCounterClockwise,
+  ClockCounterClockwiseFill,
+  Compass,
+  CompassFill,
+  DotsThreeCircle,
+  DotsThreeCircleFill,
+} from "nsh-icon-phosphor";
 import { AppPage } from "../components/AppPage";
 import { nav } from "../store";
-import type { IconName } from "../ui/Icon";
 import { TabBar } from "../ui/TabBar";
 import { flex1, motion } from "../ui/theme";
 import { ExplorePage } from "./ExplorePage";
@@ -11,11 +20,16 @@ import { MorePage } from "./MorePage";
 
 type TabId = "library" | "explore" | "history" | "more";
 
-const TABS: { value: TabId; label: string; icon: IconName }[] = [
-  { value: "library", label: "ライブラリ", icon: "library" },
-  { value: "explore", label: "見つける", icon: "compass" },
-  { value: "history", label: "履歴", icon: "history" },
-  { value: "more", label: "もっと", icon: "more-horizontal" },
+const TABS: { value: TabId; label: string; icon: string; chosen: string }[] = [
+  { value: "library", label: "ライブラリ", icon: Books, chosen: BooksFill },
+  { value: "explore", label: "見つける", icon: Compass, chosen: CompassFill },
+  {
+    value: "history",
+    label: "履歴",
+    icon: ClockCounterClockwise,
+    chosen: ClockCounterClockwiseFill,
+  },
+  { value: "more", label: "もっと", icon: DotsThreeCircle, chosen: DotsThreeCircleFill },
 ];
 
 const tabStyle = (selected: boolean) => ({

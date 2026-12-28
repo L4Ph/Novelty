@@ -1,8 +1,9 @@
 import { View, type ViewStyle } from "nsh";
 import { Checkbox } from "nsh/base";
-import { Icon } from "./Icon";
+import { Check } from "nsh-icon-phosphor";
+import { Icon } from "nsh-icon";
 import { Txt } from "./Txt";
-import { center, color, focusRing, row, space, touchTarget } from "./theme";
+import { center, color, focusRing, row, space, touchTarget, iconSize, tint } from "./theme";
 
 const styles = {
   row: { ...row, gap: space.sm, minHeight: touchTarget } as ViewStyle,
@@ -31,7 +32,9 @@ export function CheckRow(props: {
       focusVisibleStyle={focusRing()}
       activeStyle={{ opacity: 0.6 }}
       indicatorStyle={styles.box(props.checked)}
-      indicator={props.checked ? <Icon name="check" size="sm" tone="inverse" /> : <View />}
+      indicator={
+        props.checked ? <Icon icon={Check} size={iconSize.sm} style={tint("inverse")} /> : <View />
+      }
     >
       <Txt>{props.label}</Txt>
     </Checkbox>

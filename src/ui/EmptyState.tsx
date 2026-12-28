@@ -1,21 +1,21 @@
 import { View, type JSX, type ViewStyle } from "nsh";
-import { Icon, type IconName } from "./Icon";
+import { Icon } from "nsh-icon";
 import { Txt } from "./Txt";
-import { center, flex1, space } from "./theme";
+import { center, flex1, space, iconSize, tint } from "./theme";
 
 const styles = {
   root: { ...flex1, ...center, gap: space.md, padding: space.xxl } as ViewStyle,
 };
 
 export function EmptyState(props: {
-  icon: IconName;
+  icon: string;
   title: string;
   description?: string;
   action?: JSX.Element;
 }) {
   return (
     <View style={styles.root}>
-      <Icon name={props.icon} tone="muted" />
+      <Icon icon={props.icon} size={iconSize.md} style={tint("muted")} />
       <Txt weight={600} style={{ textAlign: "center" }}>
         {props.title}
       </Txt>

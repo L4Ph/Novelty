@@ -1,4 +1,5 @@
 import { View, type JSX, type ViewStyle } from "nsh";
+import { ArrowLeft } from "nsh-icon-phosphor";
 import { IconButton } from "../ui/Button";
 import { Txt } from "../ui/Txt";
 import { nav } from "../store";
@@ -20,7 +21,7 @@ export function PageHeader(props: { title: string; headerRight?: JSX.Element }) 
   return (
     <View style={styles.bar()}>
       {nav.routes().length > 1 ? (
-        <IconButton icon="arrow-left" label="戻る" onPress={() => nav.pop()} />
+        <IconButton icon={ArrowLeft} label="戻る" onPress={() => nav.pop()} />
       ) : null}
       <Txt kind="title" role="header" accessibilityLevel={1} lines={1} style={flex1}>
         {props.title}

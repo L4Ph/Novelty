@@ -6,9 +6,10 @@ import {
   AccordionPanel,
   AccordionTrigger,
 } from "nsh/base";
-import { Icon } from "./Icon";
+import { CaretDown } from "nsh-icon-phosphor";
+import { Icon } from "nsh-icon";
 import { RowText } from "./Rows";
-import { divider, focusRing, pressed, row, space } from "./theme";
+import { divider, focusRing, pressed, row, space, iconSize, tint } from "./theme";
 
 const styles = {
   trigger: {
@@ -41,7 +42,7 @@ export function Accordion(props: {
               <>
                 <RowText title={item.title} />
                 <View style={styles.arrow(props.value.includes(item.title))}>
-                  <Icon name="chevron-down" size="sm" tone="muted" />
+                  <Icon icon={CaretDown} size={iconSize.sm} style={tint("muted")} />
                 </View>
               </>
             </AccordionTrigger>

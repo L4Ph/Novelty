@@ -221,7 +221,12 @@ const SCREENS: Record<string, string[]> = {
   storage: tab("もっと", "text:データとストレージ"),
   about: tab("もっと", "text:アプリについて"),
   licenses: tab("もっと", "text:アプリについて", "text:オープンソースライセンス"),
-  license: tab("もっと", "text:アプリについて", "text:オープンソースライセンス", "text:Lucide"),
+  license: tab(
+    "もっと",
+    "text:アプリについて",
+    "text:オープンソースライセンス",
+    "text:Rust",
+  ),
   gallery: tab("もっと", "text:コンポーネントギャラリー"),
 };
 
@@ -549,5 +554,5 @@ test("the license of each part of the app can be read", async () => {
   expect(entries.filter((entry) => !entry.texts.some((i) => texts[i]))).toEqual([]);
   const app = await start();
   for (const step of SCREENS.license) await app.press(step);
-  expect(app.texts().some((text) => text.includes("Lucide Icons and Contributors"))).toBe(true);
+  expect(app.texts().some((text) => text.includes("Permission is hereby granted"))).toBe(true);
 });

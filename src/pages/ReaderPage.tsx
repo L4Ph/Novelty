@@ -14,6 +14,7 @@ import {
   type CanvasRenderingContext2D,
   type ViewStyle,
 } from "nsh";
+import { BookOpen, GearSix, WarningCircle } from "nsh-icon-phosphor";
 import { Typesetter } from "novelty-native";
 import GenEiKoburi from "../../assets/fonts/GenEiKoburiMin6-R.ttf";
 import * as data from "../data";
@@ -365,7 +366,7 @@ export function ReaderPage(props: {
 
   const headerRight = () => (
     <IconButton
-      icon="settings"
+      icon={GearSix}
       label="閲覧設定"
       onPress={() => nav.push({ name: "reader-settings" })}
     />
@@ -458,7 +459,7 @@ export function ReaderPage(props: {
           </If>
           <If when={error() !== null}>
             <EmptyState
-              icon="circle-alert"
+              icon={WarningCircle}
               title={error()?.title ?? "本文を読み込めませんでした"}
               description={error()?.message}
               action={
@@ -475,7 +476,7 @@ export function ReaderPage(props: {
             }
           >
             <EmptyState
-              icon="book-open"
+              icon={BookOpen}
               title="本文がありません"
               description="この話には本文がありません。"
               action={<Button label="戻る" variant="outline" onPress={() => nav.pop()} />}

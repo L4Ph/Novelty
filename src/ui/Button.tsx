@@ -1,6 +1,6 @@
 import type { ViewStyle } from "nsh";
 import { Button as BaseButton } from "nsh/base";
-import { Icon, type IconName } from "./Icon";
+import { Icon } from "nsh-icon";
 import { Txt } from "./Txt";
 import {
   center,
@@ -12,6 +12,8 @@ import {
   row,
   space,
   touchTarget,
+  iconSize,
+  tint,
 } from "./theme";
 
 /** `primary` is the one main action of a screen, `destructive` that one when it deletes, `outline` any other, `text` a quiet one. */
@@ -51,7 +53,7 @@ export function Button(props: {
   label: string;
   onPress: () => void;
   variant?: ButtonVariant;
-  icon?: IconName;
+  icon?: string;
   disabled?: boolean;
   /** Where it stands. */
   style?: ViewStyle;
@@ -70,7 +72,7 @@ export function Button(props: {
       disabledStyle={styles.disabled}
     >
       <>
-        {props.icon ? <Icon name={props.icon} tone={tone} /> : null}
+        {props.icon ? <Icon icon={props.icon} size={iconSize.md} style={tint(tone)} /> : null}
         <Txt weight={600} tone={tone}>
           {props.label}
         </Txt>
@@ -81,7 +83,7 @@ export function Button(props: {
 
 /** Square icon button; `label` is its accessible name. */
 export function IconButton(props: {
-  icon: IconName;
+  icon: string;
   label: string;
   onPress: () => void;
   /** What it stands for is in effect. */
@@ -98,7 +100,11 @@ export function IconButton(props: {
       activeStyle={pressed()}
       focusVisibleStyle={focusRing()}
     >
-      <Icon name={props.icon} tone={props.on === true ? "inverse" : "default"} />
+      <Icon
+        icon={props.icon}
+        size={iconSize.md}
+        style={tint(props.on === true ? "inverse" : "default")}
+      />
     </BaseButton>
   );
 }

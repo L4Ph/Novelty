@@ -1,4 +1,5 @@
 import { appInfo, Scroll, View } from "nsh";
+import { BookOpen, Database, DownloadSimple, GearSix, Info, Sun } from "nsh-icon-phosphor";
 import { TabHeader } from "../components/PageHeader";
 import { ListGroup, ListItem } from "../ui/Rows";
 import { SwitchRow } from "../ui/SwitchRow";
@@ -32,31 +33,31 @@ export function MorePage() {
         <ListGroup title="設定">
           <ListItem
             title="表示設定"
-            icon="sun"
+            icon={Sun}
             onPress={() => nav.push({ name: "appearance-settings" })}
           />
           <ListItem
             title="閲覧設定"
-            icon="book-open"
+            icon={BookOpen}
             onPress={() => nav.push({ name: "reader-settings" })}
           />
         </ListGroup>
         <ListGroup title="データ">
           <ListItem
             title="保存した作品"
-            icon="download"
+            icon={DownloadSimple}
             onPress={() => nav.push({ name: "downloads" })}
           />
           <ListItem
             title="データとストレージ"
-            icon="database"
+            icon={Database}
             onPress={() => nav.push({ name: "storage" })}
           />
         </ListGroup>
         <ListGroup title="アプリ">
           <ListItem
             title="アプリについて"
-            icon="info"
+            icon={Info}
             onPress={() => nav.push({ name: "about" })}
           />
         </ListGroup>
@@ -64,7 +65,7 @@ export function MorePage() {
           <ListGroup title="開発">
             <ListItem
               title="コンポーネントギャラリー"
-              icon="settings"
+              icon={GearSix}
               onPress={() => nav.push({ name: "gallery" })}
             />
           </ListGroup>

@@ -1,3 +1,35 @@
+import { Icon } from "nsh-icon";
+import {
+  ArrowLeft,
+  ArrowSquareOut,
+  ArrowsClockwise,
+  BookOpen,
+  Books,
+  BooksFill,
+  CaretDown,
+  CaretRight,
+  Check,
+  ClockCounterClockwise,
+  ClockCounterClockwiseFill,
+  CloudSlash,
+  Compass,
+  CompassFill,
+  Copy,
+  Database,
+  DotsThreeCircle,
+  DotsThreeCircleFill,
+  DownloadSimple,
+  GearSix,
+  Heart,
+  HeartFill,
+  Info,
+  MagnifyingGlass,
+  SlidersHorizontal,
+  Sun,
+  Trash,
+  WarningCircle,
+  X,
+} from "nsh-icon-phosphor";
 import { colorScheme, Scroll, setColorScheme, signal, untracked, View, type ViewStyle } from "nsh";
 import { AppPage } from "../components/AppPage";
 import { ReadButton } from "../components/ReadButton";
@@ -6,7 +38,6 @@ import { CheckRow } from "../ui/CheckRow";
 import { confirmAction } from "../ui/Dialog";
 import { EmptyState } from "../ui/EmptyState";
 import { Field } from "../ui/Field";
-import { Icon, type IconName } from "../ui/Icon";
 import { Loading } from "../ui/Loading";
 import { HoldMenu, MenuItem } from "../ui/Menu";
 import { ProgressBar } from "../ui/ProgressBar";
@@ -17,39 +48,39 @@ import { SliderRow } from "../ui/SliderRow";
 import { SwitchRow } from "../ui/SwitchRow";
 import { Tabs } from "../ui/Tabs";
 import { Txt } from "../ui/Txt";
-import { pageEnd, row, screen, space, type } from "../ui/theme";
+import { iconSize, tint, pageEnd, row, screen, space, type } from "../ui/theme";
 import { settings, toast } from "../store";
 
-const ICON_NAMES: IconName[] = [
-  "arrow-left",
-  "search",
-  "sliders-horizontal",
-  "more-horizontal",
-  "chevron-right",
-  "chevron-down",
-  "check",
-  "heart",
-  "download",
-  "trash-2",
-  "book-open",
-  "x",
-  "sun",
-  "moon",
-  "monitor",
-  "wifi-off",
-  "eye-off",
-  "database",
-  "info",
-  "settings",
-  "library",
-  "compass",
-  "history",
-  "cloud-off",
-  "copy",
-  "refresh-cw",
-  "circle-alert",
-  "circle-check",
-  "external-link",
+const ICONS = [
+  ArrowLeft,
+  ArrowSquareOut,
+  ArrowsClockwise,
+  BookOpen,
+  Books,
+  BooksFill,
+  CaretDown,
+  CaretRight,
+  Check,
+  ClockCounterClockwise,
+  ClockCounterClockwiseFill,
+  CloudSlash,
+  Compass,
+  CompassFill,
+  Copy,
+  Database,
+  DotsThreeCircle,
+  DotsThreeCircleFill,
+  DownloadSimple,
+  GearSix,
+  Heart,
+  HeartFill,
+  Info,
+  MagnifyingGlass,
+  SlidersHorizontal,
+  Sun,
+  Trash,
+  WarningCircle,
+  X,
 ];
 
 const styles = {
@@ -100,8 +131,8 @@ export function GalleryPage() {
               <Button label="outline" variant="outline" onPress={none} />
               <Button label="text" variant="text" onPress={none} />
               <Button label="無効" disabled onPress={none} />
-              <IconButton icon="search" label="検索" onPress={none} />
-              <IconButton icon="sliders-horizontal" label="絞り込み中" on onPress={none} />
+              <IconButton icon={MagnifyingGlass} label="検索" onPress={none} />
+              <IconButton icon={SlidersHorizontal} label="絞り込み中" on onPress={none} />
             </View>
           </ListGroup>
           <ListGroup title="書く、選ぶ">
@@ -125,9 +156,9 @@ export function GalleryPage() {
             <RadioRows label="1つ選ぶ" value={choice()} onChange={choice.set} options={choices} />
           </ListGroup>
           <ListGroup title="行">
-            <HoldMenu trigger={<ListItem title="長押しで開く" icon="book-open" onPress={none} />}>
-              <MenuItem label="保存" icon="download" onSelect={none} />
-              <MenuItem label="削除" icon="trash-2" destructive onSelect={none} />
+            <HoldMenu trigger={<ListItem title="長押しで開く" icon={BookOpen} onPress={none} />}>
+              <MenuItem label="保存" icon={DownloadSimple} onSelect={none} />
+              <MenuItem label="削除" icon={Trash} destructive onSelect={none} />
             </HoldMenu>
             <ListItem title="外へ" subtitle="説明" external onPress={none} />
             <Stat label="数" value="5" />
@@ -137,7 +168,7 @@ export function GalleryPage() {
             <View style={styles.group}>
               <ProgressBar value={amount()} label="進み具合" />
               <Loading />
-              <EmptyState icon="library" title="何もありません" description="説明" />
+              <EmptyState icon={Books} title="何もありません" description="説明" />
             </View>
             <View style={styles.wrap}>
               <Button label="通知" variant="outline" onPress={() => toast("保存しました")} />
@@ -156,8 +187,8 @@ export function GalleryPage() {
           </ListGroup>
           <ListGroup title="アイコン">
             <View style={styles.wrap}>
-              {ICON_NAMES.map((name) => (
-                <Icon name={name} />
+              {ICONS.map((icon) => (
+                <Icon icon={icon} size={iconSize.md} style={tint()} />
               ))}
             </View>
           </ListGroup>

@@ -8,7 +8,9 @@
   "dependencies": {
     "novelty-native": {
       "path": "ext/novelty-native"
-    }
+    },
+    "nsh-icon": "^0.2.6",
+    "nsh-icon-phosphor": "^0.2.6"
   },
   "theme": "theme.json"
 }
