@@ -4,7 +4,6 @@ import {
   computed,
   createMotion,
   effect,
-  linkedSignal,
   safeAreaInsets,
   Scroll,
   screenReaderEnabled,
@@ -52,6 +51,9 @@ interface LayoutResult {
   contentHeight: number;
   pages: TextOp[][];
 }
+
+/** Where each work was left, for reading on while the app is open. */
+const left: Record<string, { episode: number; read: number } | undefined> = {};
 
 export function ReaderPage(props: {
   source: data.Source;
@@ -138,16 +140,13 @@ export function ReaderPage(props: {
   const novel = () => loaded()?.novel ?? null;
   const fallback = () => current()?.fallback ?? null;
 
-  const page = linkedSignal(() => {
-    episode();
-    return 0;
-  });
-
-  /** How much of the episode is scrolled past (0 to 1): its place when the text is set anew. */
-  // shortcut: a share, not a character, is off by some columns; keep the character with the place.
-  const read = linkedSignal(() => {
-    episode();
-    return 0;
+  /** How much of the episode is read (0 to 1). An episode opened from its row starts over. */
+  // shortcut: a share, not a character, is off by some lines when the text is set anew.
+  const work = `${props.source}:${props.workId}`;
+  const last = props.place === undefined ? undefined : left[work];
+  const read = signal(last?.episode === props.episode ? last.read : 0);
+  effect(() => {
+    left[work] = { episode: episode(), read: read() };
   });
 
   const layout = computed(() => {
@@ -175,7 +174,7 @@ export function ReaderPage(props: {
   });
 
   const totalPages = computed(() => Math.max(1, layout().pages.length));
-  const safePage = computed(() => Math.min(page(), Math.max(0, layout().pages.length - 1)));
+  const safePage = computed(() => Math.round(read() * (totalPages() - 1)));
 
   const titleOf = (index: number) => {
     const n = novel();
@@ -196,12 +195,13 @@ export function ReaderPage(props: {
     announce(titleOf(next));
     episodeDirection.set(delta);
     episode.set(next);
+    read.set(0);
   };
 
   const turnPage = (delta: number) => {
     const next = safePage() + delta;
     if (next < 0 || next >= totalPages()) return;
-    page.set(next);
+    read.set(next / (totalPages() - 1));
     announce(`ページ ${next + 1} / ${totalPages()}`);
   };
 

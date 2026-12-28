@@ -385,8 +385,40 @@ for (const vertical of [true, false]) {
       before: true,
       after: true,
     });
+    // Reading on goes back there; the row of the episode starts it over.
+    const place = drawn();
+    await app.back();
+    await app.press("text:/話から読む$/");
+    await app.wait(700);
+    expect(drawn()).toEqual(place);
+    await app.back();
+    await app.press(`id:episode:${WORKS[0]}:2 >> role:button >> nth=0`);
+    await app.wait(700);
+    expect(drawn()).toEqual(vertical ? [-3 * screen, screen] : [0, 4 * screen]);
   });
 }
+
+test("reading on goes back to the page turned to, and the next episode starts at its first", async () => {
+  const txt = `${"長い話".repeat(30)}\\n`.repeat(40);
+  const saved: Record<string, string> = { is_vertical: "true", is_page_flip: "true" };
+  const app = await start(
+    {
+      "Db.getEpisode": async () => JSON.stringify({ content: `{"txt":"${txt}","rb":[]}` }),
+      "Db.prefGet": async (key) => saved[String(key)] ?? "true",
+    },
+    800,
+  );
+  const turn = (x: number, y: number) => app.drag("label:/ページ/", { x, y });
+  await app.press("続きを読む");
+  await turn(80, 0);
+  await turn(80, 0);
+  expect(app.count("label:/第2話。ページ 3 /")).toBe(1);
+  await app.back();
+  await app.press("text:/話から読む$/");
+  expect(app.count("label:/第2話。ページ 3 /")).toBe(1);
+  await turn(0, -80);
+  expect(app.count("label:/第3話。ページ 1 /")).toBe(1);
+});
 
 test("a table of contents is asked for from its first gap", async () => {
   const { firstMissing, tocPageOf } = await import("./src/data/novels");
