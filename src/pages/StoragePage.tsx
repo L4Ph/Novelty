@@ -23,6 +23,11 @@ function backupName(): string {
   return `novelty_backup_${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}_v20.db`;
 }
 
+const sizeLabel = (bytes: number): string =>
+  bytes < 1024 * 1024
+    ? `${(bytes / 1024).toFixed(1)} KB`
+    : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+
 function Stat(props: { label: string; value: string }) {
   return (
     <View
@@ -135,15 +140,6 @@ export function StoragePage() {
           >
             ライブラリ、履歴、ダウンロード済みの小説が対象です
           </Text>
-          <ListGroup title="ストレージ設定">
-            <ListItem
-              title="キャッシュを削除"
-              subtitle="現在は利用できません"
-              icon="trash-2"
-              disabled
-              onPress={() => undefined}
-            />
-          </ListGroup>
           <If when={info() === undefined && info.loading()}>
             <Loading compact />
           </If>
@@ -163,10 +159,7 @@ export function StoragePage() {
               <Stat label="ライブラリ" value={`${info()?.library ?? 0}`} />
               <Stat label="履歴" value={`${info()?.history ?? 0}`} />
               <Stat label="保存済み本文" value={`${info()?.contents ?? 0}話`} />
-              <Stat
-                label="本文サイズ"
-                value={`${((info()?.contentBytes ?? 0) / 1024).toFixed(1)} KB`}
-              />
+              <Stat label="本文の容量" value={sizeLabel(info()?.contentBytes ?? 0)} />
             </ListGroup>
           </If>
         </View>

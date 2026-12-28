@@ -322,6 +322,11 @@ mod db_tests {
         )
         .await
         .unwrap();
+        // What a failed download used to leave: an episode without a body is not a saved one.
+        let empty = r#"{"txt":"","rb":[]}"#;
+        queries::save_episode("narou", "n1234ab", 2, empty, None, None, None, None)
+            .await
+            .unwrap();
         queries::add_history("narou", "n1234ab", 2).await.unwrap();
 
         let library: Value = serde_json::from_str(&queries::library().await.unwrap()).unwrap();
@@ -353,6 +358,9 @@ mod db_tests {
         let downloads: Value =
             serde_json::from_str(&queries::download_summaries(1).await.unwrap()).unwrap();
         assert_eq!(downloads.as_array().unwrap().len(), 1);
+        assert_eq!(downloads[0]["successCount"], 1);
+        let stats: Value = serde_json::from_str(&queries::stats().await.unwrap()).unwrap();
+        assert_eq!(stats["contents"], 1);
 
         queries::remove_library("narou", "n1234ab", true)
             .await

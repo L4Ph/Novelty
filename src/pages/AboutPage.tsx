@@ -49,7 +49,7 @@ const FAQ_ITEMS: { question: string; answer: string[] }[] = [
     answer: [
       "はい、対応しています。",
       "設定から「縦書き」モードに切り替えると、文庫本のような縦書きで閲覧できます。",
-      "フォントや文字サイズの変更も可能です。",
+      "文字サイズと行間も変えられます。",
     ],
   },
   {
@@ -92,7 +92,7 @@ export function AboutPage() {
               Novelty
             </Text>
             <Text style={{ ...type.caption, color: color.mutedFg() }}>
-              {`バージョン ${info.version ?? "1.18.1"} (${info.build ?? 0})`}
+              {`バージョン ${info.version ?? "不明"} (${info.build ?? 0})`}
             </Text>
           </View>
           <ListGroup title="リンク">

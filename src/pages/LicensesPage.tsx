@@ -3,12 +3,17 @@ import { AppPage } from "../components/AppPage";
 import { ListGroup } from "../ui/Surface";
 import { color, divider, screen, space, type } from "../ui/theme";
 
+// shortcut: what the app takes directly; list the crates below them, with their texts, before a store release.
 const LICENSES = [
   { name: "Native Shell (NSH)", license: "Apache License 2.0" },
   { name: "Noto Sans JP", license: "SIL Open Font License 1.1" },
   { name: "源暎こぶり明朝 (GenEi Koburi Mincho)", license: "SIL Open Font License 1.1" },
-  { name: "rusqlite / SQLite", license: "MIT License / Public Domain" },
-  { name: "serde_json", license: "MIT OR Apache-2.0" },
+  { name: "Lucide", license: "ISC License" },
+  { name: "SQLite", license: "Public Domain" },
+  { name: "SQLx", license: "MIT OR Apache-2.0" },
+  { name: "Reylo", license: "MIT License" },
+  { name: "Tokio", license: "MIT License" },
+  { name: "Serde / serde_json", license: "MIT OR Apache-2.0" },
 ];
 
 export function LicensesPage() {

@@ -265,23 +265,25 @@ select
   (select count(*) from novels) as novels,
   (select count(*) from library_entries) as library,
   (select count(*) from reading_history) as history,
-  (select count(*) from episode_contents) as contents,
-  (select coalesce(sum(length(content)), 0) from episode_contents) as content_bytes
+  (select count(*) from episode_contents
+    where content is not null and content not in ('[]', '{\"txt\":\"\",\"rb\":[]}')) as contents,
+  (select coalesce(sum(length(cast(content as blob))), 0) from episode_contents) as content_bytes
 "
 )]
 pub mod stats_row {}
 
-#[reylo::sql("
+#[reylo::sql(
+    "
 select e.source as source, e.work_id as work_id,
-  cast(count(case when e.content is not null and e.content not in ('[]', '{\"txt\":\"\",\"rb\":[]}') then 1 end) as integer) as success_count,
-  cast(count(case when e.content in ('[]', '{\"txt\":\"\",\"rb\":[]}') then 1 end) as integer) as failure_count,
+  cast(count(*) as integer) as success_count,
   n.title as title, n.writer as writer, n.novel_type as novel_type, n.\"end\" as \"end\",
   n.genre_id as genre_id, n.all_point as all_point, n.general_all_no as general_all_no
 from episode_contents e
 join novels n on e.source = n.source and e.work_id = n.work_id
-where e.content is not null
+where e.content is not null and e.content not in ('[]', '{\"txt\":\"\",\"rb\":[]}')
 group by e.source, e.work_id
-")]
+"
+)]
 pub mod download_summary_rows {}
 
 #[reylo::sql("select value as value from preferences where key = :key::text")]
@@ -719,8 +721,7 @@ pub async fn download_summaries(status: i64) -> Result<String, String> {
         let Some(total) = row.general_all_no else {
             continue;
         };
-        let downloaded = row.success_count + row.failure_count;
-        let row_status = if total > 0 && downloaded >= total {
+        let row_status = if total > 0 && row.success_count >= total {
             2
         } else {
             1
@@ -743,7 +744,6 @@ pub async fn download_summaries(status: i64) -> Result<String, String> {
             "source": row.source,
             "workId": row.work_id,
             "successCount": row.success_count,
-            "failureCount": row.failure_count,
             "totalEpisodes": total,
             "novel": novel,
         }));

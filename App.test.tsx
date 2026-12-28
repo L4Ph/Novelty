@@ -38,15 +38,21 @@ const summary = (i: number) => ({
   source: novel(i).source,
   workId: novel(i).workId,
   successCount: 1,
-  failureCount: 0,
   totalEpisodes: TOC[i],
   novel: novel(i),
 });
 
-const start = (db: Record<string, () => Promise<unknown>> = {}, height = 1600) =>
+type Network = NonNullable<Parameters<typeof open>[1]>["network"];
+
+const start = (
+  db: Record<string, (...args: unknown[]) => Promise<unknown>> = {},
+  height = 1600,
+  network: Network = null,
+) =>
   open("./App.tsx", {
     platform: "android",
     height,
+    network,
     modules: {
       "novelty-native": {
         "Db.open": async () => null,
@@ -280,4 +286,81 @@ test("a work that two pages of a site's list share is shown once", async () => {
     typeof uniqueWorks
   >[0];
   expect(uniqueWorks(works).map((n) => n.title)).toEqual(["改題", "作品2"]);
+});
+
+/** Narou's API, giving one work named after what it was asked. */
+const API = "https://api.syosetu.com/novelapi/api/*";
+const online = { "Db.prefGet": async () => null };
+const narou = (asked: URLSearchParams[]) => ({
+  [API]: ({ url }: { url: string }) => {
+    const params = new URLSearchParams(url.slice(url.indexOf("?") + 1));
+    asked.push(params);
+    const name = params.get("word") ?? `${params.get("order")} ${params.get("genre")}`;
+    const work = { ncode: "N1", title: name, writer: "作者", daily_point: 1234, all_point: 99999 };
+    return { body: JSON.stringify([{ allcount: 1 }, work]) };
+  },
+});
+
+test("a ranking asks the site for its filters, and none stands in for one that failed", async () => {
+  const asked: URLSearchParams[] = [];
+  const app = await start(online, 1600, narou(asked));
+  await app.press("role:tab[見つける]");
+  expect(app.texts().join()).toContain("1,234pt"); // Today's points, as the ranking goes by them.
+  await app.press("絞り込み >> nth=1"); // The library has the first.
+  await app.press("ジャンル");
+  await app.press("text:推理〔文芸〕");
+  await app.wait(400); // The list of genres covers the page until it is gone.
+  expect(asked.at(-1)?.get("genre")).toBe("304");
+  expect(app.texts()).toContain("dailypoint 304");
+  expect(app.texts()).toContain("推理〔文芸〕");
+  await app.press("カクヨム >> nth=1"); // Not in the network of this test.
+  expect(app.texts()).toContain("再試行");
+  expect(app.texts()).not.toContain("dailypoint 304");
+});
+
+test("the results of a search name it, and back is to the form", async () => {
+  const app = await start(online, 1600, narou([]));
+  await app.press("検索 >> nth=0");
+  await app.type("検索キーワード >> nth=0", "異世界");
+  await app.press("text:検索する");
+  expect(app.texts()).toContain("「異世界」の検索結果");
+  await app.back();
+  expect(app.texts()).toContain("検索する");
+  await app.back();
+  expect(app.texts()).not.toContain("検索する");
+});
+
+test("reading goes on past the part of the table of contents that is saved", async () => {
+  const asked: string[] = [];
+  const page = ({ url }: { url: string }) => {
+    asked.push(url.replace("https://ncode.syosetu.com/n1/", ""));
+    return { body: '<div class="p-novel__text">本文</div>' };
+  };
+  const episodes = Array.from({ length: 100 }, (_, n) => ({ index: n + 1, subtitle: "旅" }));
+  const work = { ...novel(0), generalAllNo: 101, lastEpisodeId: 100 };
+  const app = await start(
+    {
+      ...online,
+      "Db.library": async () => JSON.stringify([work]),
+      "Db.novel": async () => JSON.stringify({ novel: work, episodes, inLibrary: true }),
+      "Db.getEpisode": async (_source, _workId, episode) =>
+        JSON.stringify({ content: episode === 100 ? '{"txt":"本文","rb":[]}' : null }),
+      "Db.setToc": async () => null,
+      "Db.saveEpisode": async () => null,
+    },
+    1600,
+    { "https://ncode.syosetu.com/n1/*": page },
+  );
+  await app.press("続きを読む");
+  await app.drag("label:/本文$/", { x: -80, y: 0 });
+  expect(asked).toEqual(["?p=2", "101/"]);
+  await app.drag("label:/本文$/", { x: -80, y: 0 }); // The last there is.
+  expect(asked.length).toBe(2);
+});
+
+test("a table of contents is asked for from its first gap", async () => {
+  const { firstMissing, tocPageOf } = await import("./src/data/novels");
+  const saved = (...indexes: number[]) => firstMissing(indexes.map((index) => ({ index })));
+  expect([saved(), saved(1, 2), saved(1, 2, 201)]).toEqual([1, 3, 3]);
+  expect([1, 100, 101].map(tocPageOf)).toEqual([1, 1, 2]);
 });

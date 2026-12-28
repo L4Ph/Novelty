@@ -36,7 +36,7 @@ function DownloadRow(props: { item: () => Row; first: boolean; last: boolean }) 
           place="downloads"
           first={props.first}
           last={props.last}
-          note={`${summary().successCount} / ${summary().totalEpisodes} 話`}
+          note={`${summary().totalEpisodes}話中${summary().successCount}話を保存済み`}
         >
           <ProgressBar
             value={
@@ -44,7 +44,7 @@ function DownloadRow(props: { item: () => Row; first: boolean; last: boolean }) 
                 ? (summary().successCount / summary().totalEpisodes) * 100
                 : 0
             }
-            label="ダウンロード進捗"
+            label="保存した話の割合"
           />
         </NovelTile>
       </If>
@@ -96,7 +96,7 @@ function DownloadRow(props: { item: () => Row; first: boolean; last: boolean }) 
 
 export function DownloadsPage() {
   const insets = safeAreaInsets();
-  const tab = signal<"downloading" | "completed">("downloading");
+  const tab = signal<"some" | "all">("some");
 
   const partial = computed(async () => {
     downloadsRevision();
@@ -141,10 +141,10 @@ export function DownloadsPage() {
           <Segmented
             label="ダウンロード一覧"
             value={tab()}
-            onChange={(v) => tab.set(v as "downloading" | "completed")}
+            onChange={(v) => tab.set(v as "some" | "all")}
             options={[
-              { value: "downloading", label: "ダウンロード中" },
-              { value: "completed", label: "完了" },
+              { value: "some", label: "一部を保存" },
+              { value: "all", label: "全話を保存" },
             ]}
           />
         </View>
@@ -165,14 +165,14 @@ export function DownloadsPage() {
             }
           />
         </If>
-        <If when={error() === null && tab() === "downloading"}>
+        <If when={error() === null && tab() === "some"}>
           <If when={partial() === undefined && partial.loading()}>
             <View style={{ ...flex1, justifyContent: "center" }}>
               <Loading />
             </View>
           </If>
           <If when={partial() !== undefined && rows().length === 0}>
-            <EmptyState icon="download" title="ダウンロード中の小説はありません" />
+            <EmptyState icon="download" title="一部だけ保存した作品はありません" />
           </If>
           <If when={rows().length > 0}>
             <List
@@ -192,14 +192,14 @@ export function DownloadsPage() {
             </List>
           </If>
         </If>
-        <If when={error() === null && tab() === "completed"}>
+        <If when={error() === null && tab() === "all"}>
           <If when={completed() === undefined && completed.loading()}>
             <View style={{ ...flex1, justifyContent: "center" }}>
               <Loading />
             </View>
           </If>
           <If when={completed() !== undefined && (completed()?.length ?? 0) === 0}>
-            <EmptyState icon="download" title="完了したダウンロードはありません" />
+            <EmptyState icon="download" title="全話を保存した作品はありません" />
           </If>
           <If when={(completed()?.length ?? 0) > 0}>
             <List
