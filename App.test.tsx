@@ -221,12 +221,7 @@ const SCREENS: Record<string, string[]> = {
   storage: tab("もっと", "text:データとストレージ"),
   about: tab("もっと", "text:アプリについて"),
   licenses: tab("もっと", "text:アプリについて", "text:オープンソースライセンス"),
-  license: tab(
-    "もっと",
-    "text:アプリについて",
-    "text:オープンソースライセンス",
-    "text:Rust",
-  ),
+  license: tab("もっと", "text:アプリについて", "text:オープンソースライセンス", "text:Rust"),
   gallery: tab("もっと", "text:コンポーネントギャラリー"),
 };
 
