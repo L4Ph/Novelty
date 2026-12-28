@@ -105,6 +105,7 @@ const take = async (app: App, step: Step) => {
     case "openWork":
       return app.press(title);
     case "resume":
+      if (step.at === "resume") return app.press("続きを読む");
       await app.press("role:tab[履歴]");
       return app.press(title);
     case "readMain":

@@ -1,4 +1,4 @@
-import { computed, List, signal, View } from "nsh";
+import { computed, List, signal, Text, View } from "nsh";
 import { Disclosure } from "../ui/Disclosure";
 import * as data from "../data";
 import { NovelTile } from "../components/NovelTile";
@@ -8,11 +8,22 @@ import { confirmAction, showError } from "../ui/Dialog";
 import { EmptyState } from "../ui/EmptyState";
 import { Loading } from "../ui/Loading";
 import { AppMenuItem, AppMenuSeparator, MenuPopup, MenuTriggerRow } from "../ui/Menu";
+import { ProgressBar } from "../ui/ProgressBar";
+import { RowButton } from "../ui/RowButton";
 import { Segmented } from "../ui/Segmented";
 import { SelectField } from "../ui/SelectField";
 import { SwitchRow } from "../ui/SwitchRow";
-import { finish, row, screen, space } from "../ui/theme";
-import { libraryRevision, nav, removeNovelFromLibrary, toast } from "../store";
+import { color, finish, row, screen, space, touchTarget, type } from "../ui/theme";
+import {
+  historyRevision,
+  libraryRevision,
+  nav,
+  openWork,
+  removeNovelFromLibrary,
+  resumeWork,
+  titleKey,
+  toast,
+} from "../store";
 
 async function confirmRemove(novel: data.Novel, deleteDownloads: boolean) {
   const title = novel.title ?? novel.workId;
@@ -72,6 +83,41 @@ function NovelActions(props: { novel: data.Novel }) {
   );
 }
 
+/** The work the user stopped in the middle of, one press from its text. */
+function Resume(props: { novel: data.Novel }) {
+  const at = () => props.novel.lastEpisodeId ?? 0;
+  const total = () => Math.max(at(), props.novel.generalAllNo ?? 0);
+  return (
+    <View
+      style={{
+        ...finish.card(),
+        marginHorizontal: space.lg,
+        marginBottom: space.lg,
+        padding: space.lg,
+        gap: space.sm,
+      }}
+    >
+      <RowButton
+        onPress={() => openWork(props.novel, "resume")}
+        style={{ minHeight: touchTarget, justifyContent: "center" }}
+      >
+        <Text
+          testID={titleKey(props.novel, "resume")}
+          sharedBounds={titleKey(props.novel, "resume")}
+          style={{ ...type.title, color: color.fg(), numberOfLines: 2 }}
+        >
+          {props.novel.title ?? "タイトルなし"}
+        </Text>
+      </RowButton>
+      <ProgressBar value={(at() / total()) * 100} label="読んだところ" />
+      <Text style={{ ...type.footnote, color: color.mutedFg() }}>
+        {`第${at()}話まで・全${total()}話`}
+      </Text>
+      <Button label="続きを読む" onPress={() => resumeWork(props.novel, "resume")} />
+    </View>
+  );
+}
+
 export function LibraryPage(props: { onOpenExplore?: () => void }) {
   const sourceFilter = signal("");
   const onlyOngoing = signal(false);
@@ -80,6 +126,7 @@ export function LibraryPage(props: { onOpenExplore?: () => void }) {
 
   const result = computed(async () => {
     libraryRevision();
+    historyRevision();
     const src = sourceFilter();
     const ongoing = onlyOngoing();
     const genre = genreId();
@@ -101,6 +148,11 @@ export function LibraryPage(props: { onOpenExplore?: () => void }) {
   };
 
   const view = () => result() ?? { all: [], filtered: [] };
+  const reading = () =>
+    view()
+      .all.filter((n) => n.lastEpisodeId)
+      .sort((a, b) => (b.viewedAt ?? 0) - (a.viewedAt ?? 0))
+      .slice(0, 1);
   const error = () =>
     result.error() ? data.toAppError(result.error(), "ライブラリを読み込めませんでした") : null;
 
@@ -133,6 +185,9 @@ export function LibraryPage(props: { onOpenExplore?: () => void }) {
         contentStyle={{ paddingBottom: space.lg }}
         header={
           <View style={{ paddingBottom: space.lg }}>
+            {reading().map((novel) => (
+              <Resume novel={novel} />
+            ))}
             <View style={{ paddingHorizontal: space.lg }}>
               <Segmented
                 label="サイトで絞り込み"

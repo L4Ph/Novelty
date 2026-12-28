@@ -23,9 +23,11 @@ namespace App.Shared
 
 abbrev Work := Nat
 
-/-- The lists of works. The home page holds three of them at once. -/
+/-- The lists of works, and the card of the one to go on with. The home page holds
+four of them at once. -/
 inductive Place where
   | library
+  | resume
   | explore
   | history
   | search
@@ -52,7 +54,7 @@ inductive Page where
 inductive Act where
   /-- Press a work on a shelf. -/
   | openWork (place : Place) (work : Work)
-  /-- Press a row of the history. -/
+  /-- Press a row of the history, or the button to go on reading. -/
   | resume (place : Place) (work : Work) (n : Nat)
   /-- The reader has come in: the work's page goes below it. -/
   | settle
