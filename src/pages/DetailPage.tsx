@@ -250,6 +250,7 @@ export function DetailPage(props: {
   /** The episode the user stopped at. */
   const isNext = (e: data.EpisodeMeta) => e.index === detail()?.lastReadEpisode;
   const progress = () => downloadState(props.source, props.workId);
+  const saving = () => progress()?.isDownloading === true;
   const offline = () => settings().isOfflineMode;
   const refreshPending = () => refresh() === undefined && refresh.loading();
   const refreshError = () => refresh() ?? null;
@@ -355,13 +356,18 @@ export function DetailPage(props: {
             }}
           />
           <Button
-            label="すべて保存"
+            label={saving() ? "保存を停止" : "すべて保存"}
             variant="outline"
-            icon="download"
+            icon={saving() ? "x" : "download"}
             style={flex1}
-            disabled={offline() || progress()?.isDownloading === true}
+            disabled={offline() && !saving()}
             onPress={() => {
-              void downloadAll();
+              if (saving()) {
+                progress()?.stop();
+                toast("保存を停止しました。保存済みの話は残ります");
+              } else {
+                void downloadAll();
+              }
             }}
           />
         </View>

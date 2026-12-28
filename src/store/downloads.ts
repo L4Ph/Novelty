@@ -12,6 +12,8 @@ export interface DownloadState {
   total: number;
   isDownloading: boolean;
   error?: string;
+  /** Ends it after the episode being fetched. What is saved stays. */
+  stop: () => void;
 }
 
 const downloadStates = signal<Record<string, DownloadState>>({});
@@ -51,13 +53,19 @@ export async function downloadNovel(
 ): Promise<{ needsLibraryAddition: boolean; failures: number }> {
   const total = novel.generalAllNo ?? episodes.length;
   const title = novel.title ?? novel.workId;
+  let stopped = false;
   const base = {
     source: novel.source,
     workId: novel.workId,
     title,
     total,
+    stop: () => {
+      stopped = true;
+      clearDownloadState(novel.source, novel.workId);
+    },
   };
   const update = (current: number, isDownloading: boolean, error?: string) => {
+    if (stopped) return; // The state may be of a download started since.
     setDownloadState({ ...base, current, isDownloading, error });
   };
   update(0, true);
@@ -67,8 +75,13 @@ export async function downloadNovel(
       novel.workId,
       novel,
       episodes,
-      (current, isDownloading, error) => update(current, isDownloading, error),
+      update,
+      () => stopped,
     );
+    if (stopped) {
+      invalidateDownloads();
+      return { needsLibraryAddition: false, failures: 0 };
+    }
     if (result.failures > 0) {
       setDownloadState({
         ...base,
@@ -82,6 +95,7 @@ export async function downloadNovel(
     invalidateDownloads();
     return result;
   } catch (e) {
+    if (stopped) return { needsLibraryAddition: false, failures: 0 };
     setDownloadState({
       ...base,
       current: downloadState(novel.source, novel.workId)?.current ?? 0,

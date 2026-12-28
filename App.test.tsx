@@ -434,3 +434,39 @@ test("a setting is kept in the app's storage, not in the database", async () => 
   await app.press("role:switch[縦書き]");
   expect(JSON.parse(app.storage().settings)).toMatchObject({ isVertical: true, fontSize: 16 });
 });
+
+test("saving every episode can be stopped, and goes on from there", async () => {
+  const saved: number[] = [];
+  const asked: string[] = [];
+  let answer = () => {};
+  const page = async ({ url }: { url: string }) => {
+    asked.push(url.replace("https://ncode.syosetu.com/n1/", ""));
+    await new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    return { body: '<div class="p-novel__text">本文</div>' };
+  };
+  const app = await start(
+    {
+      "Db.getEpisode": async (_source, _workId, episode) =>
+        JSON.stringify({
+          content: saved.includes(Number(episode)) ? '{"txt":"本文","rb":[]}' : null,
+        }),
+      "Db.saveEpisode": async (_source, _workId, episode) => {
+        saved.push(Number(episode));
+      },
+    },
+    1600,
+    { "https://ncode.syosetu.com/n1/*": page },
+    {},
+  );
+  await app.press(`id:title:library:${WORKS[0]}`);
+  await app.press("すべて保存");
+  expect(asked).toEqual(["1/"]);
+  await app.press("保存を停止");
+  answer();
+  await app.wait(100);
+  expect({ asked, saved }).toEqual({ asked: ["1/"], saved: [1] });
+  await app.press("すべて保存");
+  expect(asked).toEqual(["1/", "2/"]);
+});

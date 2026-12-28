@@ -140,6 +140,7 @@ export async function downloadNovel(
   novel: Novel,
   episodes: EpisodeMeta[],
   onProgress: (current: number, isDownloading: boolean, error?: string) => void,
+  stopped: () => boolean,
 ): Promise<{ needsLibraryAddition: boolean; failures: number }> {
   const total = novel.generalAllNo ?? episodes.length;
   onProgress(0, true);
@@ -147,7 +148,7 @@ export async function downloadNovel(
   let failures = 0;
   try {
     const known = await completeToc(novel, episodes);
-    for (let i = 1; i <= total; i += 1) {
+    for (let i = 1; i <= total && !stopped(); i += 1) {
       const meta = known.get(i) ?? { index: i };
       const ok = await downloadSingleEpisode(source, workId, meta, novel);
       if (ok) success += 1;
