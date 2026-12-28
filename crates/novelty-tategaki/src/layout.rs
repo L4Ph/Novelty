@@ -18,6 +18,12 @@ pub fn layout(
     page_flip: bool,
 ) -> Value {
     let elements = from_hybrid(hybrid).unwrap_or_default();
+    // Ruby stands between two lines, so there has to be room for it.
+    let line_height = if ruby_enabled {
+        line_height.max(1.0 + crate::RUBY_SCALE)
+    } else {
+        line_height
+    };
     if vertical {
         crate::layout_vertical(
             &elements,

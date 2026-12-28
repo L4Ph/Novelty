@@ -1,11 +1,11 @@
-import { Scroll, Text, View } from "nsh";
+import { Scroll, View } from "nsh";
 import * as data from "../data";
 import { AppPage } from "../components/AppPage";
 import { RadioRow } from "../ui/RadioRow";
 import { SliderRow } from "../ui/SliderRow";
 import { ListGroup } from "../ui/Surface";
 import { SwitchRow } from "../ui/SwitchRow";
-import { color, screen, space, type } from "../ui/theme";
+import { screen } from "../ui/theme";
 import { commitSetting, previewSetting, settings, updateSetting } from "../store";
 
 export function ReaderSettingsPage() {
@@ -46,19 +46,6 @@ export function ReaderSettingsPage() {
                 void commitSetting("lineHeight");
               }}
             />
-            {s().isRubyEnabled && s().lineHeight < data.MIN_LINE_HEIGHT_WITH_RUBY ? (
-              <Text
-                role="alert"
-                style={{
-                  ...type.caption,
-                  paddingHorizontal: space.lg,
-                  paddingVertical: space.sm,
-                  color: color.destructive(),
-                }}
-              >
-                ルビが重なる可能性があります
-              </Text>
-            ) : null}
           </ListGroup>
           <ListGroup title="組版">
             <SwitchRow
@@ -71,7 +58,7 @@ export function ReaderSettingsPage() {
             {s().isVertical ? (
               <SwitchRow
                 title="ページ送り"
-                subtitle="オフにすると縦スクロールで読みます"
+                subtitle="オフにすると横にスクロールして読みます"
                 checked={s().isPageFlip}
                 onChange={(checked) => {
                   void updateSetting("isPageFlip", checked);

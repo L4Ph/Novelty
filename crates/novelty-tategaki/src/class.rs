@@ -40,7 +40,7 @@ pub(crate) fn class_of_char(ch: char) -> Cls {
         return Cls::Sutegana;
     }
     let code = ch as u32;
-    if "ー丨〜～".contains(ch) {
+    if "ー丨︱〜～".contains(ch) {
         return Cls::Prolonged;
     }
     if "！？!?︕︖".contains(ch) {
@@ -107,10 +107,10 @@ pub(crate) fn aki(previous: Cls, next: Cls) -> f32 {
         return 0.0;
     }
     if is_closing_punctuation(previous) {
-        if is_closing_punctuation(next) || next == Cls::MiddleDot {
+        if is_closing_punctuation(next) {
             return 0.0;
         }
-        return 0.5;
+        return if next == Cls::MiddleDot { 0.25 } else { 0.5 };
     }
     if previous == Cls::MiddleDot || next == Cls::MiddleDot {
         return 0.25;

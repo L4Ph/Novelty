@@ -9,8 +9,15 @@ pub enum Token {
     Char(char),
     Tcy(String),
     Rotated(String),
-    Ruby { base: Vec<char>, ruby: Vec<char> },
-    Kenten { base: Vec<char>, mark: char },
+    Ruby {
+        base: Vec<char>,
+        ruby: Vec<char>,
+    },
+    /// One character: emphasis over many may be broken between any two.
+    Kenten {
+        base: char,
+        mark: char,
+    },
     NewLine,
 }
 
@@ -137,10 +144,10 @@ pub fn tokens_from_elements(elements: &[Element], ruby_enabled: bool) -> Vec<Tok
                     out.extend(parse_text(base));
                 }
             }
-            Element::Kenten { base, mark } => out.push(Token::Kenten {
-                base: base.chars().collect(),
-                mark: mark.chars().next().unwrap_or('・'),
-            }),
+            Element::Kenten { base, mark } => {
+                let mark = mark.chars().next().unwrap_or('・');
+                out.extend(base.chars().map(|base| Token::Kenten { base, mark }));
+            }
             Element::NewLine => out.push(Token::NewLine),
         }
     }

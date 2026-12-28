@@ -14,7 +14,8 @@ export const DEFAULT_SETTINGS: Settings = {
   isOfflineMode: false,
 };
 
-export const MIN_LINE_HEIGHT_WITH_RUBY = 1.3;
+/** Ruby is half the size of the text, and sits between the lines. */
+export const MIN_LINE_HEIGHT_WITH_RUBY = 1.5;
 export const MIN_LINE_HEIGHT_WITHOUT_RUBY = 1.0;
 
 const SETTING_KEYS: Record<keyof Settings, string> = {
@@ -50,6 +51,7 @@ export async function loadSettings(): Promise<Settings> {
     if (r !== null) out.isRubyEnabled = r === "true" || r === "1";
     const o = await Db.prefGet(SETTING_KEYS.isOfflineMode);
     if (o !== null) out.isOfflineMode = o === "true" || o === "1";
+    if (out.isRubyEnabled) out.lineHeight = Math.max(out.lineHeight, MIN_LINE_HEIGHT_WITH_RUBY);
   } catch (e) {
     console.log("loadSettings failed", e);
   }
