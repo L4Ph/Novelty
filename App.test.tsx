@@ -176,6 +176,28 @@ test("a work read again moves to the top of the history, as what it now is", asy
   expect(rows()).toEqual(["作品2", "第2話", "作品1", "第3話"]);
 });
 
+test("a work added with the library scrolled below keeps its page in front", async () => {
+  let added = false;
+  const rows = Array.from({ length: 12 }, (_, i) => ({ ...novel(0), workId: `n${i + 10}` }));
+  const app = await start(
+    {
+      "Db.library": async () => JSON.stringify(added ? [novel(1), ...rows] : rows),
+      "Db.history": async () => JSON.stringify([novel(1)]),
+      "Db.novel": async () => JSON.stringify({ ...detail("kakuyomu", "k2"), inLibrary: added }),
+      "Db.upsertNovel": async () => null,
+      "Db.addLibrary": async () => {
+        added = true;
+      },
+    },
+    800,
+  );
+  await app.scroll("id:title:library:narou:n12", 150);
+  await app.press("role:tab[履歴]");
+  await app.press(`id:title:history:${WORKS[1]}`);
+  await app.press("ライブラリに追加");
+  await app.press("ライブラリ登録済み"); // Rejects when another page is drawn over this one.
+});
+
 const tab = (name: string, ...then: string[]) => [`role:tab[${name}]`, ...then];
 const WORK = `id:title:library:${WORKS[0]}`;
 const SCREENS: Record<string, string[]> = {

@@ -261,9 +261,11 @@ export function LibraryPage(props: {
         header={
           <View>
             <View onLayout={(e) => moveInk({ height: e.bounds.size.height })}>
-              {reading().map((novel) => (
-                <ReadOn novel={novel} top={props.top} />
-              ))}
+              {/* Kept, not made anew with each change: a new view of the same name moves from where
+                  the old one was, and takes the home page above the one in front. */}
+              <Each of={reading()} key="index">
+                {(novel: () => data.Novel) => <ReadOn novel={novel()} top={props.top} />}
+              </Each>
             </View>
             <View style={{ paddingTop: reading().length > 0 ? space.sm : props.top, ...divider() }}>
               <SiteTabs
