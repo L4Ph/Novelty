@@ -6,7 +6,7 @@ import path from "node:path";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
 const oxlint = path.join(root, "node_modules", ".bin", "oxlint");
-const config = path.join(root, "packages/nsh-oxlint-config/test/oxlint.config.mjs");
+const config = path.join(root, "packages/nsh-oxlint-config/test/lint-config.ts");
 const bad = path.join(root, "packages/nsh-oxlint-config/test/bad.tsx");
 const good = path.join(root, "packages/nsh-oxlint-config/test/good.tsx");
 

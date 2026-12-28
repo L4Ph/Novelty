@@ -1,15 +1,14 @@
 // Shared Oxlint config derived from the Native Shell (NSH) documentation.
 // See README.md for the mapping from NSH docs to rules.
 
-import { fileURLToPath } from "node:url";
+import type { OxlintConfig } from "oxlint";
 
-const pluginPath = fileURLToPath(new URL("./plugin.js", import.meta.url));
+const pluginPath = decodeURIComponent(new URL("./plugin.ts", import.meta.url).pathname);
 
 const typeScriptFiles = ["**/*.{ts,tsx,mts,cts}"];
 const testFiles = ["**/*.{test,spec}.{ts,tsx,mts,cts}", "**/__tests__/**/*.{ts,tsx,mts,cts}"];
 
-/** @satisfies {import("oxlint").OxlintConfig} */
-const config = {
+const config: OxlintConfig = {
   env: { browser: true, es2024: true, node: true },
   ignorePatterns: [
     "**/node_modules/**",
@@ -45,7 +44,7 @@ const config = {
     "import/no-duplicates": ["error", { considerQueryString: true }],
     "import/no-self-import": "error",
 
-    // NSH-specific rules (see plugin.js and README.md).
+    // NSH-specific rules (see plugin.ts and README.md).
     "nsh/no-raw-color": "error",
     "nsh/no-palette-class": "error",
     "nsh/no-arbitrary-class": "error",

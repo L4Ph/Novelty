@@ -1,4 +1,4 @@
-import nsh from "../index.js";
+import nsh from "../index.ts";
 
 export default {
   ...nsh,

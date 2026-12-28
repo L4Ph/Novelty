@@ -4,18 +4,17 @@
   "description": "Oxlint rules derived from the Native Shell (NSH) documentation.",
   "license": "SEE LICENSE IN ../../LICENSE",
   "files": [
-    "index.js",
-    "index.d.ts",
-    "plugin.js",
+    "index.ts",
+    "plugin.ts",
     "README.md"
   ],
   "type": "module",
   "exports": {
     ".": {
-      "types": "./index.d.ts",
-      "default": "./index.js"
+      "types": "./index.ts",
+      "default": "./index.ts"
     },
-    "./plugin": "./plugin.js"
+    "./plugin": "./plugin.ts"
   },
   "scripts": {
     "test": "node --test test/rules.test.mjs"

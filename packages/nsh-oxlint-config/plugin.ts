@@ -1,6 +1,28 @@
 // Custom Oxlint (ESLint v9 compatible) rules derived from the NSH docs.
 // Each rule maps to a normative NSH Coding/Design/Accessibility guide rule.
 
+type AstNode = { type?: string; [key: string]: unknown };
+
+interface RuleContext {
+  options?: unknown[];
+  filename?: string;
+  getFilename?: () => string;
+  report: (descriptor: { node: unknown; message: string }) => void;
+  sourceCode?: { getAllComments?: () => { value: string }[] };
+  getSourceCode?: () => { getAllComments?: () => { value: string }[] };
+}
+
+type Visitor = Record<string, (node: AstNode) => void>;
+
+interface Rule {
+  meta: {
+    type: "problem";
+    docs: { description: string };
+    schema?: unknown[];
+  };
+  create: (context: RuleContext) => Visitor;
+}
+
 const COLOR_RE = /(?:#[0-9a-fA-F]{3,8}\b|\brgba?\s*\(|\bhsla?\s*\()/;
 const PALETTE_RE =
   /(?:^|[\s"'`])(?:bg|text|border|fill|stroke|ring|outline|shadow|accent|caret|divide|from|via|to)-(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|black|white)(?:-\d{2,3})?(?=$|[\s"'`/])/;
@@ -10,43 +32,78 @@ const ICON_CHARS = new Set(["▾", "▼", "›", "‹", "✕", "☰", "✓", "�
 const EMOJI_RE = /^\p{Extended_Pictographic}+$/u;
 const HOST_PRESSABLE = new Set(["View", "Canvas", "Image"]);
 
-function filenameOf(context) {
-  return context.filename ?? context.getFilename?.() ?? "";
-}
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null;
 
-function inAllowList(context, patterns) {
-  const file = filenameOf(context);
-  return (patterns ?? []).some((pattern) => new RegExp(pattern).test(file));
-}
+const asNode = (value: unknown): AstNode | undefined =>
+  isObject(value) ? (value as AstNode) : undefined;
 
-function jsxAttr(opening, name) {
-  return (opening.attributes ?? []).find((a) => a.type === "JSXAttribute" && a.name?.name === name);
-}
-
-function jsxStringValue(attr) {
-  if (!attr?.value) return null;
-  if (attr.value.type === "Literal") return attr.value.value;
-  if (attr.value.type === "JSXExpressionContainer" && attr.value.expression?.type === "Literal") {
-    return attr.value.expression.value;
+const asNodes = (value: unknown): AstNode[] => {
+  if (!Array.isArray(value)) return [];
+  const out: AstNode[] = [];
+  for (const item of value) {
+    const node = asNode(item);
+    if (node) out.push(node);
   }
-  return null;
-}
+  return out;
+};
 
-function walk(node, visit) {
-  if (!node || typeof node !== "object") return;
-  visit(node);
-  for (const key of Object.keys(node)) {
+const asString = (value: unknown): string | undefined =>
+  typeof value === "string" ? value : undefined;
+
+const filenameOf = (context: RuleContext): string =>
+  context.filename ?? context.getFilename?.() ?? "";
+
+const inAllowList = (context: RuleContext, patterns: string[]): boolean => {
+  const file = filenameOf(context);
+  return patterns.some((pattern) => new RegExp(pattern).test(file));
+};
+
+const stringOptions = (context: RuleContext, key: string, fallback: string[]): string[] => {
+  const options = asNode(context.options?.[0]);
+  const raw = options?.[key];
+  if (!Array.isArray(raw)) return fallback;
+  const strings: string[] = [];
+  for (const item of raw) {
+    const value = asString(item);
+    if (value !== undefined) strings.push(value);
+  }
+  return strings.length > 0 ? strings : fallback;
+};
+
+const jsxAttr = (opening: AstNode, name: string): AstNode | undefined =>
+  asNodes(opening.attributes).find((attr) => {
+    if (attr.type !== "JSXAttribute") return false;
+    return asString(asNode(attr.name)?.name) === name;
+  });
+
+const jsxStringValue = (attr: AstNode | undefined): string | undefined => {
+  const value = asNode(attr?.value);
+  if (!value) return undefined;
+  if (value.type === "Literal") return asString(value.value);
+  if (value.type === "JSXExpressionContainer") {
+    const expression = asNode(value.expression);
+    if (expression?.type === "Literal") return asString(expression.value);
+  }
+  return undefined;
+};
+
+const walk = (node: unknown, visit: (node: AstNode) => void): void => {
+  if (!isObject(node)) return;
+  const ast = node as AstNode;
+  visit(ast);
+  for (const key of Object.keys(ast)) {
     if (key === "parent") continue;
-    const value = node[key];
+    const value = ast[key];
     if (Array.isArray(value)) {
       for (const child of value) walk(child, visit);
-    } else if (value && typeof value.type === "string") {
+    } else if (isObject(value) && typeof value.type === "string") {
       walk(value, visit);
     }
   }
-}
+};
 
-const noRawColor = {
+const noRawColor: Rule = {
   meta: {
     type: "problem",
     docs: {
@@ -61,12 +118,11 @@ const noRawColor = {
       },
     ],
   },
-  create(context) {
-    const options = context.options[0] ?? {};
-    const allow = options.allow ?? ["(^|/)(theme|tokens|palette)\\.(ts|tsx)$"];
+  create(context): Visitor {
+    const allow = stringOptions(context, "allow", ["(^|/)(theme|tokens|palette)\\.(ts|tsx)$"]);
     if (inAllowList(context, allow)) return {};
-    const check = (node, value) => {
-      if (typeof value === "string" && COLOR_RE.test(value)) {
+    const check = (node: AstNode, value: string | undefined) => {
+      if (value !== undefined && COLOR_RE.test(value)) {
         context.report({
           node,
           message:
@@ -76,28 +132,30 @@ const noRawColor = {
     };
     return {
       Literal(node) {
-        if (typeof node.value === "string") check(node, node.value);
+        check(node, asString(node.value));
       },
       TemplateElement(node) {
-        check(node, node.value?.cooked ?? node.value?.raw);
+        const value = asNode(node.value);
+        check(node, asString(value?.cooked) ?? asString(value?.raw));
       },
       JSXAttribute(node) {
-        const value = jsxStringValue(node);
-        if (value !== null) check(node, value);
+        check(node, jsxStringValue(node));
       },
     };
   },
 };
 
-const noPaletteClass = {
+const noPaletteClass: Rule = {
   meta: {
     type: "problem",
-    docs: { description: "Disallow Tailwind palette color classes (NSH Design/Coding Guides)." },
+    docs: {
+      description: "Disallow Tailwind palette color classes (NSH Design/Coding Guides).",
+    },
     schema: [],
   },
-  create(context) {
-    const check = (node, value) => {
-      if (typeof value === "string" && PALETTE_RE.test(value)) {
+  create(context): Visitor {
+    const check = (node: AstNode, value: string | undefined) => {
+      if (value !== undefined && PALETTE_RE.test(value)) {
         context.report({
           node,
           message:
@@ -107,20 +165,20 @@ const noPaletteClass = {
     };
     return {
       Literal(node) {
-        if (typeof node.value === "string") check(node, node.value);
+        check(node, asString(node.value));
       },
       TemplateElement(node) {
-        check(node, node.value?.cooked ?? node.value?.raw);
+        const value = asNode(node.value);
+        check(node, asString(value?.cooked) ?? asString(value?.raw));
       },
       JSXAttribute(node) {
-        const value = jsxStringValue(node);
-        if (value !== null) check(node, value);
+        check(node, jsxStringValue(node));
       },
     };
   },
 };
 
-const noArbitraryClass = {
+const noArbitraryClass: Rule = {
   meta: {
     type: "problem",
     docs: {
@@ -128,9 +186,9 @@ const noArbitraryClass = {
     },
     schema: [],
   },
-  create(context) {
-    const check = (node, value) => {
-      if (typeof value === "string" && ARBITRARY_CLASS_RE.test(value)) {
+  create(context): Visitor {
+    const check = (node: AstNode, value: string | undefined) => {
+      if (value !== undefined && ARBITRARY_CLASS_RE.test(value)) {
         context.report({
           node,
           message:
@@ -140,20 +198,20 @@ const noArbitraryClass = {
     };
     return {
       Literal(node) {
-        if (typeof node.value === "string") check(node, node.value);
+        check(node, asString(node.value));
       },
       TemplateElement(node) {
-        check(node, node.value?.cooked ?? node.value?.raw);
+        const value = asNode(node.value);
+        check(node, asString(value?.cooked) ?? asString(value?.raw));
       },
       JSXAttribute(node) {
-        const value = jsxStringValue(node);
-        if (value !== null) check(node, value);
+        check(node, jsxStringValue(node));
       },
     };
   },
 };
 
-const noNshBaseImport = {
+const noNshBaseImport: Rule = {
   meta: {
     type: "problem",
     docs: {
@@ -168,17 +226,17 @@ const noNshBaseImport = {
       },
     ],
   },
-  create(context) {
-    const options = context.options[0] ?? {};
-    const allow = options.allow ?? ["(^|/)src/ui/", "(^|/)src/components/", "(^|/)App\\.tsx$"];
+  create(context): Visitor {
+    const allow = stringOptions(context, "allow", [
+      "(^|/)src/ui/",
+      "(^|/)src/components/",
+      "(^|/)App\\.tsx$",
+    ]);
     if (inAllowList(context, allow)) return {};
     return {
       ImportDeclaration(node) {
-        const source = node.source?.value;
-        if (
-          typeof source === "string" &&
-          (source === "nsh/base" || source.startsWith("nsh/base/"))
-        ) {
+        const source = asString(asNode(node.source)?.value);
+        if (source === "nsh/base" || source?.startsWith("nsh/base/")) {
           context.report({
             node,
             message:
@@ -190,7 +248,7 @@ const noNshBaseImport = {
   },
 };
 
-const noTextIcon = {
+const noTextIcon: Rule = {
   meta: {
     type: "problem",
     docs: {
@@ -198,9 +256,9 @@ const noTextIcon = {
     },
     schema: [],
   },
-  create(context) {
-    const check = (node, value) => {
-      if (typeof value !== "string") return;
+  create(context): Visitor {
+    const check = (node: AstNode, value: string | undefined) => {
+      if (value === undefined) return;
       const trimmed = value.trim();
       if (!trimmed) return;
       if (ICON_CHARS.has(trimmed) || EMOJI_RE.test(trimmed)) {
@@ -213,17 +271,17 @@ const noTextIcon = {
     };
     return {
       JSXText(node) {
-        check(node, node.value);
+        check(node, asString(node.value));
       },
       JSXExpressionContainer(node) {
-        const expr = node.expression;
-        if (expr?.type === "Literal" && typeof expr.value === "string") check(node, expr.value);
+        const expression = asNode(node.expression);
+        if (expression?.type === "Literal") check(node, asString(expression.value));
       },
     };
   },
 };
 
-const noSignalWriteInEffect = {
+const noSignalWriteInEffect: Rule = {
   meta: {
     type: "problem",
     docs: {
@@ -232,21 +290,22 @@ const noSignalWriteInEffect = {
     },
     schema: [],
   },
-  create(context) {
-    const checkEffect = (call) => {
-      const callee = call.callee;
-      if (callee?.type !== "Identifier" || callee.name !== "effect") return;
-      const callback = call.arguments?.[0];
+  create(context): Visitor {
+    const checkEffect = (call: AstNode) => {
+      const callee = asNode(call.callee);
+      if (callee?.type !== "Identifier" || asString(callee.name) !== "effect") return;
+      const callback = asNodes(call.arguments)[0];
       if (
         !callback ||
         (callback.type !== "ArrowFunctionExpression" && callback.type !== "FunctionExpression")
-      )
+      ) {
         return;
+      }
       walk(callback.body, (node) => {
         if (node.type !== "CallExpression") return;
-        const member = node.callee;
-        if (member?.type !== "MemberExpression" || member.computed) return;
-        const prop = member.property?.name;
+        const member = asNode(node.callee);
+        if (member?.type !== "MemberExpression" || member.computed === true) return;
+        const prop = asString(asNode(member.property)?.name);
         if (prop === "set" || prop === "update") {
           context.report({
             node,
@@ -262,7 +321,7 @@ const noSignalWriteInEffect = {
   },
 };
 
-const requirePressableLabel = {
+const requirePressableLabel: Rule = {
   meta: {
     type: "problem",
     docs: {
@@ -271,10 +330,10 @@ const requirePressableLabel = {
     },
     schema: [],
   },
-  create(context) {
+  create(context): Visitor {
     return {
       JSXOpeningElement(node) {
-        const name = node.name?.type === "JSXIdentifier" ? node.name.name : null;
+        const name = asString(asNode(node.name)?.name);
         if (!name) return;
         if (name === "Image") {
           if (
@@ -302,32 +361,35 @@ const requirePressableLabel = {
   },
 };
 
-const noIndexKey = {
+const noIndexKey: Rule = {
   meta: {
     type: "problem",
-    docs: { description: "Disallow index-based keys in JSX (NSH Coding Guides: Stable identity)." },
+    docs: {
+      description: "Disallow index-based keys in JSX (NSH Coding Guides: Stable identity).",
+    },
     schema: [],
   },
-  create(context) {
+  create(context): Visitor {
     const INDEX_NAMES = new Set(["i", "idx", "index"]);
     return {
       JSXAttribute(node) {
-        if (node.name?.name !== "key") return;
-        const value = node.value;
-        if (!value) return;
-        if (value.type === "JSXExpressionContainer") {
-          const expr = value.expression;
-          if (expr?.type === "Identifier" && INDEX_NAMES.has(expr.name)) {
-            context.report({
-              node,
-              message:
-                "Use a stable domain id for key, not a list index (NSH Coding Guides: Stable identity).",
-            });
-          }
-          if (
-            expr?.type === "TemplateLiteral" &&
-            (expr.expressions ?? []).some((e) => e.type === "Identifier" && INDEX_NAMES.has(e.name))
-          ) {
+        if (asString(asNode(node.name)?.name) !== "key") return;
+        const value = asNode(node.value);
+        if (!value || value.type !== "JSXExpressionContainer") return;
+        const expression = asNode(value.expression);
+        if (expression?.type === "Identifier" && INDEX_NAMES.has(asString(expression.name) ?? "")) {
+          context.report({
+            node,
+            message:
+              "Use a stable domain id for key, not a list index (NSH Coding Guides: Stable identity).",
+          });
+          return;
+        }
+        if (expression?.type === "TemplateLiteral") {
+          const hasIndex = asNodes(expression.expressions).some(
+            (item) => item.type === "Identifier" && INDEX_NAMES.has(asString(item.name) ?? ""),
+          );
+          if (hasIndex) {
             context.report({
               node,
               message:
@@ -340,7 +402,7 @@ const noIndexKey = {
   },
 };
 
-const noBroadDisable = {
+const noBroadDisable: Rule = {
   meta: {
     type: "problem",
     docs: {
@@ -349,7 +411,7 @@ const noBroadDisable = {
     },
     schema: [],
   },
-  create(context) {
+  create(context): Visitor {
     const source = context.sourceCode ?? context.getSourceCode?.();
     const comments = source?.getAllComments?.() ?? [];
     for (const comment of comments) {
@@ -359,7 +421,7 @@ const noBroadDisable = {
         /^@ts-(ignore|nocheck)\b/.test(value)
       ) {
         context.report({
-          node: comment,
+          node: comment as unknown as AstNode,
           message:
             "Avoid broad suppressions; name the specific rule or use @ts-expect-error with a reason (NSH Coding Guides).",
         });
@@ -369,7 +431,7 @@ const noBroadDisable = {
   },
 };
 
-export default {
+const plugin = {
   meta: { name: "nsh" },
   rules: {
     "no-raw-color": noRawColor,
@@ -383,3 +445,5 @@ export default {
     "no-broad-disable": noBroadDisable,
   },
 };
+
+export default plugin;
