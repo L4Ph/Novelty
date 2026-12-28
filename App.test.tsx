@@ -42,10 +42,10 @@ const summary = (i: number) => ({
   novel: novel(i),
 });
 
-const start = (db: Record<string, () => Promise<unknown>> = {}) =>
+const start = (db: Record<string, () => Promise<unknown>> = {}, height = 1600) =>
   open("./App.tsx", {
     platform: "android",
-    height: 1600,
+    height,
     modules: {
       // The system's tab bar is not drawn headless; the app's own tabs take its place.
       "nsh/mobile": { isAvailable: false },
@@ -241,6 +241,25 @@ describe("every control has a name and room for a finger", () => {
       expect(wrong).toEqual([]);
     });
   }
+});
+
+test("every episode at hand is listed, and one that numbers itself is numbered once", async () => {
+  const { episodeTitle } = await import("./src/data/catalog");
+  expect([
+    episodeTitle(3, "第3話　旅立ち"),
+    episodeTitle(3, "第三話"),
+    episodeTitle(3, "旅立ち"),
+    episodeTitle(3, "第二章 秘密の話"),
+    episodeTitle(3, null),
+  ]).toEqual(["第3話　旅立ち", "第三話", "第3話　旅立ち", "第3話　第二章 秘密の話", "第3話"]);
+  const novels = { ...detail("narou", "n1"), novel: { ...novel(0), generalAllNo: 101 } };
+  const episodes = Array.from({ length: 101 }, (_, n) => ({ index: n + 1, subtitle: "旅" }));
+  const app = await start(
+    { "Db.novel": async () => JSON.stringify({ ...novels, episodes }) },
+    9000, // Tall enough to draw them all.
+  );
+  await app.press(WORK);
+  expect(names(app)).toContain("episode:narou:n1:101");
 });
 
 test("Narou is asked for the keywords wherever a work is read", async () => {

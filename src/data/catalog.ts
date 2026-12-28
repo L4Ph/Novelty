@@ -105,6 +105,12 @@ export const uniqueWorks = (novels: Novel[]): Novel[] => [
   ...new Map(novels.map((n) => [`${n.source}:${n.workId}`, n])).values(),
 ];
 
+/** Many writers number their episodes themselves. */
+export const episodeTitle = (index: number, subtitle?: string | null): string =>
+  /^第[\d０-９〇一二三四五六七八九十百千]+話/.test(subtitle ?? "")
+    ? (subtitle ?? "")
+    : `第${index}話　${subtitle ?? ""}`.trim();
+
 export function metaText(novel: Novel): string {
   const point = novel.allPoint;
   if (point === null || point === undefined) return "";

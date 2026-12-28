@@ -101,7 +101,6 @@ export function DetailPage(props: {
   place: Place;
 }) {
   const storyExpanded = signal(false);
-  const pageCount = signal(1);
 
   const refresh = computed(async () => {
     const src = props.source;
@@ -140,8 +139,8 @@ export function DetailPage(props: {
     const d = detail();
     const total = d?.novel?.generalAllNo ?? 0;
     if (offline || !d || d.episodes.length >= total) return;
-    const next = pageCount() + 1;
-    pageCount.set(next);
+    // The sites' tables of contents come 100 episodes to a page.
+    const next = Math.floor(d.episodes.length / 100) + 1;
     try {
       const episodes = await data.fetchTocPage(props.source, props.workId, next, d.novel);
       if (episodes.length) await data.saveToc(props.source, props.workId, episodes);
@@ -252,9 +251,7 @@ export function DetailPage(props: {
   const isShort = () => detail()?.novel?.novelType === 2;
   const totalEpisodes = () => detail()?.novel?.generalAllNo ?? 0;
   const episodes = () => detail()?.episodes ?? [];
-  const visibleEpisodes = () => episodes().slice(0, pageCount() * 100);
-  const hasMoreEpisodes = () =>
-    !isShort() && visibleEpisodes().length < totalEpisodes() && episodes().length < totalEpisodes();
+  const hasMoreEpisodes = () => !isShort() && episodes().length < totalEpisodes();
   const progress = () => downloadState(props.source, props.workId);
   const offline = () => settings().isOfflineMode;
   const refreshError = () => refresh() ?? null;
@@ -507,7 +504,7 @@ export function DetailPage(props: {
       <If when={ready() || initialLoading()}>
         <View style={flex1}>
           <List
-            each={isShort() ? [] : visibleEpisodes()}
+            each={isShort() ? [] : episodes()}
             keyExtractor={(e: data.EpisodeMeta) => `${e.index}`}
             estimatedItemSize={72}
             style={{ flex: 1 }}
@@ -574,7 +571,7 @@ export function DetailPage(props: {
               >
                 <RowButton
                   onPress={() => read(e().index)}
-                  accessibilityLabel={`第${e().index}話 ${e().subtitle ?? "タイトルなし"}`}
+                  accessibilityLabel={data.episodeTitle(e().index, e().subtitle)}
                   style={{
                     ...flex1,
                     gap: 2,

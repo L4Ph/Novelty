@@ -151,8 +151,7 @@ export function ReaderPage(props: {
   const title = () => {
     const n = novel();
     if (n?.novelType === 2) return n.title ?? props.workId;
-    const sub = subtitle();
-    return sub ? `第${episode()}話 ${sub}` : `第${episode()}話`;
+    return data.episodeTitle(episode(), subtitle());
   };
 
   const episodeIndex = () => episodes().findIndex((e) => e.index === episode());
