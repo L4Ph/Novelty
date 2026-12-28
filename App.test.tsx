@@ -358,6 +358,36 @@ test("reading goes on past the part of the table of contents that is saved", asy
   expect(asked.length).toBe(2);
 });
 
+for (const vertical of [true, false]) {
+  test(`an episode is drawn around the place read, ${vertical ? "columns" : "rows"}`, async () => {
+    const txt = `${"長い話".repeat(30)}\\n`.repeat(100);
+    const saved: Record<string, string> = { is_vertical: `${vertical}`, is_offline_mode: "true" };
+    const app = await start(
+      {
+        "Db.getEpisode": async () => JSON.stringify({ content: `{"txt":"${txt}","rb":[]}` }),
+        "Db.prefGet": async (key) => saved[String(key)] ?? null,
+      },
+      800,
+    );
+    await app.press("続きを読む");
+    await app.wait(700);
+    const screen = vertical ? 390 : 800;
+    const drawn = () => {
+      const at = app.layout("label:/本文$/") ?? { x: 0, y: 0, width: 0, height: 0 };
+      return vertical ? [at.x, at.x + at.width] : [at.y, at.y + at.height];
+    };
+    // Columns start at the right, rows at the top.
+    expect(drawn()).toEqual(vertical ? [-3 * screen, screen] : [0, 4 * screen]);
+    await app.scroll("label:/本文$/", vertical ? -1300 : 2600); // Past what was drawn at first.
+    const [from, to] = drawn();
+    expect({ size: to - from, before: from <= 0, after: to >= screen }).toEqual({
+      size: 4 * screen,
+      before: true,
+      after: true,
+    });
+  });
+}
+
 test("a table of contents is asked for from its first gap", async () => {
   const { firstMissing, tocPageOf } = await import("./src/data/novels");
   const saved = (...indexes: number[]) => firstMissing(indexes.map((index) => ({ index })));

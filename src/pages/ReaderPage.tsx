@@ -66,7 +66,7 @@ export function ReaderPage(props: {
   const leaving = signal(false);
   const widthSig = signal(0);
   const heightSig = signal(0);
-  const touch = { startX: 0, startY: 0, startOffset: 0, moved: false };
+  const touch = { startX: 0, startY: 0, moved: false };
 
   const vertical = () => settings().isVertical;
   const pageFlip = () => settings().isVertical && settings().isPageFlip;
@@ -142,9 +142,12 @@ export function ReaderPage(props: {
     episode();
     return 0;
   });
-  const userScroll = linkedSignal<number | null>(() => {
+
+  /** How much of the episode is scrolled past (0 to 1): its place when the text is set anew. */
+  // shortcut: a share, not a character, is off by some columns; keep the character with the place.
+  const read = linkedSignal(() => {
     episode();
-    return null;
+    return 0;
   });
 
   const layout = computed(() => {
@@ -173,12 +176,6 @@ export function ReaderPage(props: {
 
   const totalPages = computed(() => Math.max(1, layout().pages.length));
   const safePage = computed(() => Math.min(page(), Math.max(0, layout().pages.length - 1)));
-  const maxScroll = computed(() =>
-    Math.max(0, layout().contentWidth - Math.max(1, widthSig() - 32)),
-  );
-  const safeScroll = computed(() =>
-    Math.max(0, Math.min(maxScroll(), userScroll() ?? maxScroll())),
-  );
 
   const titleOf = (index: number) => {
     const n = novel();
@@ -228,18 +225,7 @@ export function ReaderPage(props: {
   const handleTouchStart = (e: { locationX: number; locationY: number }) => {
     touch.startX = e.locationX;
     touch.startY = e.locationY;
-    touch.startOffset = safeScroll();
     touch.moved = false;
-  };
-
-  const handleTouchMove = (e: { locationX: number; locationY: number }) => {
-    const dx = e.locationX - touch.startX;
-    const dy = e.locationY - touch.startY;
-    if (Math.abs(dx) > 8 || Math.abs(dy) > 8) touch.moved = true;
-    if (vertical() && !pageFlip()) {
-      const next = touch.startOffset - dx;
-      userScroll.set(Math.max(0, Math.min(maxScroll(), next)));
-    }
   };
 
   const handleTouchEnd = (e: { locationX: number; locationY: number }) => {
@@ -359,7 +345,53 @@ export function ReaderPage(props: {
     { name: "toggleChrome", label: "操作バーを表示または隠す" },
   ];
 
-  const contentHeight = () => layout().contentHeight + 32;
+  /** Text that scrolls: columns to the left, rows down. */
+  const screen = () => (vertical() ? widthSig() : heightSig());
+  const textLength = () =>
+    Math.max(screen(), (vertical() ? layout().contentWidth : layout().contentHeight) + 32);
+  const scrollRoom = () => textLength() - screen();
+  const scrolledTo = (offset: number) => {
+    const passed = vertical() ? scrollRoom() - offset : offset;
+    read.set(Math.max(0, Math.min(1, passed / Math.max(1, scrollRoom()))));
+  };
+  /** Where the canvas starts: it has the screen before and two after, as a whole episode is too much to draw. */
+  const canvasStart = computed(
+    () => Math.max(0, Math.floor((read() * scrollRoom()) / Math.max(1, screen())) - 1) * screen(),
+  );
+  const scrolledText = () => (
+    <View
+      style={{
+        width: vertical() ? textLength() : "100%",
+        height: vertical() ? "100%" : textLength(),
+        overflow: "hidden",
+      }}
+    >
+      <Canvas
+        style={{
+          position: "absolute",
+          top: vertical() ? 0 : canvasStart(),
+          right: vertical() ? canvasStart() : 0,
+          width: vertical() ? screen() * 4 : "100%",
+          height: vertical() ? "100%" : screen() * 4,
+        }}
+        accessible
+        accessibilityLabel={canvasLabel()}
+        accessibilityActions={canvasActions}
+        onAccessibilityAction={(e) => handleAccessibilityAction(e.actionName)}
+        onPress={(e) => handleTap(e.pagePosition.x - insets().left, widthSig())}
+        draw={(cx, { width, height }) => {
+          const x = vertical() ? canvasStart() + width - layout().contentWidth - 16 : 16;
+          const y = vertical() ? 16 : 16 - canvasStart();
+          const ops = (layout().pages[0] ?? []).filter((op) =>
+            vertical()
+              ? op.x + x > -100 && op.x + x < width + 100
+              : op.y + y > -100 && op.y + y < height + 100,
+          );
+          drawOps(cx, ops, x, y);
+        }}
+      />
+    </View>
+  );
 
   /** The paper is what the page was opened from: the work's title, or the row of the episode. */
   const paperKey = () =>
@@ -492,37 +524,36 @@ export function ReaderPage(props: {
                   </View>
                 </View>
               </If>
-              <If when={!sr() && vertical() && !pageFlip()}>
-                <Canvas
+              <If when={!sr() && !pageFlip()}>
+                <View
                   style={flex1}
-                  accessible
-                  accessibilityLabel={canvasLabel()}
-                  accessibilityActions={canvasActions}
-                  onAccessibilityAction={(e) => handleAccessibilityAction(e.actionName)}
                   onLayout={(e) => {
                     widthSig.set(e.bounds.size.width);
                     heightSig.set(e.bounds.size.height);
                   }}
-                  onPress={(e) => handleTap(e.position.x, widthSig())}
-                  onTouchStart={handleTouchStart}
-                  onTouchMove={handleTouchMove}
-                  onTouchEnd={handleTouchEnd}
-                  draw={(cx, { width, height }) => {
-                    cx.fillStyle = token("reader-background");
-                    cx.fillRect(0, 0, width, height);
-                    const lay = layout();
-                    const ops = lay.pages[0] ?? [];
-                    const offset = safeScroll();
-                    cx.save();
-                    cx.translate(16, 16);
-                    for (const op of ops) {
-                      const sx = op.x - offset;
-                      if (sx > width + 100 || sx < -200) continue;
-                      drawOps(cx, [{ ...op, x: sx }], 0, 0);
-                    }
-                    cx.restore();
-                  }}
-                />
+                  onTouchStartCapture={handleTouchStart}
+                  onTouchEndCapture={handleTouchEnd}
+                >
+                  <If when={vertical() && layout().pages.length > 0}>
+                    <Scroll
+                      horizontal
+                      style={flex1}
+                      contentOffset={{ x: scrollRoom() * (1 - untracked(read)) }}
+                      onScroll={(e) => scrolledTo(e.offset.x)}
+                    >
+                      {scrolledText()}
+                    </Scroll>
+                  </If>
+                  <If when={!vertical() && layout().pages.length > 0}>
+                    <Scroll
+                      style={flex1}
+                      contentOffset={{ y: scrollRoom() * untracked(read) }}
+                      onScroll={(e) => scrolledTo(e.offset.y)}
+                    >
+                      {scrolledText()}
+                    </Scroll>
+                  </If>
+                </View>
               </If>
               <If when={!sr() && vertical() && pageFlip()}>
                 <Canvas
@@ -550,36 +581,6 @@ export function ReaderPage(props: {
                     cx.restore();
                   }}
                 />
-              </If>
-              <If when={!sr() && !vertical()}>
-                <View
-                  style={flex1}
-                  onTouchStartCapture={handleTouchStart}
-                  onTouchEndCapture={handleTouchEnd}
-                >
-                  <Scroll style={flex1}>
-                    <Canvas
-                      style={{ width: "100%", height: contentHeight() }}
-                      accessible
-                      accessibilityLabel={canvasLabel()}
-                      accessibilityActions={canvasActions}
-                      onAccessibilityAction={(e) => handleAccessibilityAction(e.actionName)}
-                      onLayout={(e) => {
-                        widthSig.set(e.bounds.size.width);
-                      }}
-                      onPress={(e) => handleTap(e.position.x, widthSig())}
-                      draw={(cx, { width, height }) => {
-                        cx.fillStyle = token("reader-background");
-                        cx.fillRect(0, 0, width, height);
-                        const ops = layout().pages[0] ?? [];
-                        cx.save();
-                        cx.translate(16, 16);
-                        drawOps(cx, ops, 0, 0);
-                        cx.restore();
-                      }}
-                    />
-                  </Scroll>
-                </View>
               </If>
               <If when={fallback() !== null}>
                 <View
