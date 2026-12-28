@@ -1,4 +1,13 @@
-import { Clipboard, computed, List, safeAreaInsets, signal, Text, untracked, View } from "nsh";
+import {
+  Clipboard,
+  computed,
+  List,
+  safeAreaInsets,
+  signal,
+  untracked,
+  View,
+  type ViewStyle,
+} from "nsh";
 import * as data from "../data";
 import { AppPage } from "../components/AppPage";
 import { ReadButton } from "../components/ReadButton";
@@ -8,10 +17,11 @@ import { confirmAction, showError } from "../ui/Dialog";
 import { EmptyState } from "../ui/EmptyState";
 import { Icon, type IconName } from "../ui/Icon";
 import { Loading } from "../ui/Loading";
-import { AppMenuItem, AppMenuSeparator, HoldMenu } from "../ui/Menu";
+import { HoldMenu, MenuItem } from "../ui/Menu";
 import { ProgressBar } from "../ui/ProgressBar";
-import { Surface } from "../ui/Surface";
-import { color, control, divider, flex1, motion, prose, row, space, type } from "../ui/theme";
+import { Notice } from "../ui/Rows";
+import { Txt } from "../ui/Txt";
+import { color, divider, flex1, motion, row, space } from "../ui/theme";
 import {
   addNovelToLibrary,
   deleteEpisodeBody,
@@ -33,6 +43,45 @@ import {
   type Place,
 } from "../store";
 
+const styles = {
+  episodeRow: (): ViewStyle => ({ ...divider(), backgroundColor: color.bg() }),
+  episode: {
+    ...row,
+    alignItems: "baseline",
+    gap: space.md,
+    paddingHorizontal: space.page,
+    paddingVertical: space.md,
+  } as ViewStyle,
+  actions: (): ViewStyle => ({ ...row, ...divider() }),
+  action: {
+    ...row,
+    ...flex1,
+    justifyContent: "center",
+    gap: space.sm,
+    minHeight: 56,
+  } as ViewStyle,
+  between: (): ViewStyle => ({ width: 1, height: space.xl, backgroundColor: color.border() }),
+  /** The name starts where the title does; the room to press reaches past it. */
+  writer: { alignItems: "flex-start", marginLeft: -space.sm } as ViewStyle,
+  unfold: { alignItems: "flex-end", marginRight: -space.sm } as ViewStyle,
+  group: { gap: space.xs } as ViewStyle,
+  about: { gap: space.xl, padding: space.page } as ViewStyle,
+  head: {
+    gap: space.xs,
+    paddingHorizontal: space.page,
+    paddingTop: space.sm,
+    paddingBottom: space.lg,
+  } as ViewStyle,
+  contents: (): ViewStyle => ({
+    ...row,
+    ...divider(),
+    alignItems: "baseline",
+    paddingHorizontal: space.page,
+    paddingBottom: space.md,
+  }),
+  more: { alignItems: "center", padding: space.lg } as ViewStyle,
+};
+
 function EpisodeRow(props: {
   episode: data.EpisodeMeta;
   sharedKey: string;
@@ -47,40 +96,25 @@ function EpisodeRow(props: {
   return (
     <HoldMenu
       trigger={
-        <View
-          testID={props.sharedKey}
-          sharedBounds={props.sharedKey}
-          style={{ ...divider(), backgroundColor: color.bg() }}
-        >
+        <View testID={props.sharedKey} sharedBounds={props.sharedKey} style={styles.episodeRow()}>
           <RowButton
             onPress={props.onRead}
             accessibilityLabel={`${data.episodeTitle(props.episode.index, props.episode.subtitle)}${props.next ? "、続き" : ""}${saved() ? "、保存済み" : ""}`}
-            style={{
-              ...row,
-              alignItems: "baseline",
-              gap: space.md,
-              paddingHorizontal: space.page,
-              paddingVertical: space.md,
-            }}
+            style={styles.episode}
           >
             <>
-              <Text
-                style={{
-                  ...type.name,
-                  ...flex1,
-                  color: props.passed ? color.mutedFg() : color.fg(),
-                  numberOfLines: 2,
-                }}
-              >
+              <Txt weight={500} lines={2} tone={props.passed ? "muted" : "default"} style={flex1}>
                 {data.episodeTitle(props.episode.index, props.episode.subtitle)}
-              </Text>
+              </Txt>
               {props.next ? (
-                <Text style={{ ...type.footnote, fontWeight: 600, color: color.primary() }}>
+                <Txt kind="small" weight={600}>
                   続き
-                </Text>
+                </Txt>
               ) : null}
               {saved() ? (
-                <Text style={{ ...type.caption, color: color.mutedFg() }}>保存済み</Text>
+                <Txt kind="small" tone="muted">
+                  保存済み
+                </Txt>
               ) : null}
             </>
           </RowButton>
@@ -88,7 +122,7 @@ function EpisodeRow(props: {
       }
     >
       <If when={saved()}>
-        <AppMenuItem
+        <MenuItem
           label="保存済みの本文を削除"
           icon="trash-2"
           destructive
@@ -96,10 +130,9 @@ function EpisodeRow(props: {
         />
       </If>
       <If when={!saved()}>
-        <AppMenuItem label="保存" icon="download" onSelect={props.onDownload} />
+        <MenuItem label="保存" icon="download" onSelect={props.onDownload} />
       </If>
-      <AppMenuSeparator />
-      <AppMenuItem label="読む" icon="book-open" onSelect={props.onRead} />
+      <MenuItem label="読む" icon="book-open" onSelect={props.onRead} />
     </HoldMenu>
   );
 }
@@ -108,7 +141,6 @@ function EpisodeRow(props: {
 function WorkAction(props: {
   label: string;
   icon: IconName;
-  on?: boolean;
   disabled?: boolean;
   onPress: () => void;
 }) {
@@ -117,19 +149,13 @@ function WorkAction(props: {
       onPress={props.onPress}
       disabled={props.disabled}
       accessibilityLabel={props.label}
-      style={{ ...row, ...flex1, justifyContent: "center", gap: space.sm, minHeight: 56 }}
+      style={styles.action}
     >
       <>
-        <Icon name={props.icon} size="sm" tone={props.on === true ? "primary" : "default"} />
-        <Text
-          style={{
-            ...type.footnote,
-            fontWeight: 600,
-            color: props.on === true ? color.primary() : color.fg(),
-          }}
-        >
+        <Icon name={props.icon} size="sm" />
+        <Txt kind="small" weight={600}>
           {props.label}
-        </Text>
+        </Txt>
       </>
     </RowButton>
   );
@@ -327,25 +353,19 @@ export function DetailPage(props: {
     const isPrivate = detail()?.novel?.isPrivate === true;
     if (!isPrivate && !refreshError()) return null;
     return (
-      <View style={{ gap: space.lg }}>
+      <View>
         {isPrivate ? (
-          <Surface tone="destructive-subtle" style={{ borderColor: color.destructive() }}>
-            <Text style={{ ...type.footnote, color: color.destructive() }}>
-              この作品は非公開・削除されているため、新しいデータを取得できません。保存済みの情報を表示しています。
-            </Text>
-          </Surface>
+          <Notice text="この作品は非公開・削除されているため、新しいデータを取得できません。保存済みの情報を表示しています。" />
         ) : null}
         {refreshError() ? (
-          <Surface tone="warning-subtle" style={{ gap: space.sm }}>
-            <Text style={{ ...type.footnote, color: color.fg() }}>
-              {refresh()?.hasCache === true
+          <Notice
+            text={
+              refresh()?.hasCache === true
                 ? "最新の作品情報を取得できませんでした。保存済みの情報を表示しています。"
-                : (refresh()?.error.message ?? "")}
-            </Text>
-            <View style={{ ...row, justifyContent: "flex-end" }}>
-              <Button label="再試行" variant="outline" onPress={() => refresh.refetch()} />
-            </View>
-          </Surface>
+                : (refresh()?.error.message ?? "")
+            }
+            retry={() => refresh.refetch()}
+          />
         ) : null}
       </View>
     );
@@ -355,21 +375,19 @@ export function DetailPage(props: {
     const n = detail()?.novel;
     if (!n) return null;
     return (
-      <View style={{ gap: space.xs }}>
+      <View style={styles.group}>
         {n.userId !== null && n.userId !== undefined ? (
-          // The name starts where the title does; the room to press reaches past it.
-          <View style={{ alignItems: "flex-start", marginLeft: -control.sm.paddingX }}>
+          <View style={styles.writer}>
             <Button
               label={n.writer ?? "作者"}
-              variant="ghost"
-              size="sm"
+              variant="text"
               onPress={() => nav.push({ name: "author", userId: n.userId as number })}
             />
           </View>
         ) : (
-          <Text style={{ ...type.body, color: color.mutedFg() }}>{n.writer ?? ""}</Text>
+          <Txt tone="muted">{n.writer ?? ""}</Txt>
         )}
-        <Text style={{ ...type.footnote, color: color.mutedFg() }}>
+        <Txt kind="small" tone="muted">
           {[
             n.source === "narou" ? "なろう" : "カクヨム",
             data.statusLabel(n),
@@ -379,7 +397,7 @@ export function DetailPage(props: {
           ]
             .filter((part) => part)
             .join("　")}
-        </Text>
+        </Txt>
       </View>
     );
   };
@@ -401,16 +419,15 @@ export function DetailPage(props: {
           episode={isShort() ? undefined : nextTitle()}
           onPress={readOn}
         />
-        <View style={{ ...row, ...divider() }}>
+        <View style={styles.actions()}>
           <WorkAction
             label={d?.inLibrary === true ? "ライブラリに追加済み" : "ライブラリに追加"}
             icon="heart"
-            on={d?.inLibrary === true}
             onPress={() => {
               void toggleLibrary();
             }}
           />
-          <View style={{ width: 1, height: space.xl, backgroundColor: color.border() }} />
+          <View style={styles.between()} />
           <WorkAction
             label={saving() ? "保存を停止" : "すべて保存"}
             icon={saving() ? "x" : "download"}
@@ -425,14 +442,14 @@ export function DetailPage(props: {
             }}
           />
         </View>
-        <View style={{ gap: space.xl, padding: space.page, paddingTop: space.xl }}>
+        <View style={styles.about}>
           {offline() ? (
-            <Text style={{ ...type.footnote, color: color.mutedFg() }}>
+            <Txt kind="small" tone="muted">
               オフラインモード中は保存できません
-            </Text>
+            </Txt>
           ) : null}
           {progress() ? (
-            <View style={{ gap: space.xs }}>
+            <View style={styles.group}>
               <ProgressBar
                 value={
                   (progress()?.total ?? 0) > 0
@@ -441,37 +458,31 @@ export function DetailPage(props: {
                 }
                 label="保存の進み具合"
               />
-              <Text style={{ ...type.caption, color: color.mutedFg() }}>
+              <Txt kind="small" tone="muted">
                 {`${progress()?.total ?? 0}話中${progress()?.current ?? 0}話`}
-              </Text>
+              </Txt>
               {progress()?.error ? (
-                <Text
+                <Txt
                   role="alert"
                   accessibilityLiveRegion="assertive"
-                  style={{ ...type.caption, color: color.destructive() }}
+                  kind="small"
+                  tone="destructive"
                 >
                   {progress()?.error}
-                </Text>
+                </Txt>
               ) : null}
             </View>
           ) : null}
           {n.story ? (
-            <View style={{ gap: space.xs }}>
-              <Text
-                style={{
-                  ...prose,
-                  color: color.fg(),
-                  numberOfLines: isShort() || storyExpanded() ? undefined : 5,
-                }}
-              >
+            <View style={styles.group}>
+              <Txt lines={isShort() || storyExpanded() ? undefined : 5} kind="prose">
                 {n.story}
-              </Text>
+              </Txt>
               {!isShort() ? (
-                <View style={{ alignItems: "flex-end", marginRight: -control.sm.paddingX }}>
+                <View style={styles.unfold}>
                   <Button
                     label={storyExpanded() ? "閉じる" : "すべて表示"}
-                    variant="ghost"
-                    size="sm"
+                    variant="text"
                     onPress={() => storyExpanded.set(!storyExpanded())}
                   />
                 </View>
@@ -479,12 +490,12 @@ export function DetailPage(props: {
             </View>
           ) : null}
           {n.keyword ? (
-            <Text style={{ ...type.footnote, lineHeight: 22, color: color.mutedFg() }}>
+            <Txt kind="small" tone="muted">
               {n.keyword
                 .split(" ")
                 .filter((k) => k.length > 0)
                 .join("　")}
-            </Text>
+            </Txt>
           ) : null}
         </View>
       </View>
@@ -503,19 +514,17 @@ export function DetailPage(props: {
       title={title()}
       // The page starts with its title; the bar repeats it once that is out of sight.
       headerTitle={
-        <Text
+        <Txt
           accessibilityElementsHidden={scrolled() < 96}
+          lines={1}
           style={{
-            ...type.name,
-            color: color.fg(),
-            numberOfLines: 1,
             opacity: scrolled() < 96 ? 0 : 1,
             transitionProperty: "opacity",
             transitionDuration: motion.fast,
           }}
         >
           {title()}
-        </Text>
+        </Txt>
       }
       headerRight={headerRight()}
       shared
@@ -547,55 +556,37 @@ export function DetailPage(props: {
           each={isShort() ? [] : episodes()}
           keyExtractor={(e: data.EpisodeMeta) => `${e.index}`}
           estimatedItemSize={64}
-          style={{ flex: 1 }}
+          style={flex1}
           contentStyle={{ paddingBottom: insets().bottom + space.xl }}
           onScroll={(e) => scrolled.set(e.offset.y)}
           header={
             <View>
-              <View
-                style={{
-                  gap: space.lg,
-                  paddingHorizontal: space.page,
-                  paddingTop: space.sm,
-                  paddingBottom: space.xl,
-                }}
-              >
-                {notices()}
-                <View style={{ gap: space.sm }}>
+              <View style={styles.head}>
+                <View style={styles.group}>
                   {/* There from the first frame, before the page has loaded: the title lands here. */}
-                  <Text
+                  <Txt
                     testID={titleKey(props, props.place)}
                     sharedBounds={titleKey(props, props.place)}
-                    style={{ ...type.headline, color: color.fg(), numberOfLines: 5 }}
+                    kind="headline"
+                    lines={5}
                   >
                     {title()}
-                  </Text>
+                  </Txt>
                   {byline()}
                 </View>
               </View>
+              {notices()}
               {body()}
               {initialLoading() ? <Loading /> : null}
               {ready() && !isShort() ? (
-                <View
-                  style={{
-                    ...row,
-                    ...divider(),
-                    alignItems: "baseline",
-                    paddingHorizontal: space.page,
-                    paddingBottom: space.md,
-                  }}
-                >
-                  <Text
-                    role="header"
-                    accessibilityLevel={2}
-                    style={{ ...type.callout, ...flex1, fontWeight: 600, color: color.fg() }}
-                  >
+                <View style={styles.contents()}>
+                  <Txt role="header" accessibilityLevel={2} weight={600} style={flex1}>
                     目次
-                  </Text>
+                  </Txt>
                   {unread() > 0 ? (
-                    <Text style={{ ...type.caption, color: color.mutedFg() }}>
+                    <Txt kind="small" tone="muted">
                       {`未読${unread()}話`}
-                    </Text>
+                    </Txt>
                   ) : null}
                 </View>
               ) : null}
@@ -603,7 +594,7 @@ export function DetailPage(props: {
           }
           footer={
             hasMoreEpisodes() ? (
-              <View style={{ alignItems: "center", padding: space.lg }}>
+              <View style={styles.more}>
                 <Button
                   label={`${data.firstMissing(episodes())}話以降を表示`}
                   variant="outline"

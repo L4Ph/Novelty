@@ -1,11 +1,11 @@
-import { announce, computed, Scroll, Text, View } from "nsh";
+import { announce, computed, Scroll, View } from "nsh";
 import * as data from "../data";
 import { AppPage } from "../components/AppPage";
 import { confirmAction, showAlert, showError } from "../ui/Dialog";
-import { ListItem } from "../ui/ListItem";
 import { Loading } from "../ui/Loading";
-import { ListGroup, Surface } from "../ui/Surface";
-import { color, divider, row, screen, space, type } from "../ui/theme";
+import { ListGroup, ListItem, Notice, Stat } from "../ui/Rows";
+import { Txt } from "../ui/Txt";
+import { pageEnd, screen, space } from "../ui/theme";
 import {
   bootstrap,
   downloadsRevision,
@@ -27,23 +27,6 @@ const sizeLabel = (bytes: number): string =>
   bytes < 1024 * 1024
     ? `${(bytes / 1024).toFixed(1)} KB`
     : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
-
-function Stat(props: { label: string; value: string }) {
-  return (
-    <View
-      style={{
-        ...row,
-        ...divider(),
-        justifyContent: "space-between",
-        paddingHorizontal: space.lg,
-        paddingVertical: space.md,
-      }}
-    >
-      <Text style={{ ...type.body, color: color.fg() }}>{props.label}</Text>
-      <Text style={{ ...type.body, color: color.mutedFg() }}>{props.value}</Text>
-    </View>
-  );
-}
 
 export function StoragePage() {
   const info = computed(async () => {
@@ -108,7 +91,7 @@ export function StoragePage() {
   return (
     <AppPage title="データとストレージ">
       <Scroll style={screen()}>
-        <View style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 32px)" }}>
+        <View style={pageEnd}>
           <ListGroup title="バックアップ">
             <ListItem
               title="バックアップを作る"
@@ -127,28 +110,18 @@ export function StoragePage() {
               }}
             />
           </ListGroup>
-          <Text
-            style={{
-              paddingHorizontal: space.lg,
-              paddingTop: space.sm,
-              ...type.footnote,
-              color: color.mutedFg(),
-            }}
+          <Txt
+            kind="small"
+            tone="muted"
+            style={{ paddingHorizontal: space.page, paddingTop: space.sm }}
           >
             ライブラリ、履歴、保存した話が対象です。設定は含みません
-          </Text>
+          </Txt>
           <If when={info() === undefined && info.loading()}>
-            <Loading compact />
+            <Loading />
           </If>
           <If when={error() !== null}>
-            <Surface
-              tone="destructive-subtle"
-              style={{ marginHorizontal: space.lg, marginTop: space.xl }}
-            >
-              <Text style={{ ...type.footnote, color: color.destructive() }}>
-                {error()?.message ?? ""}
-              </Text>
-            </Surface>
+            <Notice text={error()?.message ?? ""} />
           </If>
           <If when={info() !== undefined && !error()}>
             <ListGroup title="統計">

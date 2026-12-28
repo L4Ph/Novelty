@@ -1,8 +1,27 @@
-import { Text, View } from "nsh";
+import { View, type ViewStyle } from "nsh";
 import { Slider } from "nsh/base";
-import { color, divider, finish, knob, radius, space, type } from "./theme";
+import { Txt } from "./Txt";
+import { color, divider, flex1, radius, row, space, touchTarget } from "./theme";
 
-/** A labeled slider with the current value. `onChange` previews, `onChangeEnd` commits. */
+const styles = {
+  row: (): ViewStyle => ({ ...divider(), paddingHorizontal: space.page, paddingTop: space.md }),
+  slider: { minHeight: touchTarget } as ViewStyle,
+  track: { height: 32, justifyContent: "center" } as ViewStyle,
+  line: (): ViewStyle => ({
+    height: 4,
+    borderRadius: radius.full,
+    backgroundColor: color.border(),
+  }),
+  range: (): ViewStyle => ({ borderRadius: radius.full, backgroundColor: color.fg() }),
+  thumb: (): ViewStyle => ({
+    width: 24,
+    height: 24,
+    borderRadius: radius.full,
+    backgroundColor: color.fg(),
+  }),
+};
+
+/** `onChange` previews, `onChangeEnd` commits. */
 export function SliderRow(props: {
   label: string;
   value: number;
@@ -11,54 +30,27 @@ export function SliderRow(props: {
   step: number;
   format: (value: number) => string;
   onChange: (value: number) => void;
-  onChangeEnd?: (value: number) => void;
-  disabled?: boolean;
-  testID?: string;
+  onChangeEnd: () => void;
 }) {
   return (
-    <View
-      style={{
-        ...divider(),
-        gap: space.xs,
-        paddingHorizontal: space.lg,
-        paddingTop: space.md,
-        paddingBottom: space.xs,
-      }}
-    >
-      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-        <Text style={{ ...type.body, color: color.fg() }}>{props.label}</Text>
-        <Text style={{ ...type.body, fontWeight: 600, color: color.primary() }}>
-          {props.format(props.value)}
-        </Text>
+    <View style={styles.row()}>
+      <View style={row}>
+        <Txt style={flex1}>{props.label}</Txt>
+        <Txt weight={600}>{props.format(props.value)}</Txt>
       </View>
       <Slider
         value={props.value}
         min={props.min}
         max={props.max}
         step={props.step}
-        disabled={props.disabled === true}
-        testID={props.testID}
         onChange={({ value }) => props.onChange(Number(value))}
-        onChangeEnd={({ value }) => (props.onChangeEnd ?? props.onChange)(Number(value))}
+        onChangeEnd={() => props.onChangeEnd()}
         accessibilityLabel={props.label}
-        style={{ minHeight: 44 }}
-        trackStyle={{ height: 32, justifyContent: "center" }}
-        indicatorStyle={{
-          ...finish.groove(),
-          height: 8,
-          borderRadius: radius.full(),
-          borderWidth: 1,
-          borderColor: color.off(),
-        }}
-        rangeStyle={{ borderRadius: radius.full(), backgroundColor: color.indicator() }}
-        thumbClass="focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
-        thumbStyle={{
-          width: 24,
-          height: 24,
-          borderRadius: radius.full(),
-          ...knob,
-        }}
-        disabledStyle={{ opacity: 0.4 }}
+        style={styles.slider}
+        trackStyle={styles.track}
+        indicatorStyle={styles.line()}
+        rangeStyle={styles.range()}
+        thumbStyle={styles.thumb()}
       />
     </View>
   );

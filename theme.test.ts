@@ -1,49 +1,6 @@
 import { describe, expect, test } from "nsh/test";
 import theme from "./theme.json";
-import { knob } from "./src/ui/theme";
-
-type Token = keyof typeof theme.cssVars.light;
-
-const GROUNDS: Token[] = ["background", "card", "muted", "row-hover", "row-pressed"];
-
-/** What is written on what: WCAG 2.2 AA asks 4.5:1 of text. */
-const TEXT: Partial<Record<Token, Token[]>> = {
-  foreground: [...GROUNDS, "secondary"],
-  "muted-foreground": GROUNDS,
-  primary: [...GROUNDS, "popover", "primary-subtle"],
-  "card-foreground": ["card"],
-  "popover-foreground": ["popover"],
-  "selected-foreground": ["selected"],
-  "fill-foreground": ["fill", "fill-hover", "fill-active"],
-  "primary-foreground": ["primary"],
-  "secondary-foreground": ["secondary"],
-  "accent-foreground": ["accent"],
-  destructive: ["background", "card", "popover", "destructive-subtle"],
-  "destructive-foreground": ["destructive", "destructive-hover", "destructive-active"],
-  success: ["background", "card", "success-subtle"],
-  "success-foreground": ["success"],
-  warning: ["background", "card", "warning-subtle"],
-  "warning-foreground": ["warning"],
-  "ink-foreground": ["ink"],
-  "ink-muted": ["ink"],
-  "reader-foreground": ["reader-background"],
-  "reader-ruby": ["reader-background"],
-};
-
-/** What shows a state or an edge: 3:1. */
-const MARKS: Partial<Record<Token, Token[]>> = {
-  indicator: ["background", "card", "muted", "selected"],
-  input: ["background", "card"],
-  off: ["background", "card"],
-  ring: ["background", "card", "muted"],
-  icon: GROUNDS,
-  "icon-muted": GROUNDS,
-  "icon-primary": [...GROUNDS, "secondary", "selected"],
-  "icon-on-primary": ["fill", "accent"],
-  "icon-destructive": ["background", "card", "popover"],
-  "icon-success": ["background", "card"],
-  "icon-warning": ["background", "card"],
-};
+import { mix, SHARE } from "./src/ui/theme";
 
 const luminance = (hex: string): number => {
   const [r, g, b] = [1, 3, 5].map((i) => {
@@ -58,35 +15,32 @@ const ratio = (a: string, b: string): number => {
   return (high + 0.05) / (low + 0.05);
 };
 
-describe("contrast", () => {
-  test("is measured as colorbase.app does", () => {
-    // oxlint-disable-next-line nsh/no-raw-color -- a measurement, not a style
-    expect(ratio("#14252a", "#66b9d2").toFixed(2)).toBe("7.11");
-  });
+const { light, dark } = theme.cssVars;
 
-  for (const mode of ["light", "dark"] as const) {
+test("paper and ink only change places in the dark", () => {
+  expect([dark.background, dark.foreground]).toEqual([light.foreground, light.background]);
+  // As https://colorbase.app/ja/tools/contrast-checker measures the two.
+  expect(ratio(light.background, light.foreground).toFixed(1)).toBe("13.8");
+});
+
+describe("what is mixed of them can be read, and the system's dialogs have the same colors", () => {
+  for (const [mode, c] of Object.entries(theme.cssVars).filter(([name]) => name !== "theme") as [
+    string,
+    typeof light,
+  ][]) {
     test(mode, () => {
-      const colors = theme.cssVars[mode];
-      const low: string[] = [];
-      for (const [pairs, least] of [
-        [TEXT, 4.5],
-        [MARKS, 3],
-      ] as const) {
-        for (const [front, backs] of Object.entries(pairs) as [Token, Token[]][]) {
-          for (const back of backs) {
-            const got = ratio(colors[front], colors[back]);
-            if (got < least) low.push(`${front} on ${back} is ${got.toFixed(2)}, needs ${least}`);
-          }
-        }
-      }
+      const muted = mix(c.foreground, c.background, SHARE.muted);
+      const pressed = mix(c.foreground, c.background, SHARE.pressed);
+      const low = [muted, c.foreground, c.destructive].filter(
+        (text) => ratio(text, c.background) < 4.5 || ratio(text, pressed) < 4.5,
+      );
       expect(low).toEqual([]);
-    });
-
-    test(`the knob's edge, ${mode}`, () => {
-      const edge = String(knob.borderColor);
-      const { fill } = theme.cssVars[mode];
-      expect(ratio(edge, String(knob.backgroundColor)) >= 3).toBe(true);
-      expect(ratio(edge, fill) >= 3).toBe(true);
+      expect([c.popover, c["popover-foreground"], c.primary, c["muted-foreground"]]).toEqual([
+        c.background,
+        c.foreground,
+        c.foreground,
+        muted.toUpperCase(),
+      ]);
     });
   }
 });

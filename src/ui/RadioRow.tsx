@@ -1,68 +1,43 @@
-import { Text, View } from "nsh";
+import type { ViewStyle } from "nsh";
 import { Radio, RadioGroup } from "nsh/base";
-import { color, divider, focusRing, radius, row, space, touchTarget, type } from "./theme";
+import { Icon } from "./Icon";
+import { RowText } from "./Rows";
+import { focusRing, pressed, row, space, touchTarget } from "./theme";
 
-/** A single-choice row group (theme mode and similar settings). */
-export function RadioRow(props: {
+const styles = {
+  row: {
+    ...row,
+    gap: space.md,
+    minHeight: touchTarget,
+    paddingHorizontal: space.page,
+    paddingVertical: space.sm,
+  } as ViewStyle,
+};
+
+/** One of several, the chosen one checked at its right. */
+export function RadioRows(props: {
   label: string;
   options: { value: string; title: string; description?: string }[];
   value: string;
   onChange: (value: string) => void;
 }) {
   return (
-    <RadioGroup accessibilityLabel={props.label} axis="vertical" style={{ gap: 0 }}>
-      {props.options.map((option) => {
-        const checked = props.value === option.value;
-        return (
-          <Radio
-            checked={checked}
-            onChange={() => props.onChange(option.value)}
-            style={{
-              ...row,
-              ...divider(),
-              gap: space.md,
-              minHeight: touchTarget,
-              paddingHorizontal: space.lg,
-              paddingVertical: space.sm,
-            }}
-            activeStyle={{ backgroundColor: color.rowPressed() }}
-            hoverStyle={{ backgroundColor: color.rowHover() }}
-            focusVisibleStyle={focusRing()}
-          >
-            <>
-              <View
-                style={{
-                  width: 22,
-                  height: 22,
-                  alignItems: "center",
-                  justifyContent: "center",
-                  borderRadius: radius.full(),
-                  borderWidth: 2,
-                  borderColor: checked ? color.indicator() : color.off(),
-                }}
-              >
-                <View
-                  style={{
-                    width: 10,
-                    height: 10,
-                    borderRadius: radius.full(),
-                    backgroundColor: color.indicator(),
-                    opacity: checked ? 1 : 0,
-                  }}
-                />
-              </View>
-              <View style={{ flex: 1, gap: 2 }}>
-                <Text style={{ ...type.body, color: color.fg() }}>{option.title}</Text>
-                {option.description ? (
-                  <Text style={{ ...type.footnote, color: color.mutedFg() }}>
-                    {option.description}
-                  </Text>
-                ) : null}
-              </View>
-            </>
-          </Radio>
-        );
-      })}
+    <RadioGroup accessibilityLabel={props.label} axis="vertical">
+      {props.options.map((option) => (
+        <Radio
+          checked={props.value === option.value}
+          onChange={() => props.onChange(option.value)}
+          accessibilityLabel={option.title}
+          style={styles.row}
+          activeStyle={pressed()}
+          focusVisibleStyle={focusRing()}
+        >
+          <>
+            <RowText title={option.title} subtitle={option.description} />
+            {props.value === option.value ? <Icon name="check" /> : null}
+          </>
+        </Radio>
+      ))}
     </RadioGroup>
   );
 }

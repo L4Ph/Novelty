@@ -1,7 +1,19 @@
-import { Text } from "nsh";
+import type { ViewStyle } from "nsh";
 import { Tab, Tabs } from "nsh/base";
 import { Icon, type IconName } from "./Icon";
-import { center, color, dividerTop, flex1, focusRing, row, space, type } from "./theme";
+import { Txt } from "./Txt";
+import { center, color, flex1, focusRing, pressed, row, space } from "./theme";
+
+const styles = {
+  bar: (bottom: number): ViewStyle => ({
+    ...row,
+    borderTopWidth: 1,
+    borderTopColor: color.border(),
+    backgroundColor: color.bg(),
+    paddingBottom: bottom,
+  }),
+  tab: { ...center, ...flex1, gap: 2, paddingVertical: space.sm } as ViewStyle,
+};
 
 /** The app's sections along the bottom of the screen. The system's bar has no color of its own to set. */
 export function TabBar<T extends string>(props: {
@@ -10,18 +22,13 @@ export function TabBar<T extends string>(props: {
   options: { value: T; label: string; icon: IconName }[];
   onChange: (value: T) => void;
   /** The safe area below the tabs. */
-  bottom?: number;
+  bottom: number;
 }) {
   return (
     <Tabs
       orientation="horizontal"
       accessibilityLabel={props.label}
-      style={{
-        ...row,
-        ...dividerTop(),
-        backgroundColor: color.bg(),
-        paddingBottom: props.bottom ?? 0,
-      }}
+      style={styles.bar(props.bottom)}
     >
       {props.options.map((option) => {
         const selected = () => props.value === option.value;
@@ -30,24 +37,21 @@ export function TabBar<T extends string>(props: {
             selected={selected()}
             onPress={() => props.onChange(option.value)}
             accessibilityLabel={option.label}
-            style={{ ...center, ...flex1, gap: space.xs, paddingVertical: space.md }}
-            hoverStyle={{ backgroundColor: color.rowHover() }}
-            activeStyle={{ backgroundColor: color.rowPressed() }}
+            style={styles.tab}
+            activeStyle={pressed()}
             focusVisibleStyle={focusRing()}
           >
             <>
               <Icon name={option.icon} tone={selected() ? "default" : "muted"} />
-              <Text
+              <Txt
+                kind="small"
+                tone={selected() ? "default" : "muted"}
+                weight={selected() ? 600 : 400}
                 // The longest label still takes one line of a 320pt screen.
-                maxFontSizeMultiplier={1.3}
-                style={{
-                  ...type.caption,
-                  fontWeight: selected() ? 600 : 400,
-                  color: selected() ? color.fg() : color.mutedFg(),
-                }}
+                maxFontSizeMultiplier={1.2}
               >
                 {option.label}
-              </Text>
+              </Txt>
             </>
           </Tab>
         );

@@ -1,11 +1,12 @@
-import { computed, List, safeAreaInsets, Text, View } from "nsh";
+import { computed, List, safeAreaInsets, View } from "nsh";
 import * as data from "../data";
 import { AppPage } from "../components/AppPage";
 import { NovelTile } from "../components/NovelTile";
 import { Button } from "../ui/Button";
 import { EmptyState } from "../ui/EmptyState";
 import { Loading } from "../ui/Loading";
-import { color, flex1, space, type } from "../ui/theme";
+import { Txt } from "../ui/Txt";
+import { flex1, middle, space } from "../ui/theme";
 import { libraryRevision, settings } from "../store";
 
 export function AuthorPage(props: { userId: number }) {
@@ -37,7 +38,7 @@ export function AuthorPage(props: { userId: number }) {
     <AppPage title={title()}>
       <View style={flex1}>
         <If when={result() === undefined && result.loading()}>
-          <View style={{ flex: 1, justifyContent: "center" }}>
+          <View style={middle}>
             <Loading />
           </View>
         </If>
@@ -60,16 +61,13 @@ export function AuthorPage(props: { userId: number }) {
             style={flex1}
             contentStyle={{ paddingBottom: insets().bottom + space.xl }}
             header={
-              <Text
-                style={{
-                  paddingHorizontal: space.lg,
-                  paddingVertical: space.md,
-                  ...type.footnote,
-                  color: color.mutedFg(),
-                }}
+              <Txt
+                kind="small"
+                tone="muted"
+                style={{ paddingHorizontal: space.page, paddingTop: space.md }}
               >
                 {`${result()?.length ?? 0}作品`}
-              </Text>
+              </Txt>
             }
           >
             {(n: () => data.Novel) => (

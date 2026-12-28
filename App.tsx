@@ -1,4 +1,4 @@
-import { computed, effect, mount, Text, View } from "nsh";
+import { computed, effect, mount, View, type ViewStyle } from "nsh";
 import { NavStack } from "nsh/base";
 import { Window } from "nsh/desktop";
 import { setLocale } from "nsh/i18n";
@@ -18,7 +18,8 @@ import { StoragePage } from "./src/pages/StoragePage";
 import { BlockingDialog } from "./src/ui/Dialog";
 import { Loading } from "./src/ui/Loading";
 import { ToastViewport } from "./src/ui/Toast";
-import { color, flex1, screen, space, type } from "./src/ui/theme";
+import { Txt } from "./src/ui/Txt";
+import { center, flex1, screen, space } from "./src/ui/theme";
 import {
   advanceToasts,
   blockingLabel,
@@ -30,22 +31,17 @@ import {
 
 setLocale("ja");
 
+const styles = {
+  splash: (): ViewStyle => ({ ...screen(), ...center, padding: space.xl }),
+};
+
 function Splash() {
   return (
-    <View
-      style={{
-        ...screen(),
-        flex: 1,
-        alignItems: "center",
-        justifyContent: "center",
-        padding: space.xl,
-        gap: space.md,
-      }}
-    >
+    <View style={styles.splash()}>
       <Loading label="読書データを更新しています" />
-      <Text style={{ ...type.footnote, textAlign: "center", color: color.mutedFg() }}>
+      <Txt kind="small" tone="muted" style={{ textAlign: "center" }}>
         時間がかかる場合がありますが、画面を閉じずにお待ちください。
-      </Text>
+      </Txt>
     </View>
   );
 }
@@ -68,7 +64,7 @@ function App() {
   });
 
   return (
-    <View style={{ ...flex1, backgroundColor: color.bg() }}>
+    <View style={screen()}>
       <If when={boot.loading()}>
         <Splash />
       </If>
@@ -76,7 +72,7 @@ function App() {
         <RecoveryPage report={boot()?.error ?? ""} onRetry={() => boot.refetch()} />
       </If>
       <If when={!boot.loading() && boot() !== undefined && boot()?.error === null}>
-        <NavStack state={nav} style={{ flex: 1 }}>
+        <NavStack state={nav} style={flex1}>
           {(route) => {
             switch (route.name) {
               case "home":

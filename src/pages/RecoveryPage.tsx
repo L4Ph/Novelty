@@ -1,9 +1,21 @@
-import { announce, Clipboard, Scroll, Text, View } from "nsh";
+import { announce, Clipboard, Scroll, View, type ViewStyle } from "nsh";
 import * as data from "../data";
 import { Button } from "../ui/Button";
 import { showAlert, showError } from "../ui/Dialog";
-import { color, finish, flex1, space, type } from "../ui/theme";
+import { TabHeader } from "../components/PageHeader";
+import { Txt } from "../ui/Txt";
+import { flex1, inputShell, screen, space } from "../ui/theme";
 import { setBlocking, toast } from "../store";
+
+const styles = {
+  page: (): ViewStyle => ({
+    ...screen(),
+    paddingTop: "env(safe-area-inset-top)",
+    paddingBottom: "env(safe-area-inset-bottom)",
+  }),
+  body: { ...flex1, gap: space.md, padding: space.page } as ViewStyle,
+  report: (): ViewStyle => ({ ...inputShell(), ...flex1 }),
+};
 
 function backupName(): string {
   const d = new Date();
@@ -43,41 +55,19 @@ export function RecoveryPage(props: { report: string; onRetry: () => void }) {
   };
 
   return (
-    <View
-      style={{
-        ...flex1,
-        backgroundColor: color.bg(),
-        paddingTop: "env(safe-area-inset-top)",
-        paddingBottom: "env(safe-area-inset-bottom)",
-      }}
-    >
-      <View
-        style={{
-          paddingHorizontal: space.lg,
-          paddingVertical: space.md,
-          borderBottomWidth: 1,
-          borderBottomColor: color.border(),
-        }}
-      >
-        <Text
-          role="header"
-          accessibilityLevel={1}
-          style={{ ...type.callout, fontWeight: 700, color: color.fg() }}
-        >
-          読書データを更新できませんでした
-        </Text>
-      </View>
-      <View style={{ ...flex1, padding: space.lg, gap: space.md }}>
-        <Text style={{ ...type.callout, fontWeight: 700, textAlign: "center", color: color.fg() }}>
+    <View style={styles.page()}>
+      <TabHeader title="読書データを更新できませんでした" />
+      <View style={styles.body}>
+        <Txt weight={600} style={{ textAlign: "center" }}>
           読書データの更新中に問題が発生しました。
-        </Text>
-        <Text style={{ ...type.footnote, textAlign: "center", color: color.mutedFg() }}>
+        </Txt>
+        <Txt kind="small" tone="muted" style={{ textAlign: "center" }}>
           同じ問題が続く場合は、以下のボタンからエラーレポートを送付してください。
-        </Text>
-        <Scroll style={{ ...flex1, ...finish.card() }}>
-          <Text role="alert" style={{ padding: space.lg, ...type.caption, color: color.fg() }}>
+        </Txt>
+        <Scroll style={styles.report()}>
+          <Txt role="alert" kind="small">
             {props.report}
-          </Text>
+          </Txt>
         </Scroll>
         <Button label="再試行" onPress={props.onRetry} />
         <Button

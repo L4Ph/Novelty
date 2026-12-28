@@ -1,16 +1,15 @@
 import { appInfo, Scroll, View } from "nsh";
 import { TabHeader } from "../components/PageHeader";
-import { ListItem } from "../ui/ListItem";
-import { ListGroup } from "../ui/Surface";
+import { ListGroup, ListItem } from "../ui/Rows";
 import { SwitchRow } from "../ui/SwitchRow";
-import { screen, space } from "../ui/theme";
+import { pageEnd, screen } from "../ui/theme";
 import { nav, settings, updateSetting } from "../store";
 
 export function MorePage() {
   const development = appInfo().development;
   return (
     <Scroll style={screen()}>
-      <View style={{ paddingBottom: space.xxl }}>
+      <View style={pageEnd}>
         <TabHeader title="もっと" />
         <ListGroup title="読書環境">
           <SwitchRow

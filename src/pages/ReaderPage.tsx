@@ -8,12 +8,11 @@ import {
   Scroll,
   screenReaderEnabled,
   signal,
-  Text,
-  token,
   untracked,
   View,
   windowSize,
   type CanvasRenderingContext2D,
+  type ViewStyle,
 } from "nsh";
 import { Typesetter } from "novelty-native";
 import GenEiKoburi from "../../assets/fonts/GenEiKoburiMin6-R.ttf";
@@ -22,7 +21,19 @@ import { AppPage } from "../components/AppPage";
 import { Button, IconButton } from "../ui/Button";
 import { EmptyState } from "../ui/EmptyState";
 import { Loading } from "../ui/Loading";
-import { color, divider, flex1, motion, radius, row, space, type } from "../ui/theme";
+import { Txt } from "../ui/Txt";
+import {
+  color,
+  divider,
+  flex1,
+  middle,
+  motion,
+  popup,
+  radius,
+  row,
+  screen as screenStyle,
+  space,
+} from "../ui/theme";
 import {
   episodeKey,
   invalidateDownloads,
@@ -34,6 +45,41 @@ import {
   titleKey,
   type Place,
 } from "../store";
+
+const styles = {
+  paper: (top: number): ViewStyle => ({
+    ...screenStyle(),
+    paddingLeft: "env(safe-area-inset-left)",
+    paddingRight: "env(safe-area-inset-right)",
+    paddingTop: top,
+    paddingBottom: "env(safe-area-inset-bottom)",
+  }),
+  pair: { ...row, gap: space.sm } as ViewStyle,
+  spoken: { gap: space.lg, padding: space.page } as ViewStyle,
+  buttons: (): ViewStyle => ({
+    ...row,
+    gap: space.sm,
+    padding: space.md,
+    borderTopWidth: 1,
+    borderTopColor: color.border(),
+  }),
+  /** Lies on the paper. */
+  pill: (): ViewStyle => ({
+    ...popup(),
+    borderRadius: radius.full,
+    paddingHorizontal: space.md,
+    paddingVertical: space.xs,
+  }),
+  underBar: (): ViewStyle => ({
+    ...divider(),
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    paddingTop: "env(safe-area-inset-top)", // Inside the page it has the header in it.
+    backgroundColor: color.bg(),
+  }),
+};
 
 interface TextOp {
   t: string;
@@ -297,7 +343,7 @@ export function ReaderPage(props: {
   });
 
   const drawOps = (cx: CanvasRenderingContext2D, ops: TextOp[], ox: number, oy: number) => {
-    cx.fillStyle = token("reader-foreground");
+    cx.fillStyle = color.fg();
     cx.textAlign = "left";
     cx.textBaseline = "top";
     for (const op of ops) {
@@ -320,7 +366,6 @@ export function ReaderPage(props: {
   const headerRight = () => (
     <IconButton
       icon="settings"
-      size="sm"
       label="閲覧設定"
       onPress={() => nav.push({ name: "reader-settings" })}
     />
@@ -404,15 +449,10 @@ export function ReaderPage(props: {
       onTransitionStart={({ closing }) => leaving.set(closing)}
       onGestureCancel={() => leaving.set(false)}
     >
-      <View
-        testID={paperKey()}
-        sharedBounds={paperKey()}
-        sharedResize="clip"
-        style={{ ...flex1, backgroundColor: color.readerBg() }}
-      >
+      <View testID={paperKey()} sharedBounds={paperKey()} sharedResize="clip" style={screenStyle()}>
         <View style={[flex1, episodeMotion.style]}>
           <If when={current() === undefined && loaded.loading()}>
-            <View style={{ ...flex1, justifyContent: "center" }}>
+            <View style={middle}>
               <Loading label="本文を読み込み中…" />
             </View>
           </If>
@@ -422,7 +462,7 @@ export function ReaderPage(props: {
               title={error()?.title ?? "本文を読み込めませんでした"}
               description={error()?.message}
               action={
-                <View style={{ ...row, gap: space.sm }}>
+                <View style={styles.pair}>
                   <Button label="再試行" variant="outline" onPress={() => loaded.refetch()} />
                   <Button label="戻る" variant="outline" onPress={() => nav.pop()} />
                 </View>
@@ -442,54 +482,21 @@ export function ReaderPage(props: {
             />
           </If>
           <If when={error() === null && content() !== ""}>
-            <View
-              style={{
-                ...flex1,
-                backgroundColor: color.readerBg(),
-                paddingLeft: "env(safe-area-inset-left)",
-                paddingRight: "env(safe-area-inset-right)",
-                paddingTop: paperTop(),
-                paddingBottom: "env(safe-area-inset-bottom)",
-              }}
-            >
+            <View style={styles.paper(paperTop())}>
               <If when={sr()}>
-                <View
-                  style={[{ ...flex1, backgroundColor: color.readerBg() }, episodeMotion.style]}
-                >
+                <View style={[screenStyle(), episodeMotion.style]}>
                   <Scroll style={flex1}>
-                    <View style={{ padding: space.lg, gap: space.lg }}>
-                      <Text
-                        role="header"
-                        accessibilityLevel={1}
-                        style={{ ...type.title, color: color.readerFg() }}
-                      >
+                    <View style={styles.spoken}>
+                      <Txt role="header" accessibilityLevel={1} kind="title">
                         {title()}
-                      </Text>
-                      <Text
-                        style={{
-                          ...type.body,
-                          lineHeight: 28,
-                          color: color.readerFg(),
-                        }}
-                      >
-                        {data.accessibleText(content())}
-                      </Text>
+                      </Txt>
+                      <Txt>{data.accessibleText(content())}</Txt>
                     </View>
                   </Scroll>
-                  <View
-                    style={{
-                      ...row,
-                      gap: space.sm,
-                      padding: space.md,
-                      borderTopWidth: 1,
-                      borderTopColor: color.border(),
-                      backgroundColor: color.bg(),
-                    }}
-                  >
+                  <View style={styles.buttons()}>
                     <Button
                       label="前の話"
                       variant="outline"
-                      size="sm"
                       disabled={!canPrevEpisode()}
                       onPress={() => moveEpisode(-1)}
                       style={flex1}
@@ -497,7 +504,6 @@ export function ReaderPage(props: {
                     <Button
                       label="次の話"
                       variant="outline"
-                      size="sm"
                       disabled={!canNextEpisode()}
                       onPress={() => moveEpisode(1)}
                       style={flex1}
@@ -505,14 +511,12 @@ export function ReaderPage(props: {
                     <Button
                       label="設定"
                       variant="outline"
-                      size="sm"
                       onPress={() => nav.push({ name: "reader-settings" })}
                       style={flex1}
                     />
                     <Button
                       label="閉じる"
                       variant="outline"
-                      size="sm"
                       onPress={() => nav.pop()}
                       style={flex1}
                     />
@@ -565,7 +569,7 @@ export function ReaderPage(props: {
                   onTouchStart={handleTouchStart}
                   onTouchEnd={handleTouchEnd}
                   draw={(cx, { width, height }) => {
-                    cx.fillStyle = token("reader-background");
+                    cx.fillStyle = color.bg();
                     cx.fillRect(0, 0, width, height);
                     const lay = layout();
                     const idx = safePage();
@@ -589,20 +593,14 @@ export function ReaderPage(props: {
                     alignItems: "center",
                   }}
                 >
-                  <Text
+                  <Txt
                     role="status"
                     accessibilityLiveRegion="polite"
-                    style={{
-                      ...type.caption,
-                      color: color.fg(),
-                      backgroundColor: color.warningSubtle(),
-                      borderRadius: radius.md(),
-                      paddingHorizontal: space.md,
-                      paddingVertical: space.xs,
-                    }}
+                    kind="small"
+                    style={styles.pill()}
                   >
                     {fallback()}
-                  </Text>
+                  </Txt>
                 </View>
               </If>
               <If when={!sr() && appbar() && pageFlip()}>
@@ -616,38 +614,16 @@ export function ReaderPage(props: {
                     alignItems: "center",
                   }}
                 >
-                  <Text
-                    style={{
-                      ...type.caption,
-                      fontWeight: 600,
-                      color: color.fg(),
-                      backgroundColor: color.popover(),
-                      borderWidth: 1,
-                      borderColor: color.border(),
-                      borderRadius: radius.full(),
-                      paddingHorizontal: space.md,
-                      paddingVertical: space.xs,
-                    }}
-                  >
+                  <Txt kind="small" weight={600} style={styles.pill()}>
                     {`${safePage() + 1} / ${totalPages()}`}
-                  </Text>
+                  </Txt>
                 </View>
               </If>
             </View>
           </If>
         </View>
         <If when={!sr() && appbar()}>
-          <View
-            style={{
-              position: "absolute",
-              top: 0,
-              left: 0,
-              right: 0,
-              paddingTop: "env(safe-area-inset-top)", // Inside the page it has the header in it.
-              backgroundColor: color.bg(),
-              ...divider(),
-            }}
-          />
+          <View style={styles.underBar()} />
         </If>
       </View>
     </AppPage>

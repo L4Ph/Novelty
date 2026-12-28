@@ -1,8 +1,18 @@
 import { AlertDialog as BaseAlertDialog, Dialog as BaseDialog } from "nsh/base";
-import { Clipboard, Text, View } from "nsh";
+import { Clipboard, type ViewStyle } from "nsh";
 import type { AppError } from "../data/errors";
 import { Loading } from "./Loading";
-import { color, finish, space, type } from "./theme";
+import { Txt } from "./Txt";
+import { popup, scrim, space } from "./theme";
+
+const styles = {
+  blocking: (): ViewStyle => ({
+    ...popup(),
+    alignItems: "center",
+    maxWidth: 320,
+    padding: space.xl,
+  }),
+};
 
 export interface ConfirmOptions {
   title: string;
@@ -62,7 +72,7 @@ export async function showError(error: AppError): Promise<void> {
   }
 }
 
-/** Modal blocking progress dialog (own dialog semantics, focus trap and back handling). */
+/** Covers the app while its data must not change. */
 export function BlockingDialog(props: { label: string | null }) {
   return (
     <BaseDialog
@@ -73,26 +83,13 @@ export function BlockingDialog(props: { label: string | null }) {
       closeOnEscape={false}
       closeOnBackdropPress={false}
       closeOnSwipe={false}
-      backdropStyle={{ backgroundColor: color.overlay() }}
-      style={{
-        ...finish.popup(),
-        paddingHorizontal: space.xl,
-        paddingVertical: space.xl,
-        gap: space.md,
-        alignItems: "center",
-        maxWidth: 320,
-      }}
+      backdropStyle={{ backgroundColor: scrim }}
+      style={styles.blocking()}
     >
-      <View style={{ alignItems: "center", gap: space.md }}>
-        <Loading label={props.label ?? "処理中"} />
-        <Text
-          role="status"
-          accessibilityLiveRegion="polite"
-          style={{ ...type.footnote, textAlign: "center", color: color.mutedFg() }}
-        >
-          時間がかかる場合がありますが、画面を閉じずにお待ちください。
-        </Text>
-      </View>
+      <Loading label={props.label ?? "処理中"} />
+      <Txt kind="small" tone="muted" role="status" style={{ textAlign: "center" }}>
+        時間がかかる場合がありますが、画面を閉じずにお待ちください。
+      </Txt>
     </BaseDialog>
   );
 }

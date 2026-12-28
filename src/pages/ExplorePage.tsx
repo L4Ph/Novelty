@@ -1,17 +1,20 @@
-import { Disclosure } from "../ui/Disclosure";
-import { computed, List, signal, Text, View } from "nsh";
+import { computed, List, signal, View, type ViewStyle } from "nsh";
 import * as data from "../data";
+import { FilterPanel } from "../components/FilterPanel";
 import { NovelTile } from "../components/NovelTile";
 import { createSearch, SearchForm, SearchResults } from "../components/Search";
 import { SiteTabs } from "../components/SiteTabs";
 import { Button, IconButton } from "../ui/Button";
 import { EmptyState } from "../ui/EmptyState";
 import { Loading } from "../ui/Loading";
-import { SelectField } from "../ui/SelectField";
-import { SwitchRow } from "../ui/SwitchRow";
 import { Tabs } from "../ui/Tabs";
-import { color, divider, flex1, row, screen, space, type } from "../ui/theme";
+import { Txt } from "../ui/Txt";
+import { center, flex1, middle, screen, space } from "../ui/theme";
 import { libraryRevision, settings } from "../store";
+
+const styles = {
+  failed: { ...center, gap: space.sm, padding: space.lg } as ViewStyle,
+};
 
 export function ExplorePage(props: { active: boolean; onOpenLibrary: () => void }) {
   const source = signal<data.Source>("narou");
@@ -118,7 +121,8 @@ export function ExplorePage(props: { active: boolean; onOpenLibrary: () => void 
             <IconButton
               icon="sliders-horizontal"
               label="絞り込み"
-              selected={filterOpen()}
+              // Lit while the list is narrowed, open or not.
+              on={filterOpen() || onlyOngoing() || genreId() !== ""}
               expanded={filterOpen()}
               onPress={() => filterOpen.set(!filterOpen())}
             />
@@ -132,63 +136,20 @@ export function ExplorePage(props: { active: boolean; onOpenLibrary: () => void 
               pageCount.set(1);
             }}
           />
-          <Disclosure
+          <FilterPanel
             open={filterOpen()}
-            content={
-              <View
-                style={{
-                  ...divider(),
-                  gap: space.md,
-                  paddingHorizontal: space.xs,
-                  paddingBottom: space.lg,
-                }}
-              >
-                <SwitchRow
-                  title="連載中のみ"
-                  checked={onlyOngoing()}
-                  onChange={(checked) => {
-                    onlyOngoing.set(checked);
-                    pageCount.set(1);
-                  }}
-                />
-                <View style={{ paddingHorizontal: space.lg }}>
-                  <SelectField
-                    label="ジャンル"
-                    value={genreId()}
-                    onChange={(value) => {
-                      genreId.set(value);
-                      pageCount.set(1);
-                    }}
-                    items={[
-                      { value: "", title: "指定なし" },
-                      ...genres().map((g) => ({ value: g.id, title: g.name })),
-                    ]}
-                  />
-                </View>
-                <View
-                  style={{
-                    ...row,
-                    justifyContent: "flex-end",
-                    gap: space.sm,
-                    paddingHorizontal: space.lg,
-                  }}
-                >
-                  <Button
-                    label="リセット"
-                    variant="ghost"
-                    onPress={() => {
-                      onlyOngoing.set(false);
-                      genreId.set("");
-                      pageCount.set(1);
-                    }}
-                  />
-                  <Button label="閉じる" variant="outline" onPress={() => filterOpen.set(false)} />
-                </View>
-              </View>
-            }
+            onClose={() => filterOpen.set(false)}
+            onlyOngoing={onlyOngoing()}
+            genreId={genreId()}
+            genres={genres()}
+            onChange={(ongoing, genre) => {
+              onlyOngoing.set(ongoing);
+              genreId.set(genre);
+              pageCount.set(1);
+            }}
           />
           <If when={loaded.loading() && !ranking()}>
-            <View style={{ ...flex1, justifyContent: "center" }}>
+            <View style={middle}>
               <Loading />
             </View>
           </If>
@@ -211,20 +172,20 @@ export function ExplorePage(props: { active: boolean; onOpenLibrary: () => void 
             each={ranking()?.novels ?? []}
             keyExtractor={(n: data.Novel) => `${n.source}:${n.workId}`}
             estimatedItemSize={92}
-            style={{ flex: 1 }}
+            style={flex1}
             contentStyle={{ paddingBottom: space.xxl }}
             onLoadMore={loadMore}
             loadMoreThreshold={1.5}
             footer={
               <View>
                 <If when={ranking() !== undefined && loaded.loading()}>
-                  <Loading label="読み込み中…" compact />
+                  <Loading />
                 </If>
                 <If when={ranking() !== undefined && error() !== null}>
-                  <View style={{ alignItems: "center", gap: space.sm, padding: space.lg }}>
-                    <Text role="alert" style={{ ...type.footnote, color: color.mutedFg() }}>
+                  <View style={styles.failed}>
+                    <Txt role="alert" kind="small" tone="muted">
                       続きを取得できませんでした
-                    </Text>
+                    </Txt>
                     <Button label="再試行" variant="outline" onPress={() => loaded.refetch()} />
                   </View>
                 </If>

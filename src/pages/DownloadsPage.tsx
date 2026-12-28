@@ -1,4 +1,4 @@
-import { computed, List, safeAreaInsets, signal, Text, View } from "nsh";
+import { computed, List, safeAreaInsets, signal, View, type ViewStyle } from "nsh";
 import * as data from "../data";
 import { AppPage } from "../components/AppPage";
 import { NovelTile } from "../components/NovelTile";
@@ -7,8 +7,9 @@ import { EmptyState } from "../ui/EmptyState";
 import { Loading } from "../ui/Loading";
 import { ProgressBar } from "../ui/ProgressBar";
 import { RowButton } from "../ui/RowButton";
-import { Segmented } from "../ui/Segmented";
-import { cardRow, color, flex1, screen, space, type } from "../ui/theme";
+import { Tabs } from "../ui/Tabs";
+import { Txt } from "../ui/Txt";
+import { divider, flex1, middle, screen, space } from "../ui/theme";
 import {
   activeDownloads,
   downloadKey,
@@ -19,12 +20,21 @@ import {
   type DownloadState,
 } from "../store";
 
+const styles = {
+  state: { gap: space.xs } as ViewStyle,
+  press: {
+    gap: space.xs,
+    paddingHorizontal: space.page,
+    paddingVertical: space.lg,
+  } as ViewStyle,
+};
+
 type Row =
   | { kind: "active"; d: DownloadState }
   | { kind: "failed"; d: DownloadState }
   | { kind: "partial"; s: data.DownloadSummary };
 
-function DownloadRow(props: { item: () => Row; first: boolean; last: boolean }) {
+function DownloadRow(props: { item: () => Row }) {
   const current = () => props.item();
   const state = () => (current() as { kind: "active" | "failed"; d: DownloadState }).d;
   const summary = () => (current() as { kind: "partial"; s: data.DownloadSummary }).s;
@@ -47,41 +57,37 @@ function DownloadRow(props: { item: () => Row; first: boolean; last: boolean }) 
         </NovelTile>
       </If>
       <If when={current().kind !== "partial"}>
-        <View style={cardRow(props.first, props.last)}>
+        <View style={divider()}>
           <RowButton
             onPress={() => openWork(state(), "downloads")}
             accessibilityLabel={state().title}
-            style={{
-              gap: space.xs,
-              minHeight: 64,
-              paddingHorizontal: space.lg,
-              paddingVertical: space.md,
-            }}
+            style={styles.press}
           >
             <>
-              <Text
+              <Txt
                 testID={titleKey(state(), "downloads")}
                 sharedBounds={titleKey(state(), "downloads")}
-                style={{ ...type.bodyStrong, color: color.fg() }}
+                weight={600}
               >
                 {state().title}
-              </Text>
-              <View style={{ gap: space.xs }}>
-                <Text style={{ ...type.footnote, color: color.mutedFg() }}>
+              </Txt>
+              <View style={styles.state}>
+                <Txt kind="small" tone="muted">
                   {`${state().total}話中${state().current}話`}
-                </Text>
+                </Txt>
                 <ProgressBar
                   value={state().total > 0 ? (state().current / state().total) * 100 : 0}
                   label="保存の進み具合"
                 />
                 {state().error ? (
-                  <Text
+                  <Txt
                     role="alert"
                     accessibilityLiveRegion="assertive"
-                    style={{ ...type.caption, color: color.destructive() }}
+                    kind="small"
+                    tone="destructive"
                   >
                     {state().error}
-                  </Text>
+                  </Txt>
                 ) : null}
               </View>
             </>
@@ -135,17 +141,15 @@ export function DownloadsPage() {
   return (
     <AppPage title="保存した作品">
       <View style={screen()}>
-        <View style={{ paddingHorizontal: space.lg, paddingVertical: space.sm }}>
-          <Segmented
-            label="保存した作品"
-            value={tab()}
-            onChange={(v) => tab.set(v as "some" | "all")}
-            options={[
-              { value: "some", label: "一部を保存" },
-              { value: "all", label: "全話を保存" },
-            ]}
-          />
-        </View>
+        <Tabs
+          label="保存した作品"
+          value={tab()}
+          onChange={(v) => tab.set(v as "some" | "all")}
+          options={[
+            { value: "some", label: "一部を保存" },
+            { value: "all", label: "全話を保存" },
+          ]}
+        />
         <If when={error() !== null}>
           <EmptyState
             icon="circle-alert"
@@ -165,7 +169,7 @@ export function DownloadsPage() {
         </If>
         <If when={error() === null && tab() === "some"}>
           <If when={partial() === undefined && partial.loading()}>
-            <View style={{ ...flex1, justifyContent: "center" }}>
+            <View style={middle}>
               <Loading />
             </View>
           </If>
@@ -182,17 +186,15 @@ export function DownloadsPage() {
               }
               estimatedItemSize={96}
               style={flex1}
-              contentStyle={{ paddingTop: space.sm, paddingBottom: insets().bottom + space.xl }}
+              contentStyle={{ paddingBottom: insets().bottom + space.xl }}
             >
-              {(item: () => Row, i: () => number) => (
-                <DownloadRow item={item} first={i() === 0} last={i() === rows().length - 1} />
-              )}
+              {(item: () => Row) => <DownloadRow item={item} />}
             </List>
           </If>
         </If>
         <If when={error() === null && tab() === "all"}>
           <If when={completed() === undefined && completed.loading()}>
-            <View style={{ ...flex1, justifyContent: "center" }}>
+            <View style={middle}>
               <Loading />
             </View>
           </If>
@@ -205,7 +207,7 @@ export function DownloadsPage() {
               keyExtractor={(s: data.DownloadSummary) => `${s.source}:${s.workId}`}
               estimatedItemSize={92}
               style={flex1}
-              contentStyle={{ paddingTop: space.sm, paddingBottom: insets().bottom + space.xl }}
+              contentStyle={{ paddingBottom: insets().bottom + space.xl }}
             >
               {(s: () => data.DownloadSummary) => <NovelTile novel={s().novel} place="downloads" />}
             </List>

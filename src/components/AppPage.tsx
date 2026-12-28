@@ -1,7 +1,8 @@
-import { reduceMotion, Text, type JSX } from "nsh";
+import { reduceMotion, type JSX } from "nsh";
 import { NavPage } from "nsh/base";
 import { PageHeader } from "./PageHeader";
-import { color, screen, type } from "../ui/theme";
+import { Txt } from "../ui/Txt";
+import { color, screen } from "../ui/theme";
 
 /** A NavPage with the app's header styling on every platform. */
 export function AppPage(props: {
@@ -32,7 +33,9 @@ export function AppPage(props: {
       header={<PageHeader title={props.title} headerRight={props.headerRight} />}
       headerTitle={
         props.headerTitle ?? (
-          <Text style={{ ...type.callout, fontWeight: 600, color: color.fg() }}>{props.title}</Text>
+          <Txt kind="title" lines={1}>
+            {props.title}
+          </Txt>
         )
       }
       headerRight={props.headerRight}
@@ -41,7 +44,7 @@ export function AppPage(props: {
       headerStyle={{
         backgroundColor: color.bg(),
         color: color.fg(),
-        tintColor: color.primary(),
+        tintColor: color.fg(),
       }}
       statusBar={props.statusBarHidden === true ? { hidden: true } : undefined}
       animation={animation()}

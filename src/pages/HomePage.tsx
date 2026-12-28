@@ -45,7 +45,7 @@ export function HomePage() {
 
   return (
     <AppPage title={title()} headerVisible={false}>
-      <View style={{ ...flex1, position: "relative", marginTop: edges().top }}>
+      <View style={{ ...flex1, marginTop: edges().top }}>
         <View
           accessibilityElementsHidden={active() !== "library"}
           importantForAccessibility={active() === "library" ? "auto" : "no-hide-descendants"}

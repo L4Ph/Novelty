@@ -1,86 +1,62 @@
-import { Text, View, type ViewRef } from "nsh";
+import { reduceMotion, View, type ViewStyle } from "nsh";
 import { Switch } from "nsh/base";
-import {
-  color,
-  divider,
-  EDGE,
-  finish,
-  flex1,
-  focusRing,
-  knob,
-  radius,
-  row,
-  space,
-  touchTarget,
-  type,
-} from "./theme";
+import { RowText } from "./Rows";
+import { color, divider, focusRing, motion, radius, row, space, touchTarget } from "./theme";
 
-/** A setting switch with label and optional description. */
+const styles = {
+  row: (): ViewStyle => ({
+    ...row,
+    ...divider(),
+    gap: space.md,
+    minHeight: 56,
+    paddingHorizontal: space.page,
+    paddingVertical: space.xs,
+  }),
+  touch: {
+    minHeight: touchTarget,
+    minWidth: 64,
+    justifyContent: "center",
+    alignItems: "flex-end",
+  } as ViewStyle,
+  /** On is filled, off only drawn: off is never the stronger of the two. */
+  track: (on: boolean): ViewStyle => ({
+    width: 52,
+    height: 32,
+    borderRadius: radius.full,
+    borderWidth: 2,
+    borderColor: on ? color.fg() : color.mutedFg(),
+    backgroundColor: on ? color.fg() : "transparent",
+    justifyContent: "center",
+  }),
+  thumb: (on: boolean): ViewStyle => ({
+    width: 20,
+    height: 20,
+    borderRadius: radius.full,
+    backgroundColor: on ? color.bg() : color.mutedFg(),
+    translate: [on ? 24 : 4, 0],
+    transitionProperty: "transform, colors",
+    transitionDuration: reduceMotion() ? 0 : motion.fast,
+  }),
+};
+
 export function SwitchRow(props: {
   title: string;
   subtitle?: string;
   checked: boolean;
   onChange: (checked: boolean) => void;
-  disabled?: boolean;
-  testID?: string;
 }) {
-  let subtitleRef: ViewRef | null = null;
   return (
-    <View
-      style={{
-        ...row,
-        ...divider(),
-        gap: space.md,
-        paddingHorizontal: space.lg,
-        paddingVertical: space.xs,
-      }}
-    >
-      <View style={{ ...flex1, gap: 2, paddingVertical: space.xs }}>
-        <Text style={{ ...type.body, color: color.fg() }}>{props.title}</Text>
-        {props.subtitle ? (
-          <View
-            ref={(node) => {
-              subtitleRef = node;
-            }}
-          >
-            <Text style={{ ...type.footnote, color: color.mutedFg() }}>{props.subtitle}</Text>
-          </View>
-        ) : null}
-      </View>
-      {/* Switch exposes checked/disabled state only through classes. */}
+    <View style={styles.row()}>
+      <RowText title={props.title} subtitle={props.subtitle} />
       <Switch
         checked={props.checked}
-        disabled={props.disabled === true}
         onChange={({ checked }) => props.onChange(checked)}
         accessibilityLabel={props.title}
-        accessibilityDescribedBy={props.subtitle ? subtitleRef : null}
-        testID={props.testID}
-        hitSlop={8}
-        style={{
-          minHeight: touchTarget,
-          minWidth: 64,
-          justifyContent: "center",
-          alignItems: "flex-end",
-        }}
+        accessibilityHint={props.subtitle}
+        style={styles.touch}
         focusVisibleStyle={focusRing()}
-        trackClass="bg-off checked:bg-fill transition-colors motion-reduce:transition-none"
-        trackStyle={{
-          height: 28,
-          width: 48,
-          borderRadius: radius.full(),
-          padding: 2 - EDGE,
-          borderWidth: EDGE,
-          borderColor: props.checked ? color.indicator() : color.off(),
-          boxShadow: finish.groove().boxShadow,
-        }}
-        thumbClass="checked:translate-x-5 transition-transform motion-reduce:transition-none"
-        thumbStyle={{
-          width: 24,
-          height: 24,
-          borderRadius: radius.full(),
-          ...knob,
-        }}
-        disabledStyle={{ opacity: 0.4 }}
+        trackStyle={styles.track(props.checked)}
+        thumbStyle={styles.thumb(props.checked)}
       />
     </View>
   );

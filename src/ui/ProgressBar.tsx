@@ -1,24 +1,29 @@
+import { reduceMotion, type ViewStyle } from "nsh";
 import { Progress } from "nsh/base";
-import { color, finish, radius } from "./theme";
+import { color, radius } from "./theme";
 
-/** Determinate progress bar (value 0..100). */
-export function ProgressBar(props: { value: number; label?: string }) {
+const line: ViewStyle = { height: 4, borderRadius: radius.full };
+const styles = {
+  track: (): ViewStyle => ({ ...line, backgroundColor: color.border(), overflow: "hidden" }),
+  bar: (): ViewStyle => ({ ...line, backgroundColor: color.fg() }),
+  pulse: (): ViewStyle => ({
+    width: "33%",
+    animationName: reduceMotion() ? undefined : "pulse",
+    animationDuration: "1.2s",
+    animationIterationCount: "infinite",
+  }),
+};
+
+/** How far, 0 to 100; without a value, that something is under way. */
+export function ProgressBar(props: { value?: number; label: string; width?: ViewStyle["width"] }) {
   return (
     <Progress
-      value={Math.max(0, Math.min(100, props.value))}
-      accessibilityLabel={props.label ?? "進捗"}
-      style={{ width: "100%" }}
-      trackStyle={{
-        ...finish.groove(),
-        height: 6,
-        borderRadius: radius.full(),
-        overflow: "hidden",
-      }}
-      indicatorStyle={{
-        height: 6,
-        borderRadius: radius.full(),
-        backgroundColor: color.indicator(),
-      }}
+      value={props.value}
+      indeterminate={props.value === undefined}
+      accessibilityLabel={props.label}
+      style={{ width: props.width ?? "100%" }}
+      trackStyle={styles.track()}
+      indicatorStyle={[styles.bar(), props.value === undefined ? styles.pulse() : null]}
     />
   );
 }

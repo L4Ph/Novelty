@@ -1,6 +1,6 @@
 import { computed, List, signal, View } from "nsh";
-import { Disclosure } from "../ui/Disclosure";
 import * as data from "../data";
+import { FilterPanel } from "../components/FilterPanel";
 import { NovelTile, type Count } from "../components/NovelTile";
 import { createSearch, SearchForm, SearchResults } from "../components/Search";
 import { SiteTabs } from "../components/SiteTabs";
@@ -8,10 +8,8 @@ import { Button, IconButton } from "../ui/Button";
 import { confirmAction, showError } from "../ui/Dialog";
 import { EmptyState } from "../ui/EmptyState";
 import { Loading } from "../ui/Loading";
-import { AppMenuItem, AppMenuSeparator, HoldMenu } from "../ui/Menu";
-import { SelectField } from "../ui/SelectField";
-import { SwitchRow } from "../ui/SwitchRow";
-import { divider, row, screen, space } from "../ui/theme";
+import { HoldMenu, MenuItem } from "../ui/Menu";
+import { divider, flex1, screen, space } from "../ui/theme";
 import { historyRevision, libraryRevision, removeNovelFromLibrary, toast } from "../store";
 
 async function confirmRemove(novel: data.Novel, deleteDownloads: boolean) {
@@ -49,14 +47,13 @@ function LibraryRow(props: { novel: data.Novel }) {
         />
       }
     >
-      <AppMenuItem
+      <MenuItem
         label="ライブラリから削除"
         onSelect={() => {
           void confirmRemove(props.novel, false);
         }}
       />
-      <AppMenuSeparator />
-      <AppMenuItem
+      <MenuItem
         label="保存済みの本文も削除"
         destructive
         onSelect={() => {
@@ -128,7 +125,8 @@ export function LibraryPage(props: { active: boolean; onOpenExplore?: () => void
               <IconButton
                 icon="sliders-horizontal"
                 label="絞り込み"
-                selected={filterOpen()}
+                // Lit while the list is narrowed, open or not.
+                on={filterOpen() || onlyOngoing() || genreId() !== ""}
                 expanded={filterOpen()}
                 onPress={() => filterOpen.set(!filterOpen())}
               />
@@ -138,61 +136,20 @@ export function LibraryPage(props: { active: boolean; onOpenExplore?: () => void
             each={view().filtered}
             keyExtractor={(n: data.Novel) => `${n.source}:${n.workId}`}
             estimatedItemSize={92}
-            style={{ flex: 1 }}
+            style={flex1}
             contentStyle={{ paddingBottom: space.xxl }}
             header={
               <View>
-                <Disclosure
+                <FilterPanel
                   open={filterOpen()}
-                  content={
-                    <View
-                      style={{
-                        ...divider(),
-                        gap: space.md,
-                        paddingHorizontal: space.xs,
-                        paddingBottom: space.lg,
-                      }}
-                    >
-                      <SwitchRow
-                        title="連載中のみ"
-                        checked={onlyOngoing()}
-                        onChange={(checked) => onlyOngoing.set(checked)}
-                      />
-                      <View style={{ paddingHorizontal: space.lg }}>
-                        <SelectField
-                          label="ジャンル"
-                          value={genreId()}
-                          onChange={(value) => genreId.set(value)}
-                          items={[
-                            { value: "", title: "指定なし" },
-                            ...genres().map((g) => ({ value: g.id, title: g.name })),
-                          ]}
-                        />
-                      </View>
-                      <View
-                        style={{
-                          ...row,
-                          justifyContent: "flex-end",
-                          gap: space.sm,
-                          paddingHorizontal: space.lg,
-                        }}
-                      >
-                        <Button
-                          label="リセット"
-                          variant="ghost"
-                          onPress={() => {
-                            onlyOngoing.set(false);
-                            genreId.set("");
-                          }}
-                        />
-                        <Button
-                          label="閉じる"
-                          variant="outline"
-                          onPress={() => filterOpen.set(false)}
-                        />
-                      </View>
-                    </View>
-                  }
+                  onClose={() => filterOpen.set(false)}
+                  onlyOngoing={onlyOngoing()}
+                  genreId={genreId()}
+                  genres={genres()}
+                  onChange={(ongoing, genre) => {
+                    onlyOngoing.set(ongoing);
+                    genreId.set(genre);
+                  }}
                 />
                 <If when={result() === undefined && result.loading()}>
                   <Loading />

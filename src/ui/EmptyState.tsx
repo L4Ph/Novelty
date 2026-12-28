@@ -1,8 +1,12 @@
-import { Text, View, type JSX } from "nsh";
+import { View, type JSX, type ViewStyle } from "nsh";
 import { Icon, type IconName } from "./Icon";
-import { center, color, col, flex1, radius, space, type } from "./theme";
+import { Txt } from "./Txt";
+import { center, flex1, space } from "./theme";
 
-/** Empty state with icon, title, optional description and action. */
+const styles = {
+  root: { ...flex1, ...center, gap: space.md, padding: space.xxl } as ViewStyle,
+};
+
 export function EmptyState(props: {
   icon: IconName;
   title: string;
@@ -10,36 +14,17 @@ export function EmptyState(props: {
   action?: JSX.Element;
 }) {
   return (
-    <View
-      style={{
-        ...flex1,
-        ...col,
-        ...center,
-        gap: space.md,
-        paddingHorizontal: space.xl,
-        paddingVertical: space.xxl,
-      }}
-    >
-      <View
-        style={{
-          width: 56,
-          height: 56,
-          ...center,
-          borderRadius: radius.full(),
-          backgroundColor: color.muted(),
-        }}
-      >
-        <Icon name={props.icon} size="lg" tone="muted" />
-      </View>
-      <Text style={{ ...type.callout, fontWeight: 600, textAlign: "center", color: color.fg() }}>
+    <View style={styles.root}>
+      <Icon name={props.icon} tone="muted" />
+      <Txt weight={600} style={{ textAlign: "center" }}>
         {props.title}
-      </Text>
+      </Txt>
       {props.description ? (
-        <Text style={{ ...type.body, textAlign: "center", color: color.mutedFg() }}>
+        <Txt kind="small" tone="muted" style={{ textAlign: "center" }}>
           {props.description}
-        </Text>
+        </Txt>
       ) : null}
-      {props.action ? <View style={{ marginTop: space.sm }}>{props.action}</View> : null}
+      {props.action}
     </View>
   );
 }

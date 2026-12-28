@@ -1,47 +1,39 @@
-import { Text, View } from "nsh";
+import { View, type ViewStyle } from "nsh";
 import { Checkbox } from "nsh/base";
 import { Icon } from "./Icon";
-import { center, color, focusRing, radius, row, space, touchTarget, type } from "./theme";
+import { Txt } from "./Txt";
+import { center, color, focusRing, row, space, touchTarget } from "./theme";
 
-/** A labeled checkbox row. */
+const styles = {
+  row: { ...row, gap: space.sm, minHeight: touchTarget } as ViewStyle,
+  box: (on: boolean): ViewStyle => ({
+    ...center,
+    width: 24,
+    height: 24,
+    borderRadius: 6,
+    borderWidth: 2,
+    borderColor: on ? color.fg() : color.mutedFg(),
+    backgroundColor: on ? color.fg() : "transparent",
+  }),
+};
+
 export function CheckRow(props: {
   label: string;
   checked: boolean;
   onChange: (checked: boolean) => void;
-  disabled?: boolean;
-  invalid?: boolean;
-  testID?: string;
 }) {
   return (
     <Checkbox
       checked={props.checked}
-      disabled={props.disabled === true}
-      invalid={props.invalid === true}
       onChange={({ checked }) => props.onChange(checked)}
       accessibilityLabel={props.label}
-      testID={props.testID}
-      hitSlop={8}
-      style={{
-        ...row,
-        gap: space.sm,
-        minHeight: touchTarget,
-        paddingVertical: space.xs,
-      }}
+      style={styles.row}
       focusVisibleStyle={focusRing()}
-      activeStyle={{ opacity: 0.7 }}
-      disabledStyle={{ opacity: 0.4 }}
-      indicatorStyle={{
-        width: 22,
-        height: 22,
-        borderRadius: radius.sm(),
-        borderWidth: 2,
-        borderColor: props.checked ? color.indicator() : color.off(),
-        backgroundColor: props.checked ? color.fill() : "transparent",
-        ...center,
-      }}
-      indicator={props.checked ? <Icon name="check" size="sm" tone="on-primary" /> : <View />}
+      activeStyle={{ opacity: 0.6 }}
+      indicatorStyle={styles.box(props.checked)}
+      indicator={props.checked ? <Icon name="check" size="sm" tone="inverse" /> : <View />}
     >
-      <Text style={{ ...type.body, color: color.fg() }}>{props.label}</Text>
+      <Txt>{props.label}</Txt>
     </Checkbox>
   );
 }

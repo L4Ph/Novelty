@@ -1,4 +1,4 @@
-import { announce, computed, List, Scroll, signal, Text, View } from "nsh";
+import { announce, computed, List, Scroll, signal, View, type ViewStyle } from "nsh";
 import { BackHandler } from "nsh/mobile";
 import * as data from "../data";
 import { Button, IconButton } from "../ui/Button";
@@ -6,12 +6,29 @@ import { CheckRow } from "../ui/CheckRow";
 import { EmptyState } from "../ui/EmptyState";
 import { Field } from "../ui/Field";
 import { Loading } from "../ui/Loading";
-import { Segmented } from "../ui/Segmented";
 import { SelectField } from "../ui/SelectField";
 import { Sheet } from "../ui/Sheet";
-import { color, divider, flex1, row, space, touchTarget, type } from "../ui/theme";
+import { Tabs } from "../ui/Tabs";
+import { Txt } from "../ui/Txt";
+import { divider, flex1, middle, row, space, touchTarget } from "../ui/theme";
 import { libraryRevision, nav, settings, type Place } from "../store";
 import { NovelTile } from "./NovelTile";
+
+const styles = {
+  form: { flexShrink: 1 } as ViewStyle,
+  fields: { gap: space.lg, padding: space.page } as ViewStyle,
+  targets: { gap: space.xs } as ViewStyle,
+  checks: { ...row, flexWrap: "wrap", columnGap: space.lg } as ViewStyle,
+  bar: (): ViewStyle => ({
+    ...row,
+    ...divider(),
+    minHeight: touchTarget + space.sm,
+    paddingLeft: space.page,
+    paddingRight: space.sm,
+  }),
+  found: { paddingHorizontal: space.page, paddingTop: space.md },
+  more: { alignItems: "center", padding: space.md } as ViewStyle,
+};
 
 /** A search on a tab: its form in a sheet, its results in place of the tab's list. */
 export function createSearch(active: () => boolean) {
@@ -200,35 +217,31 @@ export function SearchForm(props: { search: Search }) {
       onClose={() => formOpen.set(false)}
       footer={<Button label="検索する" icon="search" onPress={() => run(true)} />}
     >
-      <Scroll
-        style={{ flexShrink: 1 }}
-        contentStyle={{ gap: space.lg, padding: space.page, paddingTop: space.xs }}
-      >
+      <Tabs
+        label="検索サイト"
+        value={source()}
+        onChange={switchSource}
+        options={[
+          { value: "narou", label: "なろう" },
+          { value: "kakuyomu", label: "カクヨム" },
+        ]}
+      />
+      <Scroll style={styles.form} contentStyle={styles.fields}>
         <>
-          <Segmented
-            label="検索サイト"
-            value={source()}
-            onChange={switchSource}
-            options={[
-              { value: "narou", label: "なろう" },
-              { value: "kakuyomu", label: "カクヨム" },
-            ]}
-          />
           <>
             <Field
               label="検索キーワード"
               value={word()}
               onChange={(value) => word.set(value)}
               placeholder="タイトル、作者名など"
-              returnKeyType="search"
               onSubmit={() => run(true)}
             />
             {source() === "narou" ? (
-              <View style={{ gap: space.xs }}>
-                <Text style={{ ...type.footnote, fontWeight: 600, color: color.fg() }}>
+              <View style={styles.targets}>
+                <Txt kind="small" weight={600}>
                   検索対象
-                </Text>
-                <View style={{ ...row, flexWrap: "wrap", columnGap: space.lg }}>
+                </Txt>
+                <View style={styles.checks}>
                   <CheckRow label="タイトル" checked={title()} onChange={(v) => title.set(v)} />
                   <CheckRow label="あらすじ" checked={ex()} onChange={(v) => ex.set(v)} />
                   <CheckRow
@@ -300,22 +313,10 @@ export function SearchResults(props: { search: Search; place: Place }) {
   });
   return (
     <View style={flex1}>
-      <View
-        style={{
-          ...row,
-          ...divider(),
-          minHeight: touchTarget + space.sm,
-          paddingLeft: space.page,
-          paddingRight: space.sm,
-        }}
-      >
-        <Text
-          role="header"
-          accessibilityLevel={1}
-          style={{ ...type.title, ...flex1, color: color.fg(), numberOfLines: 1 }}
-        >
+      <View style={styles.bar()}>
+        <Txt kind="title" role="header" accessibilityLevel={1} lines={1} style={flex1}>
           {word() ? `「${word()}」の検索結果` : "検索結果"}
-        </Text>
+        </Txt>
         <IconButton
           icon="sliders-horizontal"
           label="検索条件を変更"
@@ -332,7 +333,7 @@ export function SearchResults(props: { search: Search; place: Place }) {
         />
       </If>
       <If when={loading() && items().length === 0}>
-        <View style={{ ...flex1, justifyContent: "center" }}>
+        <View style={middle}>
           <Loading />
         </View>
       </If>
@@ -351,20 +352,13 @@ export function SearchResults(props: { search: Search; place: Place }) {
           style={flex1}
           contentStyle={{ paddingBottom: space.xxl }}
           header={
-            <Text
-              style={{
-                ...type.caption,
-                color: color.mutedFg(),
-                paddingHorizontal: space.page,
-                paddingTop: space.md,
-              }}
-            >
+            <Txt kind="small" tone="muted" style={styles.found}>
               {`${allCount()}件`}
-            </Text>
+            </Txt>
           }
           footer={
             items().length < allCount() ? (
-              <View style={{ alignItems: "center", padding: space.md }}>
+              <View style={styles.more}>
                 <Button
                   label={loading() ? "読み込み中…" : "もっと見る"}
                   variant="outline"

@@ -1,11 +1,11 @@
 import { Scroll, View } from "nsh";
 import * as data from "../data";
 import { AppPage } from "../components/AppPage";
-import { RadioRow } from "../ui/RadioRow";
+import { RadioRows } from "../ui/RadioRow";
 import { SliderRow } from "../ui/SliderRow";
-import { ListGroup } from "../ui/Surface";
+import { ListGroup } from "../ui/Rows";
 import { SwitchRow } from "../ui/SwitchRow";
-import { screen } from "../ui/theme";
+import { pageEnd, screen } from "../ui/theme";
 import { commitSettings, previewSetting, settings, updateSetting } from "../store";
 
 export function ReaderSettingsPage() {
@@ -16,11 +16,7 @@ export function ReaderSettingsPage() {
   return (
     <AppPage title="閲覧設定">
       <Scroll style={screen()}>
-        <View
-          style={{
-            paddingBottom: "calc(env(safe-area-inset-bottom) + 32px)",
-          }}
-        >
+        <View style={pageEnd}>
           <ListGroup title="文字と行間">
             <SliderRow
               label="文字サイズ"
@@ -94,7 +90,7 @@ export function AppearanceSettingsPage() {
     <AppPage title="表示設定">
       <View style={screen()}>
         <ListGroup title="テーマ">
-          <RadioRow
+          <RadioRows
             label="テーマ"
             options={modes}
             value={settings().themeMode}

@@ -1,4 +1,4 @@
-import { computed, List, Text, View } from "nsh";
+import { computed, List, View, type ViewStyle } from "nsh";
 import * as data from "../data";
 import { NovelTile } from "../components/NovelTile";
 import { TabHeader } from "../components/PageHeader";
@@ -6,11 +6,14 @@ import { Button, IconButton } from "../ui/Button";
 import { confirmAction, showError } from "../ui/Dialog";
 import { EmptyState } from "../ui/EmptyState";
 import { Loading } from "../ui/Loading";
-import { color, screen, space, type } from "../ui/theme";
+import { SectionHeader } from "../ui/Rows";
+import { flex1, middle, screen, space } from "../ui/theme";
 import { deleteHistoryEntry, historyRevision, resumeWork } from "../store";
 
 type ItemRow = { kind: "item"; novel: data.Novel; first: boolean; last: boolean };
 type Row = { kind: "header"; label: string } | ItemRow;
+
+const styles = { action: { paddingRight: space.sm } as ViewStyle };
 
 async function confirmDelete(novel: data.Novel) {
   const ok = await confirmAction({
@@ -33,21 +36,7 @@ function HistoryRow(props: { item: () => Row }) {
   return (
     <View>
       <If when={current().kind === "header"}>
-        <View
-          style={{
-            paddingHorizontal: space.lg,
-            paddingBottom: space.sm,
-            paddingTop: space.lg,
-          }}
-        >
-          <Text
-            role="header"
-            accessibilityLevel={2}
-            style={{ ...type.footnote, fontWeight: 600, color: color.mutedFg() }}
-          >
-            {(current() as { kind: "header"; label: string }).label}
-          </Text>
-        </View>
+        <SectionHeader title={(current() as { kind: "header"; label: string }).label} />
       </If>
       <If when={current().kind === "item"}>
         <NovelTile
@@ -56,7 +45,7 @@ function HistoryRow(props: { item: () => Row }) {
           note={`第${read().novel.lastEpisodeId ?? 1}話・${data.formatTimeHm(read().novel.viewedAt ?? 0)}`}
           onPress={() => resumeWork(read().novel, "history")}
           action={
-            <View style={{ paddingRight: space.sm }}>
+            <View style={styles.action}>
               <IconButton
                 icon="trash-2"
                 label="履歴から削除"
@@ -105,7 +94,7 @@ export function HistoryPage() {
     <View style={screen()}>
       <TabHeader title="履歴" />
       <If when={rows() === undefined && rows.loading()}>
-        <View style={{ flex: 1, justifyContent: "center" }}>
+        <View style={middle}>
           <Loading />
         </View>
       </If>
@@ -133,7 +122,7 @@ export function HistoryPage() {
               : `${item.novel.source}:${item.novel.workId}`
           }
           estimatedItemSize={92}
-          style={{ flex: 1 }}
+          style={flex1}
           contentStyle={{ paddingBottom: space.lg }}
         >
           {(item: () => Row) => <HistoryRow item={item} />}

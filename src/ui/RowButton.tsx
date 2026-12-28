@@ -1,25 +1,24 @@
 import { type JSX, type StyleProp, type ViewStyle } from "nsh";
 import { Button as BaseButton } from "nsh/base";
-import { color, focusRing } from "./theme";
+import { focusRing, pressed } from "./theme";
 
-/** A full-width tappable row built on nsh/base Button (list rows, episode rows). */
+/** A full-width row to press. */
 export function RowButton(props: {
   onPress: () => void;
   children?: JSX.Element;
   style?: StyleProp<ViewStyle>;
   accessibilityLabel?: string;
   disabled?: boolean;
-  testID?: string;
+  link?: boolean;
 }) {
   return (
     <BaseButton
       onPress={props.onPress}
       disabled={props.disabled === true}
+      role={props.link === true ? "link" : undefined}
       accessibilityLabel={props.accessibilityLabel}
-      testID={props.testID}
       style={props.style}
-      activeStyle={{ backgroundColor: color.rowPressed() }}
-      hoverStyle={{ backgroundColor: color.rowHover() }}
+      activeStyle={pressed()}
       focusVisibleStyle={focusRing()}
       disabledStyle={{ opacity: 0.4 }}
     >

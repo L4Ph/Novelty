@@ -240,8 +240,8 @@ const STILL = new Set([
   "tablist",
   "toolbar",
 ]);
-/** The face of the main button (`finish.primary`), the same in both themes. */
-const FILL = theme.cssVars.light.fill;
+/** The face of the main button: ink. */
+const FILL = theme.cssVars.light.foreground;
 /** `touchTarget` of src/ui/theme.ts on Android. */
 const TARGET = 48;
 /**
@@ -276,7 +276,10 @@ describe("every control has a name and room for a finger, an action is at the ri
           const selector = `role:${role} >> nth=${i}`;
           const label = app.accessibility(selector)?.name;
           const { x, width, height } = app.layout(selector) ?? { x: 0, width: 0, height: 0 };
-          if (app.viewStyle(selector)?.backgroundColor?.toUpperCase().startsWith(FILL)) {
+          if (
+            role === "button" &&
+            app.viewStyle(selector)?.backgroundColor?.toUpperCase().startsWith(FILL)
+          ) {
             main.push(app.texts(selector).join());
           }
           if (!label) wrong.push(`${role} ${i} has no name (${app.texts(selector).join()})`);

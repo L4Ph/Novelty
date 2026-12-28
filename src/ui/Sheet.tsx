@@ -1,7 +1,26 @@
-import { Text, View, type JSX } from "nsh";
+import { View, type JSX, type ViewStyle } from "nsh";
 import { Sheet as BaseSheet } from "nsh/base";
 import { IconButton } from "./Button";
-import { center, color, finish, flex1, radius, row, space, type } from "./theme";
+import { Txt } from "./Txt";
+import { bottomPopup, center, color, flex1, radius, row, scrim, space } from "./theme";
+
+const styles = {
+  panel: (): ViewStyle => ({ ...bottomPopup(), maxHeight: "90%" }),
+  grabber: { ...center, height: space.xl } as ViewStyle,
+  handle: (): ViewStyle => ({
+    width: 36,
+    height: 4,
+    borderRadius: radius.full,
+    backgroundColor: color.mutedFg(),
+  }),
+  head: { ...row, paddingLeft: space.page, paddingRight: space.sm } as ViewStyle,
+  footer: (): ViewStyle => ({
+    paddingHorizontal: space.page,
+    paddingTop: space.md,
+    paddingBottom: "calc(env(safe-area-inset-bottom) + 12px)",
+    backgroundColor: color.bg(),
+  }),
+};
 
 /** What opens from the bottom: named, no taller than it needs, and gone with a swipe down. */
 export function Sheet(props: {
@@ -23,44 +42,20 @@ export function Sheet(props: {
       closeOnSwipe
       detents={props.half === true ? ["medium", "large"] : undefined}
       footer={props.footer}
-      footerStyle={{
-        paddingHorizontal: space.page,
-        paddingTop: space.md,
-        paddingBottom: "calc(env(safe-area-inset-bottom) + 12px)",
-        backgroundColor: color.popover(),
-      }}
+      footerStyle={styles.footer()}
       grabber
-      grabberStyle={{ ...center, height: space.xl }}
-      grabberContent={
-        <View
-          style={{
-            width: 36,
-            height: 4,
-            borderRadius: radius.full(),
-            backgroundColor: color.off(),
-          }}
-        />
-      }
+      grabberStyle={styles.grabber}
+      grabberContent={<View style={styles.handle()} />}
       grabberAccessibilityLabel={`${props.title}の高さ`}
       accessibilityLabel={props.title}
-      backdropStyle={{ backgroundColor: color.overlay() }}
-      popupStyle={{
-        ...finish.popup(),
-        borderBottomLeftRadius: 0,
-        borderBottomRightRadius: 0,
-        borderBottomWidth: 0,
-        maxHeight: "90%",
-      }}
+      backdropStyle={{ backgroundColor: scrim }}
+      popupStyle={styles.panel()}
     >
       <>
-        <View style={{ ...row, paddingLeft: space.page, paddingRight: space.sm }}>
-          <Text
-            role="header"
-            accessibilityLevel={2}
-            style={{ ...type.title, ...flex1, color: color.popoverFg() }}
-          >
+        <View style={styles.head}>
+          <Txt kind="title" role="header" accessibilityLevel={2} style={flex1}>
             {props.title}
-          </Text>
+          </Txt>
           <IconButton icon="x" label="閉じる" onPress={props.onClose} />
         </View>
         {props.children}

@@ -1,10 +1,14 @@
-import { appInfo, openUrl, Scroll, signal, Text, View } from "nsh";
+import { appInfo, openUrl, Scroll, signal, View, type ViewStyle } from "nsh";
 import { AppPage } from "../components/AppPage";
-import { FaqAccordion, FaqSection } from "../ui/Accordion";
-import { ListItem } from "../ui/ListItem";
-import { ListGroup } from "../ui/Surface";
-import { color, screen, space, type } from "../ui/theme";
+import { Accordion } from "../ui/Accordion";
+import { ListGroup, ListItem } from "../ui/Rows";
+import { Txt } from "../ui/Txt";
+import { center, pageEnd, screen, space } from "../ui/theme";
 import { nav, toast } from "../store";
+
+const styles = {
+  name: { ...center, gap: space.xs, paddingVertical: space.xl } as ViewStyle,
+};
 
 const FAQ_ITEMS: { question: string; answer: string[] }[] = [
   {
@@ -79,18 +83,14 @@ export function AboutPage() {
   return (
     <AppPage title="アプリについて">
       <Scroll style={screen()}>
-        <View style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 32px)" }}>
-          <View style={{ alignItems: "center", paddingVertical: space.xl, gap: space.xs }}>
-            <Text
-              role="header"
-              accessibilityLevel={1}
-              style={{ ...type.display, color: color.primary() }}
-            >
+        <View style={pageEnd}>
+          <View style={styles.name}>
+            <Txt role="header" accessibilityLevel={1} kind="headline">
               Novelty
-            </Text>
-            <Text style={{ ...type.caption, color: color.mutedFg() }}>
+            </Txt>
+            <Txt kind="small" tone="muted">
               {`バージョン ${info.version ?? "不明"} (${info.build ?? 0})`}
-            </Text>
+            </Txt>
           </View>
           <ListGroup title="リンク">
             <ListItem
@@ -136,15 +136,18 @@ export function AboutPage() {
             />
           </ListGroup>
           <ListGroup title="よくある質問">
-            <FaqAccordion value={openFaq()} onChange={openFaq.set}>
-              {FAQ_ITEMS.map((item, i) => (
-                <FaqSection value={`faq-${i}`} title={item.question}>
-                  <Text style={{ ...type.footnote, lineHeight: 20, color: color.mutedFg() }}>
+            <Accordion
+              value={openFaq()}
+              onChange={openFaq.set}
+              items={FAQ_ITEMS.map((item) => ({
+                title: item.question,
+                content: (
+                  <Txt kind="small" tone="muted">
                     {item.answer.join("\n")}
-                  </Text>
-                </FaqSection>
-              ))}
-            </FaqAccordion>
+                  </Txt>
+                ),
+              }))}
+            />
           </ListGroup>
         </View>
       </Scroll>

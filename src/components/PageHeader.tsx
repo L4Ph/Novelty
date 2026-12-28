@@ -1,50 +1,42 @@
-import { Text, View, type JSX } from "nsh";
+import { View, type JSX, type ViewStyle } from "nsh";
 import { IconButton } from "../ui/Button";
+import { Txt } from "../ui/Txt";
 import { nav } from "../store";
-import { color, divider, flex1, row, space, type } from "../ui/theme";
+import { color, divider, flex1, row, space } from "../ui/theme";
+
+const styles = {
+  bar: (): ViewStyle => ({
+    ...row,
+    ...divider(),
+    minHeight: 56,
+    paddingHorizontal: space.sm,
+    backgroundColor: color.bg(),
+  }),
+  tab: { ...row, minHeight: 56, paddingHorizontal: space.page } as ViewStyle,
+};
 
 /** Header slot shown on desktops and the web (mobile uses the system header). */
 export function PageHeader(props: { title: string; headerRight?: JSX.Element }) {
   return (
-    <View
-      style={{
-        ...row,
-        minHeight: 56,
-        gap: space.xs,
-        paddingHorizontal: space.sm,
-        backgroundColor: color.bg(),
-        ...divider(),
-      }}
-    >
+    <View style={styles.bar()}>
       {nav.routes().length > 1 ? (
-        <IconButton icon="arrow-left" label="戻る" iconTone="primary" onPress={() => nav.pop()} />
+        <IconButton icon="arrow-left" label="戻る" onPress={() => nav.pop()} />
       ) : null}
-      <Text
-        role="header"
-        accessibilityLevel={1}
-        style={{ ...flex1, ...type.callout, fontWeight: 600, color: color.fg(), numberOfLines: 1 }}
-      >
+      <Txt kind="title" role="header" accessibilityLevel={1} lines={1} style={flex1}>
         {props.title}
-      </Text>
+      </Txt>
       {props.headerRight}
     </View>
   );
 }
 
-/** A tab's name with its actions at the right; the home page has no system header. */
-export function TabHeader(props: { title: string; children?: JSX.Element }) {
+/** A tab's name; the home page has no system header. */
+export function TabHeader(props: { title: string }) {
   return (
-    <View style={{ ...row, minHeight: 64, paddingLeft: space.lg, paddingRight: space.xs }}>
-      <Text
-        role="header"
-        accessibilityLevel={1}
-        // Large as it is: doubled, it would break in two on the narrowest phones.
-        maxFontSizeMultiplier={1.5}
-        style={{ ...flex1, ...type.display, color: color.fg() }}
-      >
+    <View style={styles.tab}>
+      <Txt kind="title" role="header" accessibilityLevel={1}>
         {props.title}
-      </Text>
-      {props.children}
+      </Txt>
     </View>
   );
 }

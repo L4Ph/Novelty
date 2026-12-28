@@ -1,25 +1,39 @@
-import { Overlay, reduceMotion, Text } from "nsh";
+import { Overlay, reduceMotion, type ViewStyle } from "nsh";
 import { Toast, ToastStack } from "nsh/base";
-import { color, finish, motion, row, space, type } from "./theme";
+import { Txt } from "./Txt";
+import { motion, popup, space } from "./theme";
 import { dismissToast, setToastPaused, type ToastEntry } from "../store/toasts";
+
+const styles = {
+  root: {
+    pointerEvents: "box-none",
+    left: 0,
+    right: 0,
+    bottom: 0,
+    alignItems: "center",
+    paddingHorizontal: space.page,
+    paddingBottom: "calc(env(safe-area-inset-bottom) + 16px)",
+  } as ViewStyle,
+  stack: { width: "100%", maxWidth: 480 } as ViewStyle,
+  toast: (here: boolean): ViewStyle => ({
+    ...popup(),
+    paddingHorizontal: space.lg,
+    paddingVertical: space.md,
+    opacity: here ? 1 : 0,
+    translate: [0, here ? 0 : 8],
+    transitionProperty: "opacity, transform",
+    transitionDuration: reduceMotion() ? 0 : motion.fast,
+    transitionTimingFunction: motion.easeOut,
+  }),
+};
 
 /** Renders the app's toast stack over everything else. */
 export function ToastViewport(props: { entries: ToastEntry[] }) {
   return (
-    <Overlay
-      style={{
-        pointerEvents: "box-none",
-        left: 0,
-        right: 0,
-        bottom: 0,
-        alignItems: "center",
-        paddingHorizontal: space.lg,
-        paddingBottom: "calc(env(safe-area-inset-bottom) + 16px)",
-      }}
-    >
+    <Overlay style={styles.root}>
       <ToastStack
         placement="bottomCenter"
-        style={{ width: "100%", maxWidth: 480 }}
+        style={styles.stack}
         onExpandedChange={({ expanded }) => setToastPaused(expanded)}
       >
         <Each of={props.entries}>
@@ -29,27 +43,11 @@ export function ToastViewport(props: { entries: ToastEntry[] }) {
               role={entry().tone === "error" ? "alert" : "status"}
               accessibilityLabel={entry().message}
               onDismissRequest={() => dismissToast(entry().id)}
-              style={{
-                ...row,
-                ...finish.popup(),
-                gap: space.sm,
-                paddingHorizontal: space.lg,
-                paddingVertical: space.md,
-                opacity: entry().status === "present" ? 1 : 0,
-                translate: entry().status === "present" ? [0, 0] : [0, 8],
-                transitionProperty: "opacity, transform",
-                transitionDuration: reduceMotion() ? 0 : motion.fast,
-                transitionTimingFunction: motion.easeOut,
-              }}
+              style={styles.toast(entry().status === "present")}
             >
-              <Text
-                style={{
-                  ...type.body,
-                  color: entry().tone === "error" ? color.destructive() : color.popoverFg(),
-                }}
-              >
+              <Txt tone={entry().tone === "error" ? "destructive" : "default"}>
                 {entry().message}
-              </Text>
+              </Txt>
             </Toast>
           )}
         </Each>

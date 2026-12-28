@@ -28,7 +28,7 @@ import refreshCw from "../../assets/icons/refresh-cw.svg";
 import circleAlert from "../../assets/icons/circle-alert.svg";
 import circleCheck from "../../assets/icons/circle-check.svg";
 import externalLink from "../../assets/icons/external-link.svg";
-import { color, iconSize } from "./theme";
+import { color } from "./theme";
 
 const ICONS = {
   "arrow-left": arrowLeft,
@@ -63,31 +63,18 @@ const ICONS = {
 } as const;
 
 export type IconName = keyof typeof ICONS;
-export type IconSize = keyof typeof iconSize;
-export type IconTone =
-  | "default"
-  | "muted"
-  | "primary"
-  | "on-primary"
-  | "on-destructive"
-  | "destructive"
-  | "success"
-  | "warning";
-
-const TONES: Record<IconTone, () => string> = {
-  default: color.icon,
-  muted: color.iconMuted,
-  primary: color.iconPrimary,
-  "on-primary": color.iconOnPrimary,
-  "on-destructive": color.onDestructive,
-  destructive: color.iconDestructive,
-  success: color.iconSuccess,
-  warning: color.iconWarning,
+const SIZES = { sm: 16, md: 24 } as const;
+const TONES = {
+  default: color.fg,
+  muted: color.mutedFg,
+  inverse: color.bg,
+  destructive: color.destructive,
 };
+export type IconTone = keyof typeof TONES;
 
-/** One Lucide icon, tinted by role (defaults to the normal icon color). */
-export function Icon(props: { name: IconName; size?: IconSize; tone?: IconTone }) {
-  const px = iconSize[props.size ?? "md"];
+/** One Lucide icon, in one of the text's tones. */
+export function Icon(props: { name: IconName; size?: keyof typeof SIZES; tone?: IconTone }) {
+  const px = SIZES[props.size ?? "md"];
   return (
     <Image
       src={ICONS[props.name]}

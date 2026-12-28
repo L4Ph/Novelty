@@ -1,192 +1,102 @@
-import { Text, type StyleProp, type ViewStyle } from "nsh";
+import type { ViewStyle } from "nsh";
 import { Button as BaseButton } from "nsh/base";
-import { Icon, type IconName, type IconTone } from "./Icon";
+import { Icon, type IconName } from "./Icon";
+import { Txt } from "./Txt";
 import {
+  center,
   color,
-  control,
-  EDGE,
-  finish,
   focusRing,
-  hitSlop as smallHitSlop,
   motion,
+  pressed,
   radius,
   row,
+  space,
+  touchTarget,
 } from "./theme";
 
-export type ButtonVariant = "primary" | "outline" | "ghost" | "destructive";
-export type ButtonSize = keyof typeof control;
+/** `primary` is the one main action of a screen, `outline` any other, `text` a quiet one. */
+export type ButtonVariant = "primary" | "outline" | "text";
 
-interface Variant {
-  face: () => ViewStyle;
-  hover: () => string;
-  active: () => string;
-  fg: () => string;
-  iconTone: IconTone;
-}
-
-/** `primary` is the one main action of a screen; the others there are `outline` or `ghost`. */
-const VARIANTS: Record<ButtonVariant, Variant> = {
-  primary: {
-    face: finish.primary,
-    hover: color.fillHover,
-    active: color.fillActive,
-    fg: color.onFill,
-    iconTone: "on-primary",
-  },
-  outline: {
-    face: finish.raised,
-    hover: color.rowHover,
-    active: color.rowPressed,
-    fg: color.fg,
-    iconTone: "default",
-  },
-  ghost: {
-    face: () => ({ backgroundColor: "transparent" }),
-    hover: color.rowHover,
-    active: color.rowPressed,
-    fg: color.primary,
-    iconTone: "default",
-  },
-  destructive: {
-    face: finish.destructive,
-    hover: color.destructiveHover,
-    active: color.destructiveActive,
-    fg: color.onDestructive,
-    iconTone: "on-destructive",
-  },
+const styles = {
+  button: (variant: ButtonVariant): ViewStyle => ({
+    ...row,
+    ...FACES[variant](),
+    justifyContent: "center",
+    gap: space.sm,
+    minHeight: touchTarget,
+    minWidth: touchTarget,
+    paddingHorizontal: variant === "text" ? space.sm : space.lg,
+    borderRadius: radius.control,
+    transitionProperty: "colors, opacity",
+    transitionDuration: motion.instant,
+  }),
+  icon: (on: boolean): ViewStyle => ({
+    ...center,
+    width: touchTarget,
+    height: touchTarget,
+    borderRadius: radius.control,
+    backgroundColor: on ? color.fg() : "transparent",
+  }),
+  disabled: { opacity: 0.4 } as ViewStyle,
 };
 
-function variantStyle(variant: ButtonVariant, size: ButtonSize): ViewStyle {
-  const c = control[size];
-  return {
-    ...row,
-    ...VARIANTS[variant].face(),
-    justifyContent: "center",
-    gap: c.gap,
-    minHeight: c.height,
-    paddingHorizontal: c.paddingX,
-    borderRadius: radius.md(),
-    transitionProperty: "transform, colors, opacity",
-    transitionDuration: motion.instant,
-    transitionTimingFunction: motion.easeOut,
-  };
-}
+const FACES: Record<ButtonVariant, () => ViewStyle> = {
+  primary: () => ({ backgroundColor: color.fg() }),
+  outline: () => ({ borderWidth: 1.5, borderColor: color.mutedFg() }),
+  text: () => ({}),
+};
 
-export interface ButtonProps {
+export function Button(props: {
   label: string;
   onPress: () => void;
   variant?: ButtonVariant;
-  size?: ButtonSize;
   icon?: IconName;
   disabled?: boolean;
-  busy?: boolean;
-  accessibilityLabel?: string;
-  accessibilityHint?: string;
-  testID?: string;
-  hitSlop?: number;
-  expanded?: boolean | null;
-  hasPopup?: boolean;
-  style?: StyleProp<ViewStyle>;
-}
-
-/** App button: semantic Button from nsh/base with the app's variants and sizes. */
-export function Button(props: ButtonProps) {
+  /** Where it stands. */
+  style?: ViewStyle;
+}) {
   const variant = props.variant ?? "primary";
-  const size = props.size ?? "md";
-  const v = VARIANTS[variant];
-  const c = control[size];
+  const tone = variant === "primary" ? "inverse" : "default";
   return (
     <BaseButton
       onPress={props.onPress}
       disabled={props.disabled === true}
-      busy={props.busy === true}
-      accessibilityLabel={props.accessibilityLabel}
-      accessibilityHint={props.accessibilityHint}
-      testID={props.testID}
-      hitSlop={props.hitSlop ?? (size === "sm" ? smallHitSlop : undefined)}
-      expanded={props.expanded}
-      hasPopup={props.hasPopup}
-      style={[variantStyle(variant, size), props.style]}
-      hoverStyle={{ ...finish.pressed, backgroundColor: v.hover() }}
-      activeStyle={{ ...finish.pressed, backgroundColor: v.active(), scale: 0.97 }}
+      accessibilityLabel={props.label}
+      style={[styles.button(variant), props.style]}
+      activeStyle={variant === "primary" ? { opacity: 0.8 } : pressed()}
       focusVisibleStyle={focusRing()}
-      disabledStyle={{ opacity: 0.4 }}
+      disabledStyle={styles.disabled}
     >
       <>
-        {props.icon ? (
-          <Icon name={props.icon} size={size === "sm" ? "sm" : "md"} tone={v.iconTone} />
-        ) : null}
-        <Text style={{ fontSize: c.fontSize, fontWeight: 600, color: v.fg() }}>{props.label}</Text>
+        {props.icon ? <Icon name={props.icon} tone={tone} /> : null}
+        <Txt weight={600} tone={tone}>
+          {props.label}
+        </Txt>
       </>
     </BaseButton>
   );
 }
 
-export interface IconButtonProps {
-  icon: IconName;
-  /** Accessible name; required for icon-only buttons. */
-  label: string;
-  onPress?: () => void;
-  variant?: ButtonVariant;
-  size?: ButtonSize;
-  selected?: boolean;
-  disabled?: boolean;
-  busy?: boolean;
-  expanded?: boolean | null;
-  hasPopup?: boolean;
-  accessibilityHint?: string;
-  accessibilityLabel?: string;
-  testID?: string;
-  hitSlop?: number;
-  iconTone?: IconTone;
-  style?: StyleProp<ViewStyle>;
-}
-
 /** Square icon button; `label` is its accessible name. */
-export function IconButton(props: IconButtonProps) {
-  const variant = props.variant ?? "ghost";
-  const size = props.size ?? "md";
-  const v = VARIANTS[variant];
-  const c = control[size];
-  const px = c.height;
-  const slop = props.hitSlop ?? (size === "sm" ? smallHitSlop : undefined);
-  const iconTone: IconTone =
-    props.iconTone ?? (props.selected === true && variant === "ghost" ? "primary" : v.iconTone);
+export function IconButton(props: {
+  icon: IconName;
+  label: string;
+  onPress: () => void;
+  /** What it stands for is in effect. */
+  on?: boolean;
+  expanded?: boolean;
+}) {
   return (
     <BaseButton
-      accessibilityLabel={props.accessibilityLabel ?? props.label}
-      accessibilityHint={props.accessibilityHint}
-      testID={props.testID}
-      onPress={props.onPress ?? (() => undefined)}
-      disabled={props.disabled === true}
-      busy={props.busy === true}
-      selected={props.selected === true}
+      onPress={props.onPress}
+      accessibilityLabel={props.label}
+      selected={props.on === true}
       expanded={props.expanded}
-      hasPopup={props.hasPopup}
-      hitSlop={slop}
-      style={[
-        {
-          ...row,
-          ...(props.selected === true ? { borderWidth: EDGE, ...finish.chosen() } : v.face()),
-          justifyContent: "center",
-          width: px,
-          height: px,
-          borderRadius: radius.md(),
-          transitionProperty: "transform, colors, opacity",
-          transitionDuration: motion.instant,
-          transitionTimingFunction: motion.easeOut,
-        },
-        props.style,
-      ]}
-      hoverStyle={{
-        ...finish.pressed,
-        backgroundColor: props.selected === true ? color.selected() : v.hover(),
-      }}
-      activeStyle={{ ...finish.pressed, backgroundColor: v.active(), scale: 0.95 }}
+      style={styles.icon(props.on === true)}
+      activeStyle={pressed()}
       focusVisibleStyle={focusRing()}
-      disabledStyle={{ opacity: 0.4 }}
     >
-      <Icon name={props.icon} size={size === "sm" ? "sm" : "md"} tone={iconTone} />
+      <Icon name={props.icon} tone={props.on === true ? "inverse" : "default"} />
     </BaseButton>
   );
 }

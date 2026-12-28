@@ -1,9 +1,29 @@
-import { Text, View, type JSX } from "nsh";
+import { View, type JSX, type TextStyle, type ViewStyle } from "nsh";
 import { genreName, statusLabel, type Novel } from "../data";
 import { openWork, titleKey, type Place } from "../store";
 import { Icon } from "../ui/Icon";
 import { RowButton } from "../ui/RowButton";
-import { color, divider, figure, flex1, row, space, type } from "../ui/theme";
+import { Txt } from "../ui/Txt";
+import { divider, flex1, row, space } from "../ui/theme";
+
+const digits = { fontVariant: ["tabular-nums"] } satisfies TextStyle;
+const styles = {
+  tile: (): ViewStyle => ({ ...row, ...divider() }),
+  press: {
+    ...flex1,
+    ...row,
+    alignItems: "flex-start",
+    gap: space.md,
+    paddingHorizontal: space.page,
+    paddingVertical: space.lg,
+  } as ViewStyle,
+  names: { ...flex1, gap: space.xs } as ViewStyle,
+  note: { ...row, gap: space.xs } as ViewStyle,
+  count: { minWidth: 60, alignItems: "flex-end" } as ViewStyle,
+  number: { ...row, alignItems: "baseline", gap: 2 } as ViewStyle,
+  digits,
+  rank: { ...digits, minWidth: 28 } satisfies TextStyle,
+};
 
 /** What stands at the right of a row: `未読` **250**, or **662** `話` over `連載中`. */
 export interface Count {
@@ -44,64 +64,62 @@ export function NovelTile(props: {
       .join("　");
   const count = () => props.count ?? lengthOf(props.novel);
   return (
-    <View style={{ ...row, ...divider() }}>
+    <View style={styles.tile()}>
       <RowButton
         onPress={() => (props.onPress ?? (() => openWork(props.novel, props.place)))()}
         accessibilityLabel={`${props.novel.title ?? "タイトルなし"}。${note()}。${spoken(count()).join("")}`}
-        style={{
-          ...flex1,
-          ...row,
-          alignItems: "flex-start",
-          gap: space.md,
-          paddingHorizontal: space.page,
-          paddingVertical: space.lg,
-        }}
+        style={styles.press}
       >
         <>
           {props.rank !== undefined ? (
-            <Text style={{ ...figure, minWidth: 28, color: color.fg() }}>{props.rank}</Text>
+            <Txt kind="title" style={styles.rank}>
+              {props.rank}
+            </Txt>
           ) : null}
-          <View style={{ ...flex1, gap: space.xs }}>
-            <Text
+          <View style={styles.names}>
+            <Txt
               testID={titleKey(props.novel, props.place)}
               sharedBounds={titleKey(props.novel, props.place)}
+              weight={500}
               // Works are chosen by their titles, which run long; those of the library are known.
-              style={{
-                ...type.name,
-                color: color.fg(),
-                numberOfLines: props.place === "library" ? 2 : 3,
-              }}
+              lines={props.place === "library" ? 2 : 3}
             >
               {props.novel.title ?? "タイトルなし"}
-            </Text>
-            <View style={{ ...row, gap: space.xs }}>
+            </Txt>
+            <View style={styles.note}>
               {props.inLibrary === true ? (
                 <View accessibilityLabel="ライブラリに追加済み">
-                  <Icon name="heart" size="xs" tone="primary" />
+                  <Icon name="heart" size="sm" />
                 </View>
               ) : null}
-              <Text style={{ ...flex1, ...type.caption, color: color.mutedFg(), numberOfLines: 1 }}>
+              <Txt kind="small" tone="muted" lines={1} style={flex1}>
                 {note()}
-              </Text>
+              </Txt>
             </View>
             {props.children}
           </View>
-          <View style={{ minWidth: 60, alignItems: "flex-end" }}>
-            <View style={{ ...row, alignItems: "baseline", gap: 2 }}>
+          <View style={styles.count}>
+            <View style={styles.number}>
               {count().before ? (
-                <Text style={{ ...type.caption, color: color.mutedFg() }}>{count().before}</Text>
+                <Txt kind="small" tone="muted">
+                  {count().before}
+                </Txt>
               ) : null}
               {count().value !== undefined ? (
-                <Text style={{ ...figure, color: color.primary() }}>{count().value}</Text>
+                <Txt kind="title" style={styles.digits}>
+                  {count().value}
+                </Txt>
               ) : null}
               {count().after ? (
-                <Text style={{ ...type.caption, lineHeight: 26, color: color.mutedFg() }}>
+                <Txt kind="small" tone="muted">
                   {count().after}
-                </Text>
+                </Txt>
               ) : null}
             </View>
             {count().below ? (
-              <Text style={{ ...type.caption, color: color.mutedFg() }}>{count().below}</Text>
+              <Txt kind="small" tone="muted">
+                {count().below}
+              </Txt>
             ) : null}
           </View>
         </>
