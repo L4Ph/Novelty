@@ -34,6 +34,6 @@ The package also ships the `nsh` JS plugin at `nsh-oxlint-config/plugin`.
 | Type-only imports and clean TypeScript | `typescript/consistent-type-imports`, `typescript/no-explicit-any`, `typescript/switch-exhaustiveness-check` |
 | Prefer controlled, predictable code; no browser alerts/eval/var/nested ternary | `no-alert`, `no-eval`, `no-var`, `prefer-const`, `no-nested-ternary` |
 
-Rules that cannot be checked statically (motion inventory, visual hierarchy, contrast,
-44pt/48dp targets, keyboard focus order, screen-reader speech) remain review checklist
-items in the app's `DESIGN.md`.
+Rules that cannot be checked statically are not covered here. Test contrast and 44pt/48dp
+targets with `nsh test`; visual hierarchy, keyboard focus order and screen-reader speech
+stay with the reviewer.

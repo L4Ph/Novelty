@@ -2,7 +2,7 @@
 
 - Status: accepted
 - Date: 2026-12-28
-- Related: ADR-0005, #328, `ext/novelty-native`, `crates/tategaki-core`, `docs/migration/to-nsh.yaml`, `DESIGN.md`
+- Related: ADR-0005, #328, `ext/novelty-native`, `crates/tategaki-core`, `docs/migration/to-nsh.yaml`
 
 ## Background
 
@@ -21,7 +21,7 @@ NSH is v0.11.1 (2026-12-26), Apache-2.0. It covers iOS/Android/macOS/Windows/Lin
 5. **Non-reader screens use NSH native views and standard controls.** Japanese IME and accessibility come from the platform. The reader's Canvas lacks text accessibility by default, so it switches to an accessible full-text view when `screenReaderEnabled()` is true.
 6. **SQLite stays in Rust.** Schema v20 is preserved for existing users; SQL is written with Reylo typed queries.
 7. **Pin the NSH version.** v0.11 is young and may change APIs; follow up after the rewrite.
-8. **State and theme placement.** Domain state lives in `src/store/` as module-level stores with private signals and accessors/mutators (NSH Coding Guides). Transient view state stays in components; persisted data stays in SQLite. Styling uses semantic tokens in `theme.json` and `src/ui/theme.ts` with `style` objects; Tailwind classes are confined to state variants that `nsh/base` only exposes as classes. `DESIGN.md` is the source of truth for tokens, components, motion and accessibility criteria.
+8. **State and theme placement.** Domain state lives in `src/store/` as module-level stores with private signals and accessors/mutators (NSH Coding Guides). Transient view state stays in components; persisted data stays in SQLite. Styling uses semantic tokens in `theme.json` and `src/ui/theme.ts` with `style` objects; Tailwind classes are confined to state variants that `nsh/base` only exposes as classes. The code is the source of truth for the design system; `nsh-oxlint-config`, `theme.test.ts`, `App.test.tsx` and `lean/App/Shared.lean` hold its rules.
 9. **Split the Rust logic into crates.** `crates/novelty-content`, `novelty-parsers`, `novelty-sites`, `novelty-tategaki`, `novelty-db` and `novelty-platform`; `ext/novelty-native` is only the nshm wrapper. `crates/tategaki-core` remains the Lean-derived oracle.
 
 ## Consequences

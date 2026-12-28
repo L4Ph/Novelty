@@ -72,7 +72,6 @@ Lean is for pure computation specs; moving everything to Lean only creates non-r
 | 2. Model spec | Lean (safety invariants only) | State machines (Async, router, DL) | Same |
 | 3. Prose | ADR / CONTEXT / research | Why, vocabulary, primary sources | Review |
 
-- Delete behavior descriptions from `DESIGN.md` once a Lean module covers them.
 - ADR (why) and CONTEXT (vocabulary) cannot be expressed in Lean and stay.
 - `docs/research/` cites primary sources; it is not the correctness oracle.
 

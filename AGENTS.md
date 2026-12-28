@@ -11,7 +11,7 @@ The project stack:
 - **CI/CD:** GitHub Actions
 - **Tasks:** mise
 
-See `docs/adr/0005-rust-wgpu-core.md` and `docs/adr/0006-nsh-shell.md` for the migration decisions, and `docs/migration/to-nsh.yaml` for the ledger. The design system and accessibility criteria live in `DESIGN.md` (English).
+See `docs/adr/0005-rust-wgpu-core.md` and `docs/adr/0006-nsh-shell.md` for the migration decisions, and `docs/migration/to-nsh.yaml` for the ledger. The design system is code: tokens in `theme.json` and `src/ui/theme.ts`, components in `src/ui/` (all of them on the in-app gallery page), and the rules in `packages/nsh-oxlint-config`, `theme.test.ts`, `App.test.tsx` and `lean/App/Shared.lean`.
 
 ## Building and Running
 
@@ -31,7 +31,8 @@ mise install
 mise run run    # nsh run
 mise run check  # cargo fmt + clippy
 mise run test   # cargo test --workspace
-mise run lean   # cd lean && lake build
+mise run app    # nsh check + nsh test (screens, transitions, contrast)
+mise run lean   # lake build, and that the tests replay the spec
 ```
 
 ## Agent skills
