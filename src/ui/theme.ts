@@ -21,7 +21,7 @@ const fg = () => token("foreground");
 /**
  * Two colors, paper and ink, that change places in the dark; the rest is mixed of them. What is on
  * or the main button is ink with paper on it. Red is for what deletes and what failed.
- * The paper is Flexoki's, made for reading on screens: https://stephango.com/flexoki (MIT).
+ * The paper is a white with the blue barely taken out: more of it reads as yellow on a phone.
  */
 export const color = {
   bg,
