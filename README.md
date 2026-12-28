@@ -38,7 +38,13 @@ NSH does not read Gradle's `key.properties`; `scripts/package-android.sh` maps i
 2. Put your upload keystore next to it (default `android/upload-keystore.jks`) and fill in `storeFile`, `keyAlias`, `storePassword` (keep `keyPassword` equal to `storePassword`; NSH takes one keystore password).
 3. Run `mise run package-android -- --format aab` (or `--format apk`).
 
-Never commit `key.properties` or the keystore. The old Flutter release workflow stored them in GitHub secrets `KEYSTORE_BASE64`, `KEY_STORE_PASSWORD`, `KEY_PASSWORD` and `KEY_ALIAS`; decode `KEYSTORE_BASE64` to recover the original upload keystore if it was not kept locally.
+Never commit `key.properties` or the keystore.
+
+## Releasing
+
+1. Set `version` and `build` in `nsh.json`. `build` is the Android version code and has to grow with every release. v1.18.1 went up to 4161, because Flutter numbered each ABI separately, so NSH releases start at 5000.
+2. Run the Release workflow on `main`. It signs with the secrets `KEYSTORE_BASE64`, `KEY_STORE_PASSWORD` and `KEY_ALIAS`, and leaves a draft release with an APK per ABI and an AAB for Google Play.
+3. Install the draft's APK for your device over the previous release, then publish the draft. Publishing creates the tag.
 
 ## Layout
 

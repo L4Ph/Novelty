@@ -1,0 +1,83 @@
+name: Release
+
+# Leaves a draft release with the signed APKs and AAB of the version in nsh.json.
+# Publishing the draft is what creates the tag.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # The certificate every release up to v1.18.1 was signed with. Android refuses
+  # to update an app whose certificate changed.
+  CERTIFICATE_SHA256: 7365592ef04068f5765bea3d580bb8ae98751ca4da9285663b37676a4a40e1e5
+
+jobs:
+  android:
+    name: Android
+    runs-on: ubuntu-latest
+    # Compiles the Rust side once per ABI, with fat LTO.
+    timeout-minutes: 120
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: Setup mise
+        uses: jdx/mise-action@1648a7812b9aeae629881980618f079932869151 # v4.0.1
+        with:
+          cache: true
+
+      - name: Restore the upload key
+        run: |
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/upload.jks"
+          keytool -exportcert -keystore "$RUNNER_TEMP/upload.jks" -alias "$KEY_ALIAS" -storepass:env KEY_STORE_PASSWORD \
+            | sha256sum | grep -q "^$CERTIFICATE_SHA256 "
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD }}
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          packages: platforms;android-36 build-tools;35.0.1 ndk;29.0.14206865
+
+      - name: Install the Android Rust targets
+        run: rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
+
+      - name: Package
+        run: |
+          package() {
+            nsh package --target android --keystore "$RUNNER_TEMP/upload.jks" --key-alias "$KEY_ALIAS" -o "$RUNNER_TEMP/out" "$@"
+          }
+          mkdir "$RUNNER_TEMP/release"
+          # The file names of the releases up to v1.18.1, which Obtainium users may filter on.
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            package --abi "$abi"
+            mv "$RUNNER_TEMP/out/Novelty.apk" "$RUNNER_TEMP/release/app-$abi-release.apk"
+          done
+          package --format aab --abi arm64-v8a,armeabi-v7a,x86_64
+          mv "$RUNNER_TEMP/out/Novelty.aab" "$RUNNER_TEMP/release/app-release.aab"
+        env:
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          NSH_KEYSTORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD }}
+
+      - name: Check the certificate of the APKs
+        run: |
+          for apk in "$RUNNER_TEMP"/release/*.apk; do
+            "$ANDROID_HOME/build-tools/35.0.1/apksigner" verify --print-certs "$apk" \
+              | grep "certificate SHA-256 digest: $CERTIFICATE_SHA256"
+          done
+
+      - name: Draft the release
+        run: |
+          version=$(jq -r .version nsh.json)
+          gh release create "v$version" --draft --target "$GITHUB_SHA" --title "Release $version" --generate-notes \
+            "$RUNNER_TEMP"/release/*
+        env:
+          GH_TOKEN: ${{ github.token }}
