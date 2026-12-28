@@ -72,12 +72,10 @@ export function AuthorPage(props: { userId: number }) {
               </Text>
             }
           >
-            {(n: () => data.Novel, i: () => number) => (
+            {(n: () => data.Novel) => (
               <NovelTile
                 novel={n()}
                 place="author"
-                first={i() === 0}
-                last={i() === (result()?.length ?? 0) - 1}
                 inLibrary={libKeys()?.has(`${n().source}:${n().workId}`) ?? false}
               />
             )}

@@ -13,12 +13,11 @@ import {
   untracked,
   View,
   windowSize,
-  type CanvasRenderingContext2D,
 } from "nsh";
 import { Typesetter } from "novelty-native";
-import GenEiKoburi from "../../assets/fonts/GenEiKoburiMin6-R.ttf";
 import * as data from "../data";
 import { AppPage } from "../components/AppPage";
+import { drawOps, type LayoutResult } from "../components/setText";
 import { Button, IconButton } from "../ui/Button";
 import { EmptyState } from "../ui/EmptyState";
 import { Loading } from "../ui/Loading";
@@ -26,34 +25,14 @@ import { color, divider, flex1, motion, radius, row, space, type } from "../ui/t
 import {
   episodeKey,
   invalidateDownloads,
+  leaveAt,
+  leftIn,
   nav,
   recordReadingHistory,
   settings,
   titleKey,
   type Place,
 } from "../store";
-
-interface TextOp {
-  t: string;
-  text: string;
-  x: number;
-  y: number;
-  size: number;
-  rotate?: boolean;
-  scale?: number;
-  boxWidth?: number;
-}
-
-interface LayoutResult {
-  width: number;
-  height: number;
-  contentWidth: number;
-  contentHeight: number;
-  pages: TextOp[][];
-}
-
-/** Where each work was left, for reading on while the app is open. */
-const left: Record<string, { episode: number; read: number } | undefined> = {};
 
 export function ReaderPage(props: {
   source: data.Source;
@@ -142,12 +121,8 @@ export function ReaderPage(props: {
 
   /** How much of the episode is read (0 to 1). An episode opened from its row starts over. */
   // shortcut: a share, not a character, is off by some lines when the text is set anew.
-  const work = `${props.source}:${props.workId}`;
-  const last = props.place === undefined ? undefined : left[work];
-  const read = signal(last?.episode === props.episode ? last.read : 0);
-  effect(() => {
-    left[work] = { episode: episode(), read: read() };
-  });
+  const read = signal(props.place === undefined ? 0 : leftIn(props, props.episode));
+  effect(() => leaveAt(props, episode(), read()));
 
   const layout = computed(() => {
     const st = settings();
@@ -301,27 +276,6 @@ export function ReaderPage(props: {
     });
   });
 
-  const drawOps = (cx: CanvasRenderingContext2D, ops: TextOp[], ox: number, oy: number) => {
-    cx.fillStyle = token("reader-foreground");
-    cx.textAlign = "left";
-    cx.textBaseline = "top";
-    for (const op of ops) {
-      cx.font = `${op.size}px ${GenEiKoburi}`;
-      if (op.rotate) {
-        const scale = op.scale ?? 1;
-        const box = op.boxWidth ?? op.size * scale;
-        cx.save();
-        cx.translate(ox + op.x + box, oy + op.y);
-        cx.rotate(Math.PI / 2);
-        cx.scale(scale, scale);
-        cx.fillText(op.text, 0, 0);
-        cx.restore();
-      } else {
-        cx.fillText(op.text, ox + op.x, oy + op.y);
-      }
-    }
-  };
-
   const headerRight = () => (
     <IconButton
       icon="settings"
@@ -387,7 +341,7 @@ export function ReaderPage(props: {
               ? op.x + x > -100 && op.x + x < width + 100
               : op.y + y > -100 && op.y + y < height + 100,
           );
-          drawOps(cx, ops, x, y);
+          drawOps(cx, ops, token("reader-foreground"), x, y);
         }}
       />
     </View>
@@ -577,7 +531,7 @@ export function ReaderPage(props: {
                     const ops = lay.pages[idx] ?? [];
                     cx.save();
                     cx.translate(16, 16);
-                    drawOps(cx, ops, 0, 0);
+                    drawOps(cx, ops, token("reader-foreground"), 0, 0);
                     cx.restore();
                   }}
                 />

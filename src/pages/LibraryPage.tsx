@@ -1,26 +1,40 @@
-import { computed, List, signal, Text, View } from "nsh";
+import { Canvas, computed, List, signal, Text, token, untracked, View, windowSize } from "nsh";
+import { Button as BaseButton, ContextMenu } from "nsh/base";
+import { Typesetter } from "novelty-native";
 import { Disclosure } from "../ui/Disclosure";
 import * as data from "../data";
-import { NovelTile } from "../components/NovelTile";
-import { TabHeader } from "../components/PageHeader";
+import { NovelTile, type Count } from "../components/NovelTile";
+import { ReadButton } from "../components/ReadButton";
+import { drawOps, type LayoutResult } from "../components/setText";
+import { SiteTabs } from "../components/SiteTabs";
 import { Button, IconButton } from "../ui/Button";
 import { confirmAction, showError } from "../ui/Dialog";
 import { EmptyState } from "../ui/EmptyState";
 import { Loading } from "../ui/Loading";
-import { AppMenuItem, AppMenuSeparator, MenuPopup, MenuTriggerRow } from "../ui/Menu";
-import { ProgressBar } from "../ui/ProgressBar";
-import { RowButton } from "../ui/RowButton";
-import { Segmented } from "../ui/Segmented";
+import { AppMenuItem, AppMenuSeparator } from "../ui/Menu";
 import { SelectField } from "../ui/SelectField";
 import { SwitchRow } from "../ui/SwitchRow";
-import { color, finish, row, screen, space, touchTarget, type } from "../ui/theme";
+import {
+  color,
+  divider,
+  flex1,
+  motion,
+  popupSurface,
+  row,
+  screen,
+  space,
+  touchTarget,
+  type,
+} from "../ui/theme";
 import {
   historyRevision,
   libraryRevision,
   nav,
+  nextPlace,
   openWork,
   removeNovelFromLibrary,
   resumeWork,
+  settings,
   titleKey,
   toast,
 } from "../store";
@@ -44,81 +58,153 @@ async function confirmRemove(novel: data.Novel, deleteDownloads: boolean) {
   }
 }
 
-function NovelActions(props: { novel: data.Novel }) {
-  const open = signal(false);
-  const close = () => open.set(false);
+/** A row whose menu a held finger opens. */
+function LibraryRow(props: { novel: data.Novel }) {
+  const last = () => props.novel.lastEpisodeId ?? 0;
+  const total = () => props.novel.generalAllNo ?? 0;
+  const count = (): Count => {
+    if (last() === 0) {
+      return props.novel.novelType === 2
+        ? { after: "短編" }
+        : { before: "未読", value: total(), after: "話" };
+    }
+    if (last() < total()) return { before: "残り", value: total() - last(), after: "話" };
+    return { after: props.novel.end === 1 ? "最新まで" : "読了" };
+  };
   return (
-    <MenuTriggerRow>
-      <MenuPopup
-        open={open()}
-        onOpenChange={open.set}
-        trigger={
-          <IconButton
-            icon="more-horizontal"
-            label="その他の操作"
-            expanded={open()}
-            hasPopup
-            onPress={() => open.set(true)}
-          />
-        }
-      >
-        <AppMenuItem
-          label="ライブラリから削除"
-          onSelect={() => {
-            close();
-            void confirmRemove(props.novel, false);
-          }}
+    <ContextMenu
+      popupStyle={popupSurface()}
+      backdropStyle={{ backgroundColor: color.overlay() }}
+      trigger={
+        <NovelTile
+          novel={props.novel}
+          place="library"
+          note={props.novel.writer ?? ""}
+          count={count()}
         />
-        <AppMenuSeparator />
-        <AppMenuItem
-          label="ダウンロードも削除"
-          destructive
-          onSelect={() => {
-            close();
-            void confirmRemove(props.novel, true);
-          }}
-        />
-      </MenuPopup>
-    </MenuTriggerRow>
+      }
+    >
+      <AppMenuItem
+        label="ライブラリから削除"
+        onSelect={() => {
+          void confirmRemove(props.novel, false);
+        }}
+      />
+      <AppMenuSeparator />
+      <AppMenuItem
+        label="ダウンロードも削除"
+        destructive
+        onSelect={() => {
+          void confirmRemove(props.novel, true);
+        }}
+      />
+    </ContextMenu>
   );
 }
 
-/** The work the user stopped in the middle of, one press from its text. */
-function Resume(props: { novel: data.Novel }) {
-  const at = () => props.novel.lastEpisodeId ?? 0;
-  const total = () => Math.max(at(), props.novel.generalAllNo ?? 0);
+/** How tall the words to read on from stand. */
+const WORDS = 272;
+
+/** The words the user stopped at, on the one dark face of the page: a press reads on. */
+function ReadOn(props: { novel: data.Novel; top: number }) {
+  const place = computed(() => {
+    nav.routes(); // Coming back from the reader, the place is another.
+    return nextPlace(props.novel, props.novel.lastEpisodeId ?? 1, props.novel.generalAllNo);
+  });
+  const episode = computed(() => place().episode);
+  const text = computed(async () => {
+    const { source, workId, title } = props.novel;
+    const index = episode();
+    const st = untracked(() => settings());
+    const d = await data.novelDetail(source, workId);
+    const meta = d.episodes.find((e) => e.index === index) ?? { index };
+    let body = "";
+    try {
+      body = (await data.loadEpisodeContent(source, workId, meta, d.novel, st)).hybrid;
+    } catch (e) {
+      console.log("no words to show", e); // The title stands in for them.
+    }
+    return {
+      heading: d.novel?.novelType === 2 ? "短編" : data.episodeTitle(index, meta.subtitle),
+      body: body === "" ? (title ?? "") : body,
+    };
+  });
+  const width = () => windowSize().width - space.page * 2;
+  const page = computed(() => {
+    const st = settings();
+    const body = text()?.body;
+    if (!body) return [];
+    const { pages } = JSON.parse(
+      Typesetter.layout(
+        body,
+        st.fontSize,
+        st.lineHeight,
+        width(),
+        WORDS,
+        true,
+        st.isRubyEnabled,
+        true,
+      ),
+    ) as LayoutResult;
+    return pages[Math.min(pages.length - 1, Math.floor(place().read * pages.length))] ?? [];
+  });
+  const readOn = () => resumeWork({ ...props.novel, lastEpisodeId: episode() }, "resume");
   return (
     <View
-      style={{
-        ...finish.card(),
-        marginHorizontal: space.lg,
-        marginBottom: space.lg,
-        padding: space.lg,
-        gap: space.sm,
-      }}
+      testID={titleKey(props.novel, "resume")}
+      sharedBounds={titleKey(props.novel, "resume")}
+      sharedResize="clip"
+      style={{ backgroundColor: color.ink(), paddingTop: props.top }}
     >
-      <RowButton
-        onPress={() => openWork(props.novel, "resume")}
-        style={{ minHeight: touchTarget, justifyContent: "center" }}
+      <BaseButton
+        onPress={readOn}
+        accessibilityLabel={`続きを読む。${props.novel.title ?? "タイトルなし"}、${text()?.heading ?? ""}`}
+        style={{ paddingHorizontal: space.page, paddingTop: space.lg }}
+        activeStyle={{ opacity: 0.6 }}
       >
-        <Text
-          testID={titleKey(props.novel, "resume")}
-          sharedBounds={titleKey(props.novel, "resume")}
-          style={{ ...type.title, color: color.fg(), numberOfLines: 2 }}
+        <Canvas
+          style={{
+            width: "100%",
+            height: WORDS,
+            opacity: page().length > 0 ? 1 : 0,
+            transitionProperty: "opacity",
+            transitionDuration: motion.base,
+          }}
+          draw={(cx) => drawOps(cx, page(), token("ink-foreground"), 0, 0)}
+        />
+      </BaseButton>
+      <View style={{ ...row, gap: space.lg, padding: space.page }}>
+        <BaseButton
+          onPress={() => openWork(props.novel, "library")}
+          accessibilityLabel={`${props.novel.title ?? "タイトルなし"}。作品のページ`}
+          style={{ ...flex1, gap: space.xs, minHeight: touchTarget, justifyContent: "center" }}
+          activeStyle={{ opacity: 0.6 }}
         >
-          {props.novel.title ?? "タイトルなし"}
-        </Text>
-      </RowButton>
-      <ProgressBar value={(at() / total()) * 100} label="読んだところ" />
-      <Text style={{ ...type.footnote, color: color.mutedFg() }}>
-        {`第${at()}話まで・全${total()}話`}
-      </Text>
-      <Button label="続きを読む" onPress={() => resumeWork(props.novel, "resume")} />
+          <Text
+            testID={titleKey(props.novel, "library")}
+            sharedBounds={titleKey(props.novel, "library")}
+            style={{ ...type.footnote, color: color.inkMuted(), numberOfLines: 1 }}
+          >
+            {props.novel.title ?? "タイトルなし"}
+          </Text>
+          <Text style={{ ...type.name, color: color.onInk(), numberOfLines: 1 }}>
+            {text()?.heading ?? ""}
+          </Text>
+        </BaseButton>
+        <ReadButton label="続きを読む" onPress={readOn} />
+      </View>
     </View>
   );
 }
 
-export function LibraryPage(props: { onOpenExplore?: () => void }) {
+export function LibraryPage(props: {
+  /** The safe area above, which the dark face reaches into. */
+  top: number;
+  /** Whether the status bar lies on the dark face. */
+  onInk: boolean;
+  onInkChange: (over: boolean) => void;
+  onOpenExplore?: () => void;
+}) {
   const sourceFilter = signal("");
   const onlyOngoing = signal(false);
   const genreId = signal("");
@@ -148,48 +234,39 @@ export function LibraryPage(props: { onOpenExplore?: () => void }) {
   };
 
   const view = () => result() ?? { all: [], filtered: [] };
+  /** The work read last. */
   const reading = () =>
     view()
       .all.filter((n) => n.lastEpisodeId)
       .sort((a, b) => (b.viewedAt ?? 0) - (a.viewedAt ?? 0))
       .slice(0, 1);
+  const rows = () => view().filtered.filter((n) => !reading().includes(n));
+  const ink = { height: 0, scrolled: 0 };
+  const moveInk = (moved: Partial<typeof ink>) => {
+    Object.assign(ink, moved);
+    props.onInkChange(ink.height - ink.scrolled > props.top / 2);
+  };
   const error = () =>
     result.error() ? data.toAppError(result.error(), "ライブラリを読み込めませんでした") : null;
 
   return (
     <View style={screen()}>
-      <TabHeader title="ライブラリ">
-        <IconButton
-          icon="search"
-          label="検索"
-          onPress={() =>
-            nav.push({
-              name: "search",
-              query: { source: sourceFilter() === "kakuyomu" ? "kakuyomu" : "narou" },
-            })
-          }
-        />
-        <IconButton
-          icon="sliders-horizontal"
-          label="絞り込み"
-          selected={filterOpen()}
-          expanded={filterOpen()}
-          onPress={() => filterOpen.set(!filterOpen())}
-        />
-      </TabHeader>
       <List
-        each={view().filtered}
+        each={rows()}
         keyExtractor={(n: data.Novel) => `${n.source}:${n.workId}`}
         estimatedItemSize={92}
         style={{ flex: 1 }}
-        contentStyle={{ paddingBottom: space.lg }}
+        contentStyle={{ paddingBottom: space.xxl }}
+        onScroll={(e) => moveInk({ scrolled: e.offset.y })}
         header={
-          <View style={{ paddingBottom: space.lg }}>
-            {reading().map((novel) => (
-              <Resume novel={novel} />
-            ))}
-            <View style={{ paddingHorizontal: space.lg }}>
-              <Segmented
+          <View>
+            <View onLayout={(e) => moveInk({ height: e.bounds.size.height })}>
+              {reading().map((novel) => (
+                <ReadOn novel={novel} top={props.top} />
+              ))}
+            </View>
+            <View style={{ paddingTop: reading().length > 0 ? space.sm : props.top, ...divider() }}>
+              <SiteTabs
                 label="サイトで絞り込み"
                 value={sourceFilter()}
                 onChange={setSource}
@@ -198,18 +275,34 @@ export function LibraryPage(props: { onOpenExplore?: () => void }) {
                   { value: "narou", label: "なろう" },
                   { value: "kakuyomu", label: "カクヨム" },
                 ]}
-              />
+              >
+                <IconButton
+                  icon="search"
+                  label="検索"
+                  onPress={() =>
+                    nav.push({
+                      name: "search",
+                      query: { source: sourceFilter() === "kakuyomu" ? "kakuyomu" : "narou" },
+                    })
+                  }
+                />
+                <IconButton
+                  icon="sliders-horizontal"
+                  label="絞り込み"
+                  selected={filterOpen()}
+                  expanded={filterOpen()}
+                  onPress={() => filterOpen.set(!filterOpen())}
+                />
+              </SiteTabs>
             </View>
             <Disclosure
               open={filterOpen()}
               content={
                 <View
                   style={{
-                    ...finish.card(),
+                    ...divider(),
                     gap: space.md,
-                    marginHorizontal: space.lg,
-                    marginTop: space.md,
-                    paddingTop: space.xs,
+                    paddingHorizontal: space.xs,
                     paddingBottom: space.lg,
                   }}
                 >
@@ -290,16 +383,19 @@ export function LibraryPage(props: { onOpenExplore?: () => void }) {
           </View>
         }
       >
-        {(n: () => data.Novel, i: () => number) => (
-          <NovelTile
-            novel={n()}
-            place="library"
-            first={i() === 0}
-            last={i() === view().filtered.length - 1}
-            action={<NovelActions novel={n()} />}
-          />
-        )}
+        {(n: () => data.Novel) => <LibraryRow novel={n()} />}
       </List>
+      <View
+        style={{
+          position: "absolute",
+          top: 0,
+          left: 0,
+          right: 0,
+          height: props.top,
+          pointerEvents: "none",
+          backgroundColor: props.onInk ? color.ink() : color.bg(),
+        }}
+      />
     </View>
   );
 }

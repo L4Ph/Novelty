@@ -2,15 +2,14 @@ import { Disclosure } from "../ui/Disclosure";
 import { computed, List, signal, Text, View } from "nsh";
 import * as data from "../data";
 import { NovelTile } from "../components/NovelTile";
-import { TabHeader } from "../components/PageHeader";
+import { SiteTabs } from "../components/SiteTabs";
 import { Button, IconButton } from "../ui/Button";
 import { EmptyState } from "../ui/EmptyState";
 import { Loading } from "../ui/Loading";
-import { Segmented } from "../ui/Segmented";
 import { SelectField } from "../ui/SelectField";
 import { SwitchRow } from "../ui/SwitchRow";
 import { Tabs } from "../ui/Tabs";
-import { color, finish, flex1, row, screen, space, type } from "../ui/theme";
+import { color, divider, flex1, row, screen, space, type } from "../ui/theme";
 import { libraryRevision, nav, settings } from "../store";
 
 export function ExplorePage(props: { onOpenLibrary: () => void }) {
@@ -58,7 +57,6 @@ export function ExplorePage(props: { onOpenLibrary: () => void }) {
   });
   /** The list asked for, once some of it is there: until then `loaded` holds the one before. */
   const ranking = () => (loaded()?.key === listKey() ? loaded() : undefined);
-  const point = () => data.RANKING_TYPES[source()].find((t) => t.id === rankingType())?.point;
 
   const libSet = computed(async () => {
     libraryRevision();
@@ -101,7 +99,15 @@ export function ExplorePage(props: { onOpenLibrary: () => void }) {
       </If>
       <If when={!settings().isOfflineMode}>
         <View style={screen()}>
-          <TabHeader title="見つける">
+          <SiteTabs
+            label="サイト"
+            value={source()}
+            onChange={switchSource}
+            options={[
+              { value: "narou", label: "なろう" },
+              { value: "kakuyomu", label: "カクヨム" },
+            ]}
+          >
             <IconButton
               icon="search"
               label="検索"
@@ -114,18 +120,7 @@ export function ExplorePage(props: { onOpenLibrary: () => void }) {
               expanded={filterOpen()}
               onPress={() => filterOpen.set(!filterOpen())}
             />
-          </TabHeader>
-          <View style={{ paddingHorizontal: space.lg }}>
-            <Segmented
-              label="サイト"
-              value={source()}
-              onChange={switchSource}
-              options={[
-                { value: "narou", label: "なろう" },
-                { value: "kakuyomu", label: "カクヨム" },
-              ]}
-            />
-          </View>
+          </SiteTabs>
           <Tabs
             label="ランキング種別"
             value={rankingType()}
@@ -140,11 +135,9 @@ export function ExplorePage(props: { onOpenLibrary: () => void }) {
             content={
               <View
                 style={{
-                  ...finish.card(),
+                  ...divider(),
                   gap: space.md,
-                  marginHorizontal: space.lg,
-                  marginTop: space.sm,
-                  paddingTop: space.xs,
+                  paddingHorizontal: space.xs,
                   paddingBottom: space.lg,
                 }}
               >
@@ -217,7 +210,7 @@ export function ExplorePage(props: { onOpenLibrary: () => void }) {
             keyExtractor={(n: data.Novel) => `${n.source}:${n.workId}`}
             estimatedItemSize={92}
             style={{ flex: 1 }}
-            contentStyle={{ paddingVertical: space.md }}
+            contentStyle={{ paddingBottom: space.xxl }}
             onLoadMore={loadMore}
             loadMoreThreshold={1.5}
             footer={
@@ -240,10 +233,7 @@ export function ExplorePage(props: { onOpenLibrary: () => void }) {
               <NovelTile
                 novel={n()}
                 place="explore"
-                first={i() === 0}
-                last={i() === (ranking()?.novels.length ?? 0) - 1}
                 rank={i() + 1}
-                point={n()[point() ?? "allPoint"]}
                 inLibrary={libSet()?.has(`${n().source}:${n().workId}`) ?? false}
               />
             )}

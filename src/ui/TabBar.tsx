@@ -1,19 +1,7 @@
-import { Text, View } from "nsh";
+import { Text } from "nsh";
 import { Tab, Tabs } from "nsh/base";
 import { Icon, type IconName } from "./Icon";
-import {
-  center,
-  color,
-  dividerTop,
-  EDGE,
-  flex1,
-  focusRing,
-  motion,
-  radius,
-  row,
-  space,
-  type,
-} from "./theme";
+import { center, color, dividerTop, flex1, focusRing, row, space, type } from "./theme";
 
 /** The app's sections along the bottom of the screen. The system's bar has no color of its own to set. */
 export function TabBar<T extends string>(props: {
@@ -31,7 +19,7 @@ export function TabBar<T extends string>(props: {
       style={{
         ...row,
         ...dividerTop(),
-        backgroundColor: color.card(),
+        backgroundColor: color.bg(),
         paddingBottom: props.bottom ?? 0,
       }}
     >
@@ -42,27 +30,13 @@ export function TabBar<T extends string>(props: {
             selected={selected()}
             onPress={() => props.onChange(option.value)}
             accessibilityLabel={option.label}
-            style={{ ...center, ...flex1, gap: space.xs, paddingVertical: space.sm }}
+            style={{ ...center, ...flex1, gap: space.xs, paddingVertical: space.md }}
             hoverStyle={{ backgroundColor: color.rowHover() }}
             activeStyle={{ backgroundColor: color.rowPressed() }}
             focusVisibleStyle={focusRing()}
           >
             <>
-              <View
-                style={{
-                  ...center,
-                  width: 60,
-                  height: 32,
-                  borderRadius: radius.full(),
-                  borderWidth: EDGE,
-                  borderColor: selected() ? color.indicator() : "transparent",
-                  backgroundColor: selected() ? color.accent() : "transparent",
-                  transitionProperty: "colors",
-                  transitionDuration: motion.instant,
-                }}
-              >
-                <Icon name={option.icon} tone={selected() ? "on-primary" : "muted"} />
-              </View>
+              <Icon name={option.icon} tone={selected() ? "default" : "muted"} />
               <Text
                 // The longest label still takes one line of a 320pt screen.
                 maxFontSizeMultiplier={1.3}

@@ -309,12 +309,10 @@ export function SearchPage(props: { query: SearchQuery }) {
                 ) : null
               }
             >
-              {(n: () => data.Novel, i: () => number) => (
+              {(n: () => data.Novel) => (
                 <NovelTile
                   novel={n()}
                   place="search"
-                  first={i() === 0}
-                  last={i() === works().length - 1}
                   inLibrary={libKeys()?.has(`${n().source}:${n().workId}`) ?? false}
                 />
               )}

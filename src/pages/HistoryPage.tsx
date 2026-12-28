@@ -53,8 +53,6 @@ function HistoryRow(props: { item: () => Row }) {
         <NovelTile
           novel={read().novel}
           place="history"
-          first={read().first}
-          last={read().last}
           note={`第${read().novel.lastEpisodeId ?? 1}話・${data.formatTimeHm(read().novel.viewedAt ?? 0)}`}
           onPress={() => resumeWork(read().novel, "history")}
           action={

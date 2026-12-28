@@ -34,8 +34,6 @@ function DownloadRow(props: { item: () => Row; first: boolean; last: boolean }) 
         <NovelTile
           novel={summary().novel}
           place="downloads"
-          first={props.first}
-          last={props.last}
           note={`${summary().totalEpisodes}話中${summary().successCount}話を保存済み`}
         >
           <ProgressBar
@@ -209,14 +207,7 @@ export function DownloadsPage() {
               style={flex1}
               contentStyle={{ paddingTop: space.sm, paddingBottom: insets().bottom + space.xl }}
             >
-              {(s: () => data.DownloadSummary, i: () => number) => (
-                <NovelTile
-                  novel={s().novel}
-                  place="downloads"
-                  first={i() === 0}
-                  last={i() === (completed()?.length ?? 0) - 1}
-                />
-              )}
+              {(s: () => data.DownloadSummary) => <NovelTile novel={s().novel} place="downloads" />}
             </List>
           </If>
         </If>

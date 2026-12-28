@@ -1,6 +1,6 @@
 import { Scroll, Text } from "nsh";
 import { Tab, Tabs as BaseTabs } from "nsh/base";
-import { color, focusRing, row, space, touchTarget, type } from "./theme";
+import { color, divider, focusRing, row, space, touchTarget, type } from "./theme";
 
 /** Horizontal text tabs (ranking types) that share the width; past it, they scroll. */
 export function Tabs(props: {
@@ -13,14 +13,14 @@ export function Tabs(props: {
     <Scroll
       horizontal
       scrollbar={false}
-      style={{ flexGrow: 0 }}
-      contentStyle={{ flexGrow: 1, paddingHorizontal: space.lg }}
+      style={{ flexGrow: 0, ...divider() }}
+      contentStyle={{ flexGrow: 1, paddingHorizontal: space.md }}
     >
       <BaseTabs
         orientation="horizontal"
         accessibilityLabel={props.label}
         style={{ ...row, flexGrow: 1 }}
-        indicatorStyle={{ bottom: 0, height: 2, backgroundColor: color.indicator() }}
+        indicatorStyle={{ bottom: 0, height: 2, backgroundColor: color.fg() }}
       >
         {props.options.map((option) => {
           const selected = props.value === option.value;

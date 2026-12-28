@@ -1,15 +1,29 @@
 import { Clipboard, computed, List, safeAreaInsets, signal, Text, untracked, View } from "nsh";
+import { ContextMenu } from "nsh/base";
 import * as data from "../data";
 import { AppPage } from "../components/AppPage";
+import { ReadButton } from "../components/ReadButton";
 import { Button, IconButton } from "../ui/Button";
 import { RowButton } from "../ui/RowButton";
 import { confirmAction, showError } from "../ui/Dialog";
 import { EmptyState } from "../ui/EmptyState";
+import { Icon, type IconName } from "../ui/Icon";
 import { Loading } from "../ui/Loading";
-import { AppMenuItem, AppMenuSeparator, MenuPopup, MenuTriggerRow } from "../ui/Menu";
+import { AppMenuItem, AppMenuSeparator } from "../ui/Menu";
 import { ProgressBar } from "../ui/ProgressBar";
 import { Surface } from "../ui/Surface";
-import { cardRow, color, control, flex1, radius, row, space, type } from "../ui/theme";
+import {
+  color,
+  control,
+  divider,
+  flex1,
+  motion,
+  popupSurface,
+  prose,
+  row,
+  space,
+  type,
+} from "../ui/theme";
 import {
   addNovelToLibrary,
   deleteEpisodeBody,
@@ -23,6 +37,7 @@ import {
   invalidateLibrary,
   libraryRevision,
   nav,
+  nextPlace,
   removeNovelFromLibrary,
   settings,
   titleKey,
@@ -30,61 +45,109 @@ import {
   type Place,
 } from "../store";
 
-function EpisodeActions(props: {
+/** An episode whose menu a held finger opens. */
+function EpisodeRow(props: {
   episode: data.EpisodeMeta;
+  sharedKey: string;
+  /** Before the one to read on from. */
+  passed: boolean;
+  next: boolean;
   onDownload: () => void;
   onRemove: () => void;
   onRead: () => void;
 }) {
-  const open = signal(false);
-  const close = () => open.set(false);
+  const saved = () => props.episode.isDownloaded === true;
   return (
-    <MenuTriggerRow>
-      <MenuPopup
-        open={open()}
-        onOpenChange={open.set}
-        trigger={
-          <IconButton
-            icon="more-horizontal"
-            label="エピソードの操作"
-            expanded={open()}
-            hasPopup
-            onPress={() => open.set(true)}
-          />
-        }
-      >
-        <If when={props.episode.isDownloaded === true}>
-          <AppMenuItem
-            label="ダウンロードを削除"
-            icon="trash-2"
-            destructive
-            onSelect={() => {
-              close();
-              props.onRemove();
+    <ContextMenu
+      popupStyle={popupSurface()}
+      backdropStyle={{ backgroundColor: color.overlay() }}
+      trigger={
+        <View
+          testID={props.sharedKey}
+          sharedBounds={props.sharedKey}
+          style={{ ...divider(), backgroundColor: color.bg() }}
+        >
+          <RowButton
+            onPress={props.onRead}
+            accessibilityLabel={`${data.episodeTitle(props.episode.index, props.episode.subtitle)}${props.next ? "、続き" : ""}${saved() ? "、保存済み" : ""}`}
+            style={{
+              ...row,
+              alignItems: "baseline",
+              gap: space.md,
+              paddingHorizontal: space.page,
+              paddingVertical: space.md,
             }}
-          />
-        </If>
-        <If when={props.episode.isDownloaded !== true}>
-          <AppMenuItem
-            label="ダウンロード"
-            icon="download"
-            onSelect={() => {
-              close();
-              props.onDownload();
-            }}
-          />
-        </If>
-        <AppMenuSeparator />
+          >
+            <>
+              <Text
+                style={{
+                  ...type.name,
+                  ...flex1,
+                  color: props.passed ? color.mutedFg() : color.fg(),
+                  numberOfLines: 2,
+                }}
+              >
+                {data.episodeTitle(props.episode.index, props.episode.subtitle)}
+              </Text>
+              {props.next ? (
+                <Text style={{ ...type.footnote, fontWeight: 600, color: color.primary() }}>
+                  続き
+                </Text>
+              ) : null}
+              {saved() ? (
+                <Text style={{ ...type.caption, color: color.mutedFg() }}>保存済み</Text>
+              ) : null}
+            </>
+          </RowButton>
+        </View>
+      }
+    >
+      <If when={saved()}>
         <AppMenuItem
-          label="読む"
-          icon="book-open"
-          onSelect={() => {
-            close();
-            props.onRead();
-          }}
+          label="ダウンロードを削除"
+          icon="trash-2"
+          destructive
+          onSelect={props.onRemove}
         />
-      </MenuPopup>
-    </MenuTriggerRow>
+      </If>
+      <If when={!saved()}>
+        <AppMenuItem label="ダウンロード" icon="download" onSelect={props.onDownload} />
+      </If>
+      <AppMenuSeparator />
+      <AppMenuItem label="読む" icon="book-open" onSelect={props.onRead} />
+    </ContextMenu>
+  );
+}
+
+/** One of the two things to do with a work beside reading it. */
+function WorkAction(props: {
+  label: string;
+  accessibilityLabel?: string;
+  icon: IconName;
+  on?: boolean;
+  disabled?: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <RowButton
+      onPress={props.onPress}
+      disabled={props.disabled}
+      accessibilityLabel={props.accessibilityLabel ?? props.label}
+      style={{ ...row, ...flex1, justifyContent: "center", gap: space.sm, minHeight: 56 }}
+    >
+      <>
+        <Icon name={props.icon} size="sm" tone={props.on === true ? "primary" : "default"} />
+        <Text
+          style={{
+            ...type.footnote,
+            fontWeight: 600,
+            color: props.on === true ? color.primary() : color.fg(),
+          }}
+        >
+          {props.label}
+        </Text>
+      </>
+    </RowButton>
   );
 }
 
@@ -247,8 +310,19 @@ export function DetailPage(props: {
   const totalEpisodes = () => detail()?.novel?.generalAllNo ?? 0;
   const episodes = () => detail()?.episodes ?? [];
   const hasMoreEpisodes = () => !isShort() && episodes().length < totalEpisodes();
-  /** The episode the user stopped at. */
-  const isNext = (e: data.EpisodeMeta) => e.index === detail()?.lastReadEpisode;
+  /** Where the user stopped; unset when nothing is read. */
+  const place = computed(() => {
+    nav.routes(); // Coming back from the reader, the place is another.
+    const last = detail()?.lastReadEpisode;
+    return last ? nextPlace(props, last, totalEpisodes()) : null;
+  });
+  /** As the library counts it: 0 as well when nothing is read. */
+  const unread = () => {
+    const last = detail()?.lastReadEpisode;
+    return last ? totalEpisodes() - last : 0;
+  };
+  const isNext = (e: data.EpisodeMeta) => e.index === place()?.episode;
+  const scrolled = signal(0);
   const progress = () => downloadState(props.source, props.workId);
   const saving = () => progress()?.isDownloading === true;
   const offline = () => settings().isOfflineMode;
@@ -321,16 +395,19 @@ export function DetailPage(props: {
             refreshPending() ? "更新中…" : "",
           ]
             .filter((part) => part)
-            .join("・")}
+            .join("　")}
         </Text>
       </View>
     );
   };
 
-  const readLabel = () => {
-    if (isShort()) return "読む";
-    const last = detail()?.lastReadEpisode;
-    return last ? `第${last}話から読む` : "第1話を読む";
+  const readOn = () => read(isShort() ? 1 : (place()?.episode ?? 1), props.place);
+  const from = () => (place() ? "続きから" : "はじめから");
+  /** What a press on the dark face reads. */
+  const nextTitle = () => {
+    if (isShort()) return from();
+    const index = place()?.episode ?? 1;
+    return data.episodeTitle(index, episodes().find((e) => e.index === index)?.subtitle);
   };
 
   const body = () => {
@@ -338,28 +415,32 @@ export function DetailPage(props: {
     const n = d?.novel;
     if (!n) return null;
     return (
-      <View style={{ gap: space.lg }}>
-        <Button
-          label={readLabel()}
-          icon="book-open"
-          onPress={() => read(isShort() ? 1 : (d?.lastReadEpisode ?? 1), props.place)}
-        />
-        <View style={{ ...row, gap: space.sm }}>
-          <Button
-            label={d?.inLibrary === true ? "登録済み" : "登録する"}
+      <View>
+        <View style={{ ...row, gap: space.lg, padding: space.page, backgroundColor: color.ink() }}>
+          <View style={{ ...flex1, gap: space.xs }}>
+            <Text style={{ ...type.footnote, color: color.inkMuted() }}>
+              {isShort() ? "短編" : from()}
+            </Text>
+            <Text style={{ ...type.name, color: color.onInk(), numberOfLines: 2 }}>
+              {nextTitle()}
+            </Text>
+          </View>
+          <ReadButton label={`${nextTitle()}${isShort() ? "" : "を"}読む`} onPress={readOn} />
+        </View>
+        <View style={{ ...row, ...divider() }}>
+          <WorkAction
+            label={d?.inLibrary === true ? "ライブラリにあり" : "ライブラリに追加"}
             accessibilityLabel={d?.inLibrary === true ? "ライブラリ登録済み" : "ライブラリに追加"}
-            variant="outline"
             icon="heart"
-            style={flex1}
+            on={d?.inLibrary === true}
             onPress={() => {
               void toggleLibrary();
             }}
           />
-          <Button
+          <View style={{ width: 1, height: space.xl, backgroundColor: color.border() }} />
+          <WorkAction
             label={saving() ? "保存を停止" : "すべて保存"}
-            variant="outline"
             icon={saving() ? "x" : "download"}
-            style={flex1}
             disabled={offline() && !saving()}
             onPress={() => {
               if (saving()) {
@@ -371,104 +452,101 @@ export function DetailPage(props: {
             }}
           />
         </View>
-        {offline() ? (
-          <Text style={{ ...type.footnote, color: color.mutedFg() }}>
-            オフラインモード中はダウンロードできません
-          </Text>
-        ) : null}
-        {progress() ? (
-          <View style={{ gap: space.xs }}>
-            <ProgressBar
-              value={
-                (progress()?.total ?? 0) > 0
-                  ? ((progress()?.current ?? 0) / (progress()?.total ?? 1)) * 100
-                  : 0
-              }
-              label="ダウンロード進捗"
-            />
-            <Text style={{ ...type.caption, color: color.mutedFg() }}>
-              {`${progress()?.current ?? 0} / ${progress()?.total ?? 0} 話`}
+        <View style={{ gap: space.xl, padding: space.page, paddingTop: space.xl }}>
+          {offline() ? (
+            <Text style={{ ...type.footnote, color: color.mutedFg() }}>
+              オフラインモード中はダウンロードできません
             </Text>
-            {progress()?.error ? (
-              <Text
-                role="alert"
-                accessibilityLiveRegion="assertive"
-                style={{ ...type.caption, color: color.destructive() }}
-              >
-                {progress()?.error}
+          ) : null}
+          {progress() ? (
+            <View style={{ gap: space.xs }}>
+              <ProgressBar
+                value={
+                  (progress()?.total ?? 0) > 0
+                    ? ((progress()?.current ?? 0) / (progress()?.total ?? 1)) * 100
+                    : 0
+                }
+                label="ダウンロード進捗"
+              />
+              <Text style={{ ...type.caption, color: color.mutedFg() }}>
+                {`${progress()?.current ?? 0} / ${progress()?.total ?? 0} 話`}
               </Text>
-            ) : null}
-          </View>
-        ) : null}
-        {n.keyword ? (
-          <View style={{ ...row, flexWrap: "wrap", gap: space.sm }}>
-            {n.keyword
-              .split(" ")
-              .filter((k) => k.length > 0)
-              .map((k) => (
+              {progress()?.error ? (
                 <Text
-                  style={{
-                    ...type.caption,
-                    borderRadius: radius.sm(),
-                    backgroundColor: color.muted(),
-                    paddingHorizontal: space.sm,
-                    paddingVertical: space.xs,
-                    color: color.mutedFg(),
-                  }}
+                  role="alert"
+                  accessibilityLiveRegion="assertive"
+                  style={{ ...type.caption, color: color.destructive() }}
                 >
-                  {k}
+                  {progress()?.error}
                 </Text>
-              ))}
-          </View>
-        ) : null}
-        {n.story ? (
-          <View style={{ gap: space.xs }}>
-            {!isShort() ? (
+              ) : null}
+            </View>
+          ) : null}
+          {n.story ? (
+            <View style={{ gap: space.xs }}>
               <Text
-                role="header"
-                accessibilityLevel={2}
-                style={{ ...type.callout, fontWeight: 600, color: color.fg() }}
+                style={{
+                  ...prose,
+                  color: color.fg(),
+                  numberOfLines: isShort() || storyExpanded() ? undefined : 5,
+                }}
               >
-                あらすじ
+                {n.story}
               </Text>
-            ) : null}
-            <Text
-              style={{
-                ...type.body,
-                lineHeight: 26,
-                color: color.fg(),
-                numberOfLines: isShort() || storyExpanded() ? undefined : 5,
-              }}
-            >
-              {n.story}
+              {!isShort() ? (
+                <View style={{ alignItems: "flex-start", marginLeft: -control.sm.paddingX }}>
+                  <Button
+                    label={storyExpanded() ? "閉じる" : "すべて表示"}
+                    variant="ghost"
+                    size="sm"
+                    onPress={() => storyExpanded.set(!storyExpanded())}
+                  />
+                </View>
+              ) : null}
+            </View>
+          ) : null}
+          {n.keyword ? (
+            <Text style={{ ...type.footnote, lineHeight: 22, color: color.mutedFg() }}>
+              {n.keyword
+                .split(" ")
+                .filter((k) => k.length > 0)
+                .join("　")}
             </Text>
-            {!isShort() ? (
-              <View style={{ alignItems: "flex-end" }}>
-                <Button
-                  label={storyExpanded() ? "閉じる" : "すべて表示"}
-                  variant="ghost"
-                  size="sm"
-                  onPress={() => storyExpanded.set(!storyExpanded())}
-                />
-              </View>
-            ) : null}
-          </View>
-        ) : null}
+          ) : null}
+        </View>
       </View>
     );
   };
 
   /** Made anew for each header that shows it: one element is in one place only. */
-  const headerRight = () => (
-    <IconButton icon="copy" label="作品情報をコピー" onPress={copyInfo} />
-  );
+  const headerRight = () => <IconButton icon="copy" label="作品情報をコピー" onPress={copyInfo} />;
 
   const ready = () => detailError() === null && Boolean(detail()?.novel);
   const initialLoading = () =>
     detailError() === null && !ready() && (detail.loading() || refreshPending());
 
   return (
-    <AppPage title={title()} headerRight={headerRight()} shared>
+    <AppPage
+      title={title()}
+      // The page starts with its title; the bar repeats it once that is out of sight.
+      headerTitle={
+        <Text
+          accessibilityElementsHidden={scrolled() < 96}
+          style={{
+            ...type.name,
+            color: color.fg(),
+            numberOfLines: 1,
+            opacity: scrolled() < 96 ? 0 : 1,
+            transitionProperty: "opacity",
+            transitionDuration: motion.fast,
+          }}
+        >
+          {title()}
+        </Text>
+      }
+      headerRight={headerRight()}
+      shared
+    >
       <If when={detailError() !== null}>
         <EmptyState
           icon="circle-alert"
@@ -498,38 +576,55 @@ export function DetailPage(props: {
           estimatedItemSize={64}
           style={{ flex: 1 }}
           contentStyle={{ paddingBottom: insets().bottom + space.xl }}
+          onScroll={(e) => scrolled.set(e.offset.y)}
           header={
             <View>
-              <View style={{ gap: space.lg, padding: space.lg }}>
+              <View
+                style={{
+                  gap: space.lg,
+                  paddingHorizontal: space.page,
+                  paddingTop: space.sm,
+                  paddingBottom: space.xl,
+                }}
+              >
                 {notices()}
                 <View style={{ gap: space.sm }}>
                   {/* There from the first frame, before the page has loaded: the title lands here. */}
                   <Text
                     testID={titleKey(props, props.place)}
                     sharedBounds={titleKey(props, props.place)}
-                    style={{ ...type.headline, color: color.fg(), numberOfLines: 3 }}
+                    style={{ ...type.headline, color: color.fg(), numberOfLines: 5 }}
                   >
                     {title()}
                   </Text>
                   {byline()}
                 </View>
-                {body()}
               </View>
+              {body()}
               {initialLoading() ? <Loading /> : null}
               {ready() && !isShort() ? (
-                <Text
-                  role="header"
-                  accessibilityLevel={2}
+                <View
                   style={{
-                    ...type.callout,
-                    fontWeight: 600,
-                    color: color.fg(),
-                    paddingHorizontal: space.lg,
+                    ...row,
+                    ...divider(),
+                    alignItems: "baseline",
+                    paddingHorizontal: space.page,
                     paddingBottom: space.md,
                   }}
                 >
-                  目次
-                </Text>
+                  <Text
+                    role="header"
+                    accessibilityLevel={2}
+                    style={{ ...type.callout, ...flex1, fontWeight: 600, color: color.fg() }}
+                  >
+                    目次
+                  </Text>
+                  {unread() > 0 ? (
+                    <Text style={{ ...type.caption, color: color.mutedFg() }}>
+                      {`残り${unread()}話`}
+                    </Text>
+                  ) : null}
+                </View>
               ) : null}
             </View>
           }
@@ -547,68 +642,20 @@ export function DetailPage(props: {
             ) : null
           }
         >
-          {(e: () => data.EpisodeMeta, i: () => number) => (
-            <View
-              testID={episodeKey(props, e().index)}
-              sharedBounds={episodeKey(props, e().index)}
-              style={{
-                ...row,
-                ...cardRow(i() === 0, i() === episodes().length - 1),
-                ...(isNext(e()) ? { backgroundColor: color.muted() } : {}),
+          {(e: () => data.EpisodeMeta) => (
+            <EpisodeRow
+              episode={e()}
+              sharedKey={episodeKey(props, e().index)}
+              passed={e().index < (place()?.episode ?? 1)}
+              next={isNext(e())}
+              onDownload={() => {
+                void downloadOne(e());
               }}
-            >
-              <RowButton
-                onPress={() => read(e().index)}
-                accessibilityLabel={`${data.episodeTitle(e().index, e().subtitle)}${isNext(e()) ? "、続き" : ""}${e().isDownloaded === true ? "、保存済み" : ""}`}
-                style={{
-                  ...flex1,
-                  ...row,
-                  gap: space.md,
-                  minHeight: 56,
-                  paddingLeft: space.lg,
-                  paddingVertical: space.sm,
-                }}
-              >
-                <>
-                  <Text style={{ ...type.footnote, minWidth: 28, color: color.mutedFg() }}>
-                    {e().index}
-                  </Text>
-                  <View style={{ ...flex1, gap: 2 }}>
-                    <Text
-                      style={{
-                        ...(isNext(e()) ? type.bodyStrong : type.body),
-                        color: color.fg(),
-                        numberOfLines: 2,
-                      }}
-                    >
-                      {e().subtitle ?? "タイトルなし"}
-                    </Text>
-                    {e().update || e().isDownloaded === true ? (
-                      <Text style={{ ...type.caption, color: color.mutedFg() }}>
-                        {[e().update, e().isDownloaded === true ? "保存済み" : ""]
-                          .filter((part) => part)
-                          .join("・")}
-                      </Text>
-                    ) : null}
-                  </View>
-                  {isNext(e()) ? (
-                    <Text style={{ ...type.footnote, fontWeight: 600, color: color.primary() }}>
-                      続き
-                    </Text>
-                  ) : null}
-                </>
-              </RowButton>
-              <EpisodeActions
-                episode={e()}
-                onDownload={() => {
-                  void downloadOne(e());
-                }}
-                onRemove={() => {
-                  void removeOne(e());
-                }}
-                onRead={() => read(e().index)}
-              />
-            </View>
+              onRemove={() => {
+                void removeOne(e());
+              }}
+              onRead={() => read(e().index)}
+            />
           )}
         </List>
       </If>

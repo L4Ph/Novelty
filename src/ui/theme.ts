@@ -1,3 +1,4 @@
+import mincho from "../../assets/fonts/GenEiKoburiMin6-R.ttf";
 import { colorScheme, platform, token, type InputStyle, type TextStyle, type ViewStyle } from "nsh";
 
 /**
@@ -56,6 +57,10 @@ export const color = {
   iconDestructive: () => token("icon-destructive"),
   iconSuccess: () => token("icon-success"),
   iconWarning: () => token("icon-warning"),
+  /** The one dark face of a screen: the words to read on from. */
+  ink: () => token("ink"),
+  onInk: () => token("ink-foreground"),
+  inkMuted: () => token("ink-muted"),
   readerBg: () => token("reader-background"),
   readerFg: () => token("reader-foreground"),
   readerRuby: () => token("reader-ruby"),
@@ -70,8 +75,8 @@ export const radius = {
   full: () => token("radius-full"),
 };
 
-/** 4pt spacing scale. A screen's left and right margin is always `lg`. */
-export const space = { xxs: 2, xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
+/** 4pt spacing scale. The left and right margin of a page without frames is `page`. */
+export const space = { xxs: 2, xs: 4, sm: 8, md: 12, lg: 16, page: 20, xl: 24, xxl: 32 } as const;
 
 /** Typography scale: 12/13/15/17/20/24/28 with matching line heights. */
 export const type = {
@@ -79,11 +84,28 @@ export const type = {
   footnote: { fontSize: 13, lineHeight: 18 },
   body: { fontSize: 15, lineHeight: 22 },
   bodyStrong: { fontSize: 15, lineHeight: 22, fontWeight: 600 },
+  /** A work or an episode in a row. */
+  name: { fontSize: 16, lineHeight: 24, fontWeight: 500 },
   callout: { fontSize: 17, lineHeight: 24 },
   title: { fontSize: 20, lineHeight: 28, fontWeight: 600 },
   headline: { fontSize: 24, lineHeight: 32, fontWeight: 700 },
   display: { fontSize: 28, lineHeight: 36, fontWeight: 700 },
 } as const satisfies Record<string, TextStyle>;
+
+/** The reader's mincho, for what is read as prose: the text and the synopsis. Titles are names, in the sans. */
+export const prose = {
+  fontFamily: mincho,
+  fontSize: 16,
+  lineHeight: 29,
+} as const satisfies TextStyle;
+
+/** The number a row is looked at for. */
+export const figure = {
+  fontSize: 20,
+  lineHeight: 26,
+  fontWeight: 600,
+  fontVariant: ["tabular-nums"],
+} satisfies TextStyle;
 
 /** System touch target: iOS 44pt, Android 48dp. */
 export const touchTarget = platform.os === "android" ? 48 : 44;

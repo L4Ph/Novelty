@@ -18,9 +18,9 @@ const TABS: { value: TabId; label: string; icon: IconName }[] = [
   { value: "more", label: "もっと", icon: "more-horizontal" },
 ];
 
-const tabStyle = (selected: boolean) => ({
+const tabStyle = (selected: boolean, top = 0) => ({
   position: "absolute" as const,
-  top: 0,
+  top,
   left: 0,
   right: 0,
   bottom: 0,
@@ -34,6 +34,7 @@ const tabStyle = (selected: boolean) => ({
 
 export function HomePage() {
   const active = signal<TabId>("library");
+  const onInk = signal(false);
   const insets = safeAreaInsets();
   let held = { top: 0, bottom: 0 };
   // The reader takes the status bar away as it comes in, and this page must not jump below it.
@@ -44,33 +45,42 @@ export function HomePage() {
   const title = () => TABS.find((t) => t.value === active())?.label ?? "Novelty";
 
   return (
-    <AppPage title={title()} headerVisible={false}>
-      <View style={{ ...flex1, position: "relative", marginTop: edges().top }}>
+    <AppPage
+      title={title()}
+      headerVisible={false}
+      statusBarLight={active() === "library" && onInk()}
+    >
+      <View style={{ ...flex1, position: "relative" }}>
         <View
           accessibilityElementsHidden={active() !== "library"}
           importantForAccessibility={active() === "library" ? "auto" : "no-hide-descendants"}
           style={tabStyle(active() === "library")}
         >
-          <LibraryPage onOpenExplore={() => active.set("explore")} />
+          <LibraryPage
+            top={edges().top}
+            onInk={onInk()}
+            onInkChange={onInk.set}
+            onOpenExplore={() => active.set("explore")}
+          />
         </View>
         <View
           accessibilityElementsHidden={active() !== "explore"}
           importantForAccessibility={active() === "explore" ? "auto" : "no-hide-descendants"}
-          style={tabStyle(active() === "explore")}
+          style={tabStyle(active() === "explore", edges().top)}
         >
           <ExplorePage onOpenLibrary={() => active.set("library")} />
         </View>
         <View
           accessibilityElementsHidden={active() !== "history"}
           importantForAccessibility={active() === "history" ? "auto" : "no-hide-descendants"}
-          style={tabStyle(active() === "history")}
+          style={tabStyle(active() === "history", edges().top)}
         >
           <HistoryPage />
         </View>
         <View
           accessibilityElementsHidden={active() !== "more"}
           importantForAccessibility={active() === "more" ? "auto" : "no-hide-descendants"}
-          style={tabStyle(active() === "more")}
+          style={tabStyle(active() === "more", edges().top)}
         >
           <MorePage />
         </View>
