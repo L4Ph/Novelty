@@ -1,9 +1,9 @@
 //! Episode body retrieval, cache and download repository.
 
 import { Db, Parsers } from "novelty-native";
-import { HYBRID_EMPTY, isDownloadedContent } from "./content";
+import { isDownloadedContent } from "./content";
 import { NotFoundError, OfflineError, RetrievalError } from "./errors";
-import { fetchText, fetchTocPage, novelDetail, parseJson } from "./novels";
+import { completeToc, fetchText, fetchTocPage, novelDetail, parseJson } from "./novels";
 import type {
   DownloadSummary,
   EpisodeContent,
@@ -91,28 +91,11 @@ export async function loadEpisodeContent(
     );
     return { hybrid: fetched.hybrid };
   } catch (e) {
-    if (e instanceof RetrievalError || e instanceof NotFoundError) {
-      if (hasCache) {
-        return {
-          hybrid: cached.content as string,
-          fallback: "最新のエピソードを取得できませんでした。キャッシュを表示しています。",
-        };
-      }
-      try {
-        await Db.saveEpisode(
-          source,
-          workId,
-          episode.index,
-          HYBRID_EMPTY,
-          revised,
-          null,
-          null,
-          null,
-        );
-      } catch (saveError) {
-        console.log("save failure", saveError);
-      }
-      throw e;
+    if (hasCache && (e instanceof RetrievalError || e instanceof NotFoundError)) {
+      return {
+        hybrid: cached.content as string,
+        fallback: "最新の本文を取得できませんでした。保存済みの本文を表示しています。",
+      };
     }
     throw e;
   }
@@ -146,23 +129,7 @@ export async function downloadSingleEpisode(
     );
     return true;
   } catch (e) {
-    if (e instanceof RetrievalError || e instanceof NotFoundError) {
-      try {
-        await Db.saveEpisode(
-          source,
-          workId,
-          episode.index,
-          HYBRID_EMPTY,
-          revised,
-          null,
-          null,
-          null,
-        );
-      } catch (saveError) {
-        console.log("save failure", saveError);
-      }
-      return false;
-    }
+    if (e instanceof RetrievalError || e instanceof NotFoundError) return false;
     throw e;
   }
 }
@@ -179,14 +146,9 @@ export async function downloadNovel(
   let success = 0;
   let failures = 0;
   try {
-    let list = episodes;
-    if (!list.length) {
-      list = await fetchTocPage(source, workId, 1, novel);
-    }
-    const revisedMap: Record<number, string | null> = {};
-    for (const ep of list) revisedMap[ep.index] = ep.revised ?? null;
+    const known = await completeToc(novel, episodes);
     for (let i = 1; i <= total; i += 1) {
-      const meta = list.find((e) => e.index === i) ?? { index: i, revised: revisedMap[i] ?? null };
+      const meta = known.get(i) ?? { index: i };
       const ok = await downloadSingleEpisode(source, workId, meta, novel);
       if (ok) success += 1;
       else failures += 1;

@@ -18,6 +18,7 @@ import {
   downloadState,
   downloadsRevision,
   episodeKey,
+  historyRevision,
   invalidateDownloads,
   invalidateLibrary,
   libraryRevision,
@@ -125,6 +126,7 @@ export function DetailPage(props: {
   const detail = computed(async () => {
     libraryRevision();
     downloadsRevision();
+    historyRevision(); // Where the user stopped.
     return await data.novelDetail(props.source, props.workId);
   });
 
@@ -133,14 +135,13 @@ export function DetailPage(props: {
     const d = detail();
     const total = d?.novel?.generalAllNo ?? 0;
     if (offline || !d || d.episodes.length >= total) return;
-    // The sites' tables of contents come 100 episodes to a page.
-    const next = Math.floor(d.episodes.length / 100) + 1;
+    const next = data.tocPageOf(data.firstMissing(d.episodes));
     try {
       const episodes = await data.fetchTocPage(props.source, props.workId, next, d.novel);
       if (episodes.length) await data.saveToc(props.source, props.workId, episodes);
       invalidateDownloads();
     } catch (e) {
-      await showError(data.toAppError(e, `ページ ${next} の更新に失敗しました`));
+      await showError(data.toAppError(e, "目次の続きを取得できませんでした"));
     }
   };
 
@@ -272,7 +273,7 @@ export function DetailPage(props: {
         {isPrivate ? (
           <Surface tone="destructive-subtle" style={{ borderColor: color.destructive() }}>
             <Text style={{ ...type.footnote, color: color.destructive() }}>
-              この作品は非公開・削除されているため、新しいデータを取得できません。キャッシュから表示しています。
+              この作品は非公開・削除されているため、新しいデータを取得できません。保存済みの情報を表示しています。
             </Text>
           </Surface>
         ) : null}
@@ -280,7 +281,7 @@ export function DetailPage(props: {
           <Surface tone="warning-subtle" style={{ gap: space.sm }}>
             <Text style={{ ...type.footnote, color: color.fg() }}>
               {refresh()?.hasCache === true
-                ? "最新の作品情報を取得できませんでした。キャッシュを表示しています。"
+                ? "最新の作品情報を取得できませんでした。保存済みの情報を表示しています。"
                 : (refresh()?.error.message ?? "")}
             </Text>
             <View style={{ ...row, justifyContent: "flex-end" }}>
@@ -438,7 +439,7 @@ export function DetailPage(props: {
             {!isShort() ? (
               <View style={{ alignItems: "flex-end" }}>
                 <Button
-                  label={storyExpanded() ? "閉じる" : "もっと読む"}
+                  label={storyExpanded() ? "閉じる" : "すべて表示"}
                   variant="ghost"
                   size="sm"
                   onPress={() => storyExpanded.set(!storyExpanded())}
@@ -527,7 +528,7 @@ export function DetailPage(props: {
             hasMoreEpisodes() ? (
               <View style={{ alignItems: "center", padding: space.lg }}>
                 <Button
-                  label="もっと見る"
+                  label={`${data.firstMissing(episodes())}話以降を表示`}
                   variant="outline"
                   onPress={() => {
                     void loadMoreEpisodes();

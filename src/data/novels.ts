@@ -65,6 +65,18 @@ export async function fetchNovelInfo(source: Source, workId: string): Promise<No
   return parseJson("カクヨム作品", () => JSON.parse(Parsers.kakuyomuWork(html, workId)) as Novel);
 }
 
+const TOC_PAGE = 100;
+
+/** The page of Narou's table of contents an episode is on. */
+export const tocPageOf = (episode: number): number => Math.ceil(episode / TOC_PAGE);
+
+/** The first episode missing from a saved table of contents. */
+export const firstMissing = (episodes: EpisodeMeta[]): number => {
+  const gap = episodes.findIndex((e, i) => e.index !== i + 1);
+  return (gap < 0 ? episodes.length : gap) + 1;
+};
+
+/** A page of Narou's table of contents; Kakuyomu gives all of it at once, whatever the page. */
 export async function fetchTocPage(
   source: Source,
   workId: string,
@@ -91,12 +103,24 @@ export async function fetchTocPage(
   const tocHtml = await fetchText(
     `https://kakuyomu.jp/works/${workId}/episodes/${first}/episode_sidebar`,
   );
-  const all = parseJson(
-    "カクヨム目次",
-    () => JSON.parse(Parsers.kakuyomuToc(tocHtml)) as EpisodeMeta[],
-  );
-  const start = (page - 1) * 100;
-  return all.slice(start, start + 100);
+  return parseJson("カクヨム目次", () => JSON.parse(Parsers.kakuyomuToc(tocHtml)) as EpisodeMeta[]);
+}
+
+/** Saves what is missing of a work's table of contents, and gives all of it by number. */
+export async function completeToc(
+  novel: Novel,
+  episodes: EpisodeMeta[],
+): Promise<Map<number, EpisodeMeta>> {
+  const total = novel.generalAllNo ?? episodes.length;
+  const known = new Map(episodes.map((e) => [e.index, e]));
+  for (let page = 1; page <= Math.max(1, tocPageOf(total)); page += 1) {
+    const size = Math.max(1, Math.min(TOC_PAGE, total - (page - 1) * TOC_PAGE));
+    if ([...known.keys()].filter((i) => tocPageOf(i) === page).length >= size) continue;
+    const found = await fetchTocPage(novel.source, novel.workId, page, novel);
+    await saveToc(novel.source, novel.workId, found);
+    for (const e of found) known.set(e.index, e);
+  }
+  return known;
 }
 
 export async function fetchAuthorNovels(userId: number): Promise<Novel[]> {
@@ -104,8 +128,7 @@ export async function fetchAuthorNovels(userId: number): Promise<Novel[]> {
     userid: String(userId),
     out: "json",
     of: NAROU_OF,
-    lim: "20",
-    st: "1",
+    lim: "500", // The most the API gives.
   });
   const text = await fetchText(`https://api.syosetu.com/novelapi/api/?${params.toString()}`);
   const result = parseJson(

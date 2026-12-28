@@ -84,7 +84,7 @@ export async function downloadNovel(
   } catch (e) {
     setDownloadState({
       ...base,
-      current: 0,
+      current: downloadState(novel.source, novel.workId)?.current ?? 0,
       isDownloading: false,
       error: data.toAppError(e, "ダウンロードに失敗しました").message,
     });

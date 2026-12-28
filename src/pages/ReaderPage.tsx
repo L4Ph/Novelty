@@ -13,6 +13,7 @@ import {
   token,
   untracked,
   View,
+  windowSize,
   type CanvasRenderingContext2D,
 } from "nsh";
 import { Typesetter } from "novelty-native";
@@ -22,8 +23,16 @@ import { AppPage } from "../components/AppPage";
 import { Button, IconButton } from "../ui/Button";
 import { EmptyState } from "../ui/EmptyState";
 import { Loading } from "../ui/Loading";
-import { color, flex1, motion, radius, row, space, type } from "../ui/theme";
-import { episodeKey, nav, recordReadingHistory, settings, titleKey, type Place } from "../store";
+import { color, divider, flex1, motion, radius, row, space, type } from "../ui/theme";
+import {
+  episodeKey,
+  invalidateDownloads,
+  nav,
+  recordReadingHistory,
+  settings,
+  titleKey,
+  type Place,
+} from "../store";
 
 interface TextOp {
   t: string;
@@ -63,13 +72,37 @@ export function ReaderPage(props: {
   const pageFlip = () => settings().isVertical && settings().isPageFlip;
   const sr = screenReaderEnabled;
   const insets = safeAreaInsets();
+  /**
+   * The top of the paper. The status bar adds to the inset while it shows, over the paper: it keeps
+   * the least there was at this width, so that no line moves for it.
+   */
+  let top = { width: 0, inset: 0 };
+  const paperTop = computed(() => {
+    const { width } = windowSize();
+    const inset = insets().top;
+    top = { width, inset: width === top.width && !sr() ? Math.min(top.inset, inset) : inset };
+    return top.inset;
+  });
 
   const loaded = computed(async () => {
     const src = props.source;
     const wid = props.workId;
     const ep = episode();
     const st = untracked(() => settings());
-    const d = await data.novelDetail(src, wid);
+    let d = await data.novelDetail(src, wid);
+    if (!st.isOfflineMode && d.novel && !d.episodes.some((e) => e.index === ep)) {
+      try {
+        await data.saveToc(
+          src,
+          wid,
+          await data.fetchTocPage(src, wid, data.tocPageOf(ep), d.novel),
+        );
+        d = await data.novelDetail(src, wid);
+        invalidateDownloads();
+      } catch (e) {
+        console.log("toc failed", e); // The number alone still finds most bodies.
+      }
+    }
     const meta = d.episodes.find((e) => e.index === ep) ?? { index: ep };
     let hybrid = "";
     let error: data.AppError | null = null;
@@ -92,19 +125,18 @@ export function ReaderPage(props: {
       episode: ep,
       novel: d.novel,
       episodes: d.episodes,
-      subtitle: meta.subtitle ?? "",
       content: hybrid,
       error,
       fallback,
     };
   });
 
-  const content = () => loaded()?.content ?? "";
-  const subtitle = () => loaded()?.subtitle ?? "";
-  const error = () => loaded()?.error ?? null;
+  /** The episode turned to, once it is there: until then `loaded` holds the one before. */
+  const current = () => (loaded()?.episode === episode() ? loaded() : undefined);
+  const content = () => current()?.content ?? "";
+  const error = () => current()?.error ?? null;
   const novel = () => loaded()?.novel ?? null;
-  const episodes = () => loaded()?.episodes ?? [];
-  const fallback = () => loaded()?.fallback ?? null;
+  const fallback = () => current()?.fallback ?? null;
 
   const page = linkedSignal(() => {
     episode();
@@ -148,32 +180,25 @@ export function ReaderPage(props: {
     Math.max(0, Math.min(maxScroll(), userScroll() ?? maxScroll())),
   );
 
-  const title = () => {
+  const titleOf = (index: number) => {
     const n = novel();
     if (n?.novelType === 2) return n.title ?? props.workId;
-    return data.episodeTitle(episode(), subtitle());
+    return data.episodeTitle(index, loaded()?.episodes.find((e) => e.index === index)?.subtitle);
   };
+  const title = () => titleOf(episode());
 
-  const episodeIndex = () => episodes().findIndex((e) => e.index === episode());
-  const canPrevEpisode = () => episodeIndex() > 0;
-  const canNextEpisode = () => {
-    const idx = episodeIndex();
-    return idx >= 0 && idx < episodes().length - 1;
-  };
+  /** The saved table of contents may end before the work does. */
+  const lastEpisode = () =>
+    Math.max(novel()?.generalAllNo ?? 0, loaded()?.episodes.at(-1)?.index ?? 0);
+  const canPrevEpisode = () => loaded() !== undefined && episode() > 1;
+  const canNextEpisode = () => episode() < lastEpisode();
 
-  const moveEpisode = (delta: number) => {
-    const list = episodes();
-    const idx = list.findIndex((e) => e.index === episode());
-    if (idx < 0) return;
-    const next = list[idx + delta];
-    if (!next) return;
-    const n = novel();
-    let nextTitle = `第${next.index}話`;
-    if (n?.novelType === 2) nextTitle = n.title ?? props.workId;
-    else if (next.subtitle) nextTitle = `第${next.index}話 ${next.subtitle}`;
-    announce(nextTitle);
+  const moveEpisode = (delta: 1 | -1) => {
+    if (!(delta > 0 ? canNextEpisode() : canPrevEpisode())) return;
+    const next = episode() + delta;
+    announce(titleOf(next));
     episodeDirection.set(delta);
-    episode.set(next.index);
+    episode.set(next);
   };
 
   const turnPage = (delta: number) => {
@@ -344,6 +369,7 @@ export function ReaderPage(props: {
     <AppPage
       title={title()}
       headerVisible={sr() ? false : appbar()}
+      headerOver
       headerRight={sr() ? undefined : headerRight()}
       statusBarHidden={!appbar() && !sr() && !leaving()}
       shared
@@ -358,7 +384,7 @@ export function ReaderPage(props: {
         style={{ ...flex1, backgroundColor: color.readerBg() }}
       >
         <View style={[flex1, episodeMotion.style]}>
-          <If when={loaded() === undefined && loaded.loading()}>
+          <If when={current() === undefined && loaded.loading()}>
             <View style={{ ...flex1, justifyContent: "center" }}>
               <Loading label="本文を読み込み中…" />
             </View>
@@ -378,7 +404,7 @@ export function ReaderPage(props: {
           </If>
           <If
             when={
-              loaded() !== undefined && error() === null && content() === "" && !loaded.loading()
+              current() !== undefined && error() === null && content() === "" && !loaded.loading()
             }
           >
             <EmptyState
@@ -395,7 +421,7 @@ export function ReaderPage(props: {
                 backgroundColor: color.readerBg(),
                 paddingLeft: "env(safe-area-inset-left)",
                 paddingRight: "env(safe-area-inset-right)",
-                paddingTop: "env(safe-area-inset-top)",
+                paddingTop: paperTop(),
                 paddingBottom: "env(safe-area-inset-bottom)",
               }}
             >
@@ -560,7 +586,8 @@ export function ReaderPage(props: {
                   style={{
                     pointerEvents: "none",
                     position: "absolute",
-                    top: insets().top + space.sm,
+                    top: 0,
+                    paddingTop: `calc(env(safe-area-inset-top) + ${space.sm}px)`,
                     left: insets().left + space.sm,
                     right: insets().right + space.sm,
                     alignItems: "center",
@@ -613,6 +640,19 @@ export function ReaderPage(props: {
             </View>
           </If>
         </View>
+        <If when={!sr() && appbar()}>
+          <View
+            style={{
+              position: "absolute",
+              top: 0,
+              left: 0,
+              right: 0,
+              paddingTop: "env(safe-area-inset-top)", // Inside the page it has the header in it.
+              backgroundColor: color.bg(),
+              ...divider(),
+            }}
+          />
+        </If>
       </View>
     </AppPage>
   );
