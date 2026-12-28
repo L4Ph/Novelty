@@ -11,7 +11,7 @@ import { DetailPage } from "./src/pages/DetailPage";
 import { DownloadsPage } from "./src/pages/DownloadsPage";
 import { GalleryPage } from "./src/pages/GalleryPage";
 import { HomePage } from "./src/pages/HomePage";
-import { LicensesPage } from "./src/pages/LicensesPage";
+import { LicensePage, LicensesPage } from "./src/pages/LicensesPage";
 import { ReaderPage } from "./src/pages/ReaderPage";
 import { RecoveryPage } from "./src/pages/RecoveryPage";
 import { SearchPage } from "./src/pages/SearchPage";
@@ -116,6 +116,8 @@ function App() {
                 return <AboutPage />;
               case "licenses":
                 return <LicensesPage />;
+              case "license":
+                return <LicensePage title={route.title} texts={route.texts} />;
               case "gallery":
                 return <GalleryPage />;
             }

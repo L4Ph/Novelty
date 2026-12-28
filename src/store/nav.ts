@@ -37,6 +37,7 @@ export type Route =
   | { name: "downloads" }
   | { name: "about" }
   | { name: "licenses" }
+  | { name: "license"; title: string; texts: string[] }
   | { name: "gallery" };
 
 export const nav = createNavStack<Route>([{ name: "home" }]);

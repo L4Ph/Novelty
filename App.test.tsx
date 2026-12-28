@@ -1,6 +1,7 @@
 import { describe, expect, open, test, type AccessibilityNode, type App } from "nsh/test";
 import vectors from "./crates/tategaki-core/tests/fixtures/lean_vectors.json";
 import type { Settings } from "./src/data";
+import licenses from "./assets/licenses.json";
 import theme from "./theme.json";
 
 // Works 1 and 2 of lean/Main.lean, and their tables of contents.
@@ -193,6 +194,8 @@ const SCREENS: Record<string, string[]> = {
   "display settings": tab("もっと", "text:表示設定"),
   storage: tab("もっと", "text:データとストレージ"),
   about: tab("もっと", "text:アプリについて"),
+  licenses: tab("もっと", "text:アプリについて", "text:オープンソースライセンス"),
+  license: tab("もっと", "text:アプリについて", "text:オープンソースライセンス", "text:Lucide"),
   gallery: tab("もっと", "text:コンポーネントギャラリー"),
 };
 
@@ -469,4 +472,12 @@ test("saving every episode can be stopped, and goes on from there", async () => 
   expect({ asked, saved }).toEqual({ asked: ["1/"], saved: [1] });
   await app.press("すべて保存");
   expect(asked).toEqual(["1/", "2/"]);
+});
+
+test("the license of each part of the app can be read", async () => {
+  const { entries, texts } = licenses;
+  expect(entries.filter((entry) => !entry.texts.some((i) => texts[i]))).toEqual([]);
+  const app = await start();
+  for (const step of SCREENS.license) await app.press(step);
+  expect(app.texts().some((text) => text.includes("Lucide Icons and Contributors"))).toBe(true);
 });

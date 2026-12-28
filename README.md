@@ -43,8 +43,9 @@ Never commit `key.properties` or the keystore.
 ## Releasing
 
 1. Set `version` and `build` in `nsh.json`. `build` is the Android version code and has to grow with every release. v1.18.1 went up to 4161, because Flutter numbered each ABI separately, so NSH releases start at 5000.
-2. Run the Release workflow on `main`. It signs with the secrets `KEYSTORE_BASE64`, `KEY_STORE_PASSWORD` and `KEY_ALIAS`, and leaves a draft release with an APK per ABI and an AAB for Google Play.
-3. Install the draft's APK for your device over the previous release, then publish the draft. Publishing creates the tag.
+2. When the crates have changed, run `mise run licenses` after packaging once, commit what it writes, and package again. It fails on a crate that comes without its license text.
+3. Run the Release workflow on `main`. It signs with the secrets `KEYSTORE_BASE64`, `KEY_STORE_PASSWORD` and `KEY_ALIAS`, and leaves a draft release with an APK per ABI and an AAB for Google Play.
+4. Install the draft's APK for your device over the previous release, then publish the draft. Publishing creates the tag.
 
 ## Layout
 
@@ -57,6 +58,7 @@ Never commit `key.properties` or the keystore.
 - `crates/novelty-tategaki`: vertical/horizontal reader layout engine
 - `crates/novelty-db`: SQLite schema, migrations, queries and backups
 - `crates/novelty-platform`: platform file pick/save glue
+- `crates/novelty-licenses`: writes `assets/licenses.json`, the licenses the app shows (a tool, not part of the app)
 - `lean/`: specification of the typesetting rules (Lean 4)
 - `packages/nsh-oxlint-config`: Oxlint preset derived from the NSH documentation
 - `docs/`: ADRs, migration ledger, research notes

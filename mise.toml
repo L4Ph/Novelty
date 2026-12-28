@@ -34,6 +34,10 @@ run = "npm run fmt"
 description = "Package a signed Android APK/AAB using android/key.properties"
 run = "./scripts/package-android.sh"
 
+[tasks.licenses]
+description = "Write what the licenses page shows, from the crates of the last Android package"
+run = "cargo run --quiet --manifest-path crates/novelty-licenses/Cargo.toml"
+
 [tasks.check]
 description = "Run rustfmt/clippy and oxfmt/oxlint"
 run = """

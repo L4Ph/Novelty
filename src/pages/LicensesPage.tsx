@@ -1,41 +1,72 @@
-import { Scroll, Text, View } from "nsh";
+import { computed, List, safeAreaInsets, Scroll, Text, View } from "nsh";
+import licensesUrl from "../../assets/licenses.json?url";
 import { AppPage } from "../components/AppPage";
-import { ListGroup } from "../ui/Surface";
-import { color, divider, screen, space, type } from "../ui/theme";
+import { ListItem } from "../ui/ListItem";
+import { cardRow, color, flex1, screen, space, type } from "../ui/theme";
+import { nav } from "../store";
 
-// shortcut: what the app takes directly; list the crates below them, with their texts, before a store release.
-const LICENSES = [
-  { name: "Native Shell (NSH)", license: "Apache License 2.0" },
-  { name: "Noto Sans JP", license: "SIL Open Font License 1.1" },
-  { name: "源暎こぶり明朝 (GenEi Koburi Mincho)", license: "SIL Open Font License 1.1" },
-  { name: "Lucide", license: "ISC License" },
-  { name: "SQLite", license: "Public Domain" },
-  { name: "SQLx", license: "MIT OR Apache-2.0" },
-  { name: "Reylo", license: "MIT License" },
-  { name: "Tokio", license: "MIT License" },
-  { name: "Serde / serde_json", license: "MIT OR Apache-2.0" },
-];
+/** `assets/licenses.json`, written by `mise run licenses`. */
+interface Licenses {
+  /** `texts` are indexes into the texts below. */
+  entries: { name: string; license: string; texts: number[] }[];
+  texts: string[];
+}
 
 export function LicensesPage() {
+  const insets = safeAreaInsets();
+  const licenses = computed(async (): Promise<Licenses> => (await fetch(licensesUrl)).json());
+  const entries = () => licenses()?.entries ?? [];
   return (
     <AppPage title="オープンソースライセンス">
-      <Scroll style={screen()}>
-        <View style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 24px)" }}>
+      <List
+        each={entries()}
+        keyExtractor={(entry: Licenses["entries"][number]) => entry.name}
+        estimatedItemSize={64}
+        style={flex1}
+        contentStyle={{ paddingBottom: insets().bottom + space.xl }}
+        header={
           <Text style={{ padding: space.lg, ...type.caption, color: color.mutedFg() }}>
             © 2026 L4Ph — このアプリは以下のオープンソースソフトウェアを使用しています。
           </Text>
-          <ListGroup>
-            {LICENSES.map((l) => (
-              <View
-                style={{ paddingHorizontal: space.lg, paddingVertical: space.md, ...divider() }}
-              >
-                <Text style={{ ...type.bodyStrong, color: color.fg() }}>{l.name}</Text>
-                <Text style={{ marginTop: 2, ...type.caption, color: color.mutedFg() }}>
-                  {l.license}
-                </Text>
-              </View>
-            ))}
-          </ListGroup>
+        }
+      >
+        {(entry: () => Licenses["entries"][number], index: () => number) => (
+          <View style={cardRow(index() === 0, index() === entries().length - 1)}>
+            {/* The line the row draws below it goes under the edge of the card. */}
+            <View style={{ marginBottom: -1 }}>
+              <ListItem
+                title={entry().name}
+                subtitle={entry().license}
+                onPress={() =>
+                  nav.push({
+                    name: "license",
+                    title: entry().name,
+                    texts: entry().texts.map((i) => licenses()?.texts[i] ?? ""),
+                  })
+                }
+              />
+            </View>
+          </View>
+        )}
+      </List>
+    </AppPage>
+  );
+}
+
+export function LicensePage(props: { title: string; texts: string[] }) {
+  return (
+    <AppPage title={props.title}>
+      <Scroll style={screen()}>
+        <View
+          style={{
+            padding: space.lg,
+            paddingBottom: "calc(env(safe-area-inset-bottom) + 24px)",
+            gap: space.xl,
+          }}
+        >
+          {props.texts.map((text) => (
+            <Text style={{ ...type.footnote, lineHeight: 20, color: color.fg() }}>{text}</Text>
+          ))}
         </View>
       </Scroll>
     </AppPage>
