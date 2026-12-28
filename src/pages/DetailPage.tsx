@@ -458,14 +458,17 @@ export function DetailPage(props: {
     );
   };
 
-  const headerRight = <IconButton icon="copy" label="作品情報をコピー" onPress={copyInfo} />;
+  /** Made anew for each header that shows it: one element is in one place only. */
+  const headerRight = () => (
+    <IconButton icon="copy" label="作品情報をコピー" onPress={copyInfo} />
+  );
 
   const ready = () => detailError() === null && Boolean(detail()?.novel);
   const initialLoading = () =>
     detailError() === null && !ready() && (detail.loading() || refreshPending());
 
   return (
-    <AppPage title={title()} headerRight={headerRight} shared>
+    <AppPage title={title()} headerRight={headerRight()} shared>
       <If when={detailError() !== null}>
         <EmptyState
           icon="circle-alert"
