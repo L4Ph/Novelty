@@ -24,6 +24,8 @@ const TEXT: Partial<Record<Token, Token[]>> = {
   "success-foreground": ["success"],
   warning: ["background", "card", "warning-subtle"],
   "warning-foreground": ["warning"],
+  "ink-foreground": ["ink"],
+  "ink-muted": ["ink"],
   "reader-foreground": ["reader-background"],
   "reader-ruby": ["reader-background"],
 };

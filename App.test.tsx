@@ -114,7 +114,7 @@ const take = async (app: App, step: Step) => {
       await app.press("role:tab[履歴]");
       return app.press(title);
     case "readMain":
-      return app.press("text:読む");
+      return app.press("text:/から読む$/");
     case "readRow": {
       const row = names(app).find((name) => name.startsWith("episode:")) ?? "";
       return app.press(`id:${row.replace(/\d+$/, `${step.episode}`)} >> role:button >> nth=0`);
@@ -213,7 +213,7 @@ const SCREENS: Record<string, string[]> = {
   more: tab("もっと"),
   detail: [WORK],
   "detail menu": [WORK, `hold:id:episode:${WORKS[0]}:1`],
-  reader: [WORK, "text:読む", "label:/本文$/"],
+  reader: [WORK, "text:/から読む$/", "label:/本文$/"],
   search: ["検索 >> nth=0"],
   downloads: tab("もっと", "text:保存した作品"),
   "reading settings": tab("もっと", "text:閲覧設定"),
@@ -438,7 +438,7 @@ for (const vertical of [true, false]) {
     // Reading on goes back there; the row of the episode starts it over.
     const place = drawn();
     await app.back();
-    await app.press("text:読む");
+    await app.press("text:/から読む$/");
     await app.wait(700);
     expect(drawn()).toEqual(place);
     await app.back();
@@ -464,7 +464,7 @@ test("reading on goes back to the page turned to, and the next episode starts at
   await turn(80, 0);
   expect(app.count("label:/第2話。ページ 3 /")).toBe(1);
   await app.back();
-  await app.press("text:読む");
+  await app.press("text:/から読む$/");
   expect(app.count("label:/第2話。ページ 3 /")).toBe(1);
   await turn(0, -80);
   expect(app.count("label:/第3話。ページ 1 /")).toBe(1);

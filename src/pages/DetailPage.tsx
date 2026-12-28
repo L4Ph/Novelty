@@ -385,10 +385,7 @@ export function DetailPage(props: {
   };
 
   const readOn = () => read(isShort() ? 1 : (place()?.episode ?? 1), props.place);
-  const from = () => (place() ? "続きから" : "はじめから");
-  /** What a press on the dark face reads. */
   const nextTitle = () => {
-    if (isShort()) return from();
     const index = place()?.episode ?? 1;
     return data.episodeTitle(index, episodes().find((e) => e.index === index)?.subtitle);
   };
@@ -399,17 +396,11 @@ export function DetailPage(props: {
     if (!n) return null;
     return (
       <View>
-        <View style={{ ...row, gap: space.lg, padding: space.page, backgroundColor: color.ink() }}>
-          <View style={{ ...flex1, gap: space.xs }}>
-            <Text style={{ ...type.footnote, color: color.inkMuted() }}>
-              {isShort() ? "短編" : from()}
-            </Text>
-            <Text style={{ ...type.name, color: color.onInk(), numberOfLines: 2 }}>
-              {nextTitle()}
-            </Text>
-          </View>
-          <ReadButton label={`${nextTitle()}${isShort() ? "" : "を"}読む`} onPress={readOn} />
-        </View>
+        <ReadButton
+          label={place() ? "続きから読む" : "はじめから読む"}
+          episode={isShort() ? undefined : nextTitle()}
+          onPress={readOn}
+        />
         <View style={{ ...row, ...divider() }}>
           <WorkAction
             label={d?.inLibrary === true ? "ライブラリに追加済み" : "ライブラリに追加"}

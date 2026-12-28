@@ -1,29 +1,31 @@
 import { Text } from "nsh";
 import { Button } from "nsh/base";
-import { center, color, focusRing, motion, radius, type } from "../ui/theme";
+import { color, focusRing, motion, space, type } from "../ui/theme";
 
-/** The one thing to press on an ink face. */
-export function ReadButton(props: { label: string; onPress: () => void }) {
+/** The main thing to do on a work's page: the whole band reads. */
+export function ReadButton(props: { label: string; episode?: string; onPress: () => void }) {
   return (
     <Button
       onPress={props.onPress}
-      accessibilityLabel={props.label}
+      accessibilityLabel={[props.label, props.episode].filter(Boolean).join("、")}
       style={{
-        ...center,
-        width: 60,
-        height: 60,
-        borderRadius: radius.full(),
-        backgroundColor: color.fill(),
-        transitionProperty: "transform, colors",
+        gap: space.xs,
+        padding: space.page,
+        backgroundColor: color.ink(),
+        transitionProperty: "opacity",
         transitionDuration: motion.instant,
       }}
-      hoverStyle={{ backgroundColor: color.fillHover() }}
-      activeStyle={{ backgroundColor: color.fillActive(), scale: motion.pressScale }}
+      activeStyle={{ opacity: 0.8 }}
       focusVisibleStyle={focusRing()}
     >
-      <Text maxFontSizeMultiplier={1.3} style={{ ...type.bodyStrong, color: color.onFill() }}>
-        読む
-      </Text>
+      <>
+        <Text style={{ ...type.name, color: color.onInk() }}>{props.label}</Text>
+        {props.episode ? (
+          <Text style={{ ...type.footnote, color: color.inkMuted(), numberOfLines: 2 }}>
+            {props.episode}
+          </Text>
+        ) : null}
+      </>
     </Button>
   );
 }
