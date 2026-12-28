@@ -2,6 +2,7 @@
 android-cli = "latest"
 hk = "latest"
 java = "temurin-21"
+nsh = "0.11.1"
 pinact = "latest"
 rust = "1.101.0"
 
