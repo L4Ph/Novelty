@@ -149,7 +149,8 @@ lives in SQLite.
 | Lists | Row press | background wash 120ms; no movement |
 | Detail | Story expand | `Accordion` / text toggle instant; no reveal animation |
 | Detail | Download progress | `Progress` value updates; no decorative motion |
-| Reader | Page turn / scroll / episode | 1:1 follow user gesture on Canvas; no decorative animation |
+| Reader | Page turn / scroll | 1:1 follow user gesture on Canvas; no decorative animation |
+| Reader | Episode change | Content fades in and slides 24pt from the reading direction, base 240ms; reduced motion instant |
 | Reader | AppBar / page indicator | instant show/hide |
 | Settings | Switch / radio / slider | `nsh/base` native state change; slider thumb follows pointer |
 | Loading | Indeterminate bar | pulse 1.2s; static bar when reduced motion |

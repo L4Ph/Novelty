@@ -2,6 +2,7 @@ import {
   announce,
   Canvas,
   computed,
+  createMotion,
   effect,
   linkedSignal,
   safeAreaInsets,
@@ -21,7 +22,7 @@ import { AppPage } from "../components/AppPage";
 import { Button, IconButton } from "../ui/Button";
 import { EmptyState } from "../ui/EmptyState";
 import { Loading } from "../ui/Loading";
-import { color, flex1, radius, row, space, type } from "../ui/theme";
+import { color, flex1, motion, radius, row, space, type } from "../ui/theme";
 import { nav, recordReadingHistory, settings } from "../store";
 
 interface TextOp {
@@ -45,6 +46,8 @@ interface LayoutResult {
 
 export function ReaderPage(props: { source: data.Source; workId: string; episode: number }) {
   const episode = signal(props.episode);
+  const episodeDirection = signal(0);
+  const episodeMotion = createMotion();
   const appbar = signal(false);
   const widthSig = signal(0);
   const heightSig = signal(0);
@@ -80,6 +83,7 @@ export function ReaderPage(props: { source: data.Source; workId: string; episode
       error = data.toAppError(e, "本文を読み込めませんでした");
     }
     return {
+      episode: ep,
       novel: d.novel,
       episodes: d.episodes,
       subtitle: meta.subtitle ?? "",
@@ -163,6 +167,7 @@ export function ReaderPage(props: { source: data.Source; workId: string; episode
     if (n?.novelType === 2) nextTitle = n.title ?? props.workId;
     else if (next.subtitle) nextTitle = `第${next.index}話 ${next.subtitle}`;
     announce(nextTitle);
+    episodeDirection.set(delta);
     episode.set(next.index);
   };
 
@@ -260,6 +265,26 @@ export function ReaderPage(props: { source: data.Source; workId: string; episode
     if (isSr && c) announce(t);
   });
 
+  let lastAnimatedEpisode = -1;
+  effect(() => {
+    const loadedValue = loaded();
+    const ep = episode();
+    if (!loadedValue || loadedValue.episode !== ep || !loadedValue.content || loadedValue.error) {
+      return;
+    }
+    if (lastAnimatedEpisode === ep) return;
+    lastAnimatedEpisode = ep;
+    const direction = episodeDirection();
+    const offset = direction === 0 ? 0 : (vertical() ? -direction : direction) * 24;
+    void episodeMotion.play({
+      duration: motion.base,
+      keyframes: [
+        { opacity: 0, translateX: offset },
+        { opacity: 1, translateX: 0 },
+      ],
+    });
+  });
+
   const drawOps = (cx: CanvasRenderingContext2D, ops: TextOp[], ox: number, oy: number) => {
     cx.fillStyle = token("reader-foreground");
     cx.textAlign = "left";
@@ -282,28 +307,12 @@ export function ReaderPage(props: { source: data.Source; workId: string; episode
   };
 
   const headerRight = () => (
-    <View style={{ ...row, gap: 0 }}>
-      <IconButton
-        icon="arrow-left"
-        size="sm"
-        label="前の話"
-        disabled={!canPrevEpisode()}
-        onPress={() => moveEpisode(-1)}
-      />
-      <IconButton
-        icon="chevron-right"
-        size="sm"
-        label="次の話"
-        disabled={!canNextEpisode()}
-        onPress={() => moveEpisode(1)}
-      />
-      <IconButton
-        icon="settings"
-        size="sm"
-        label="閲覧設定"
-        onPress={() => nav.push({ name: "reader-settings" })}
-      />
-    </View>
+    <IconButton
+      icon="settings"
+      size="sm"
+      label="閲覧設定"
+      onPress={() => nav.push({ name: "reader-settings" })}
+    />
   );
 
   const canvasLabel = () => {
@@ -329,7 +338,7 @@ export function ReaderPage(props: { source: data.Source; workId: string; episode
       headerRight={sr() ? undefined : headerRight()}
       statusBarHidden={!appbar() && !sr()}
     >
-      <View style={{ ...flex1, backgroundColor: color.readerBg() }}>
+      <View style={[{ ...flex1, backgroundColor: color.readerBg() }, episodeMotion.style]}>
         <If when={loaded() === undefined && loaded.loading()}>
           <View style={{ ...flex1, justifyContent: "center" }}>
             <Loading label="本文を読み込み中…" />
@@ -370,7 +379,7 @@ export function ReaderPage(props: { source: data.Source; workId: string; episode
             }}
           >
             <If when={sr()}>
-              <View style={{ ...flex1, backgroundColor: color.readerBg() }}>
+              <View style={[{ ...flex1, backgroundColor: color.readerBg() }, episodeMotion.style]}>
                 <Scroll style={flex1}>
                   <View style={{ padding: space.lg, gap: space.lg }}>
                     <Text
