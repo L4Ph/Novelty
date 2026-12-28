@@ -27,6 +27,7 @@ export function SiteTabs(props: {
               accessibilityLabel={option.label}
               style={{
                 minHeight: touchTarget + space.sm,
+                minWidth: touchTarget,
                 justifyContent: "center",
                 paddingHorizontal: space.sm,
                 backgroundColor: "transparent",
