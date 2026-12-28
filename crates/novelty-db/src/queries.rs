@@ -286,17 +286,6 @@ group by e.source, e.work_id
 )]
 pub mod download_summary_rows {}
 
-#[reylo::sql("select value as value from preferences where key = :key::text")]
-pub mod pref_get_row {}
-
-#[reylo::sql(
-    "
-insert into preferences (key, value) values (:key::text, :value::text)
-on conflict(key) do update set value = excluded.value
-"
-)]
-pub mod pref_set_stmt {}
-
 // ---------------------------------------------------------------- operations
 
 fn err(e: impl std::fmt::Display) -> String {
@@ -749,27 +738,6 @@ pub async fn download_summaries(status: i64) -> Result<String, String> {
         }));
     }
     Ok(Value::Array(out).to_string())
-}
-
-pub async fn pref_get(key: &str) -> Option<String> {
-    let pool = get_pool().ok()?;
-    pref_get_row::Query { key }
-        .run(&pool)
-        .await
-        .ok()
-        .flatten()
-        .map(|row| row.value)
-}
-
-/// # Errors
-/// Returns an error message when the operation fails.
-pub async fn pref_set(key: &str, value: &str) -> Result<(), String> {
-    let pool = get_pool()?;
-    pref_set_stmt::Query { key, value }
-        .run(&pool)
-        .await
-        .map_err(err)?;
-    Ok(())
 }
 
 #[allow(dead_code)]

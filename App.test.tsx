@@ -1,5 +1,6 @@
 import { describe, expect, open, test, type AccessibilityNode, type App } from "nsh/test";
 import vectors from "./crates/tategaki-core/tests/fixtures/lean_vectors.json";
+import type { Settings } from "./src/data";
 import theme from "./theme.json";
 
 // Works 1 and 2 of lean/Main.lean, and their tables of contents.
@@ -48,11 +49,13 @@ const start = (
   db: Record<string, (...args: unknown[]) => Promise<unknown>> = {},
   height = 1600,
   network: Network = null,
+  settings: Partial<Settings> = { isOfflineMode: true },
 ) =>
   open("./App.tsx", {
     platform: "android",
     height,
     network,
+    storage: { settings: JSON.stringify(settings) },
     modules: {
       "novelty-native": {
         "Db.open": async () => null,
@@ -66,8 +69,6 @@ const start = (
           JSON.stringify(status === 1 ? [summary(0)] : [summary(1)]),
         "Db.stats": async () =>
           JSON.stringify({ novels: 2, library: 2, history: 1, contents: 5, contentBytes: 100 }),
-        "Db.prefGet": async (key) => (key === "is_offline_mode" ? "true" : null),
-        "Db.prefSet": async () => null,
         "Db.addHistory": async () => null,
         ...db,
       },
@@ -290,7 +291,6 @@ test("a work that two pages of a site's list share is shown once", async () => {
 
 /** Narou's API, giving one work named after what it was asked. */
 const API = "https://api.syosetu.com/novelapi/api/*";
-const online = { "Db.prefGet": async () => null };
 const narou = (asked: URLSearchParams[]) => ({
   [API]: ({ url }: { url: string }) => {
     const params = new URLSearchParams(url.slice(url.indexOf("?") + 1));
@@ -303,7 +303,7 @@ const narou = (asked: URLSearchParams[]) => ({
 
 test("a ranking asks the site for its filters, and none stands in for one that failed", async () => {
   const asked: URLSearchParams[] = [];
-  const app = await start(online, 1600, narou(asked));
+  const app = await start({}, 1600, narou(asked), {});
   await app.press("role:tab[見つける]");
   expect(app.texts().join()).toContain("1,234pt"); // Today's points, as the ranking goes by them.
   await app.press("絞り込み >> nth=1"); // The library has the first.
@@ -319,7 +319,7 @@ test("a ranking asks the site for its filters, and none stands in for one that f
 });
 
 test("the results of a search name it, and back is to the form", async () => {
-  const app = await start(online, 1600, narou([]));
+  const app = await start({}, 1600, narou([]), {});
   await app.press("検索 >> nth=0");
   await app.type("検索キーワード >> nth=0", "異世界");
   await app.press("text:検索する");
@@ -340,7 +340,6 @@ test("reading goes on past the part of the table of contents that is saved", asy
   const work = { ...novel(0), generalAllNo: 101, lastEpisodeId: 100 };
   const app = await start(
     {
-      ...online,
       "Db.library": async () => JSON.stringify([work]),
       "Db.novel": async () => JSON.stringify({ novel: work, episodes, inLibrary: true }),
       "Db.getEpisode": async (_source, _workId, episode) =>
@@ -350,6 +349,7 @@ test("reading goes on past the part of the table of contents that is saved", asy
     },
     1600,
     { "https://ncode.syosetu.com/n1/*": page },
+    {},
   );
   await app.press("続きを読む");
   await app.drag("label:/本文$/", { x: -80, y: 0 });
@@ -361,13 +361,13 @@ test("reading goes on past the part of the table of contents that is saved", asy
 for (const vertical of [true, false]) {
   test(`an episode is drawn around the place read, ${vertical ? "columns" : "rows"}`, async () => {
     const txt = `${"長い話".repeat(30)}\\n`.repeat(100);
-    const saved: Record<string, string> = { is_vertical: `${vertical}`, is_offline_mode: "true" };
     const app = await start(
       {
         "Db.getEpisode": async () => JSON.stringify({ content: `{"txt":"${txt}","rb":[]}` }),
-        "Db.prefGet": async (key) => saved[String(key)] ?? null,
       },
       800,
+      null,
+      { isVertical: vertical, isOfflineMode: true },
     );
     await app.press("続きを読む");
     await app.wait(700);
@@ -400,13 +400,13 @@ for (const vertical of [true, false]) {
 
 test("reading on goes back to the page turned to, and the next episode starts at its first", async () => {
   const txt = `${"長い話".repeat(30)}\\n`.repeat(40);
-  const saved: Record<string, string> = { is_vertical: "true", is_page_flip: "true" };
   const app = await start(
     {
       "Db.getEpisode": async () => JSON.stringify({ content: `{"txt":"${txt}","rb":[]}` }),
-      "Db.prefGet": async (key) => saved[String(key)] ?? "true",
     },
     800,
+    null,
+    { isVertical: true, isPageFlip: true, isOfflineMode: true },
   );
   const turn = (x: number, y: number) => app.drag("label:/ページ/", { x, y });
   await app.press("続きを読む");
@@ -425,4 +425,12 @@ test("a table of contents is asked for from its first gap", async () => {
   const saved = (...indexes: number[]) => firstMissing(indexes.map((index) => ({ index })));
   expect([saved(), saved(1, 2), saved(1, 2, 201)]).toEqual([1, 3, 3]);
   expect([1, 100, 101].map(tocPageOf)).toEqual([1, 1, 2]);
+});
+
+test("a setting is kept in the app's storage, not in the database", async () => {
+  const app = await start({}, 1600, null, {});
+  await app.press("role:tab[もっと]");
+  await app.press("text:閲覧設定");
+  await app.press("role:switch[縦書き]");
+  expect(JSON.parse(app.storage().settings)).toMatchObject({ isVertical: true, fontSize: 16 });
 });

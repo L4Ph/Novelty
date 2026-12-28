@@ -138,7 +138,7 @@ export function StoragePage() {
               color: color.mutedFg(),
             }}
           >
-            ライブラリ、履歴、ダウンロード済みの小説が対象です
+            ライブラリ、履歴、保存した話が対象です。設定は含みません
           </Text>
           <If when={info() === undefined && info.loading()}>
             <Loading compact />

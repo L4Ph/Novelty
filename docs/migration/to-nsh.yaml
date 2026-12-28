@@ -53,7 +53,7 @@
   evidence: "ext/novelty-native/src/parser.rs, sites.rs, content.rs, tests"
 - id: app-db-layer
   status: done
-  note: "Rust SQLite implementation compatible with schema v20: library/history/episodes/contents/preferences"
+  note: "Rust SQLite implementation compatible with schema v20: library/history/episodes/contents. Settings are in NSH Storage"
   evidence: "ext/novelty-native/src/db.rs"
 - id: app-library-settings-ui
   status: done

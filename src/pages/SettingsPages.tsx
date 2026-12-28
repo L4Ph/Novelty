@@ -6,7 +6,7 @@ import { SliderRow } from "../ui/SliderRow";
 import { ListGroup } from "../ui/Surface";
 import { SwitchRow } from "../ui/SwitchRow";
 import { screen } from "../ui/theme";
-import { commitSetting, previewSetting, settings, updateSetting } from "../store";
+import { commitSettings, previewSetting, settings, updateSetting } from "../store";
 
 export function ReaderSettingsPage() {
   const s = () => settings();
@@ -31,7 +31,7 @@ export function ReaderSettingsPage() {
               format={(v) => v.toFixed(1)}
               onChange={(v) => previewSetting("fontSize", v)}
               onChangeEnd={() => {
-                void commitSetting("fontSize");
+                void commitSettings();
               }}
             />
             <SliderRow
@@ -43,7 +43,7 @@ export function ReaderSettingsPage() {
               format={(v) => v.toFixed(1)}
               onChange={(v) => previewSetting("lineHeight", v)}
               onChangeEnd={() => {
-                void commitSetting("lineHeight");
+                void commitSettings();
               }}
             />
           </ListGroup>

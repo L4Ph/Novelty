@@ -37,17 +37,14 @@ export async function updateSetting<K extends keyof data.Settings>(
   }
   batch(() => applySettings(next));
   try {
-    await data.saveSetting(key, next[key]);
-    if (next.lineHeight !== previous.lineHeight) {
-      await data.saveSetting("lineHeight", next.lineHeight);
-    }
+    await data.saveSettings(next);
   } catch (e) {
     if (settingsState()[key] === next[key]) applySettings(previous);
     toast(data.errorMessage(e, "設定を保存できませんでした"), "error");
   }
 }
 
-/** Updates a slider value locally while dragging; call commitSetting on release. */
+/** Updates a slider value locally while dragging; call commitSettings on release. */
 export function previewSetting<K extends keyof data.Settings>(
   key: K,
   value: data.Settings[K],
@@ -56,12 +53,12 @@ export function previewSetting<K extends keyof data.Settings>(
   applySettings({ ...settingsState(), [key]: value });
 }
 
-/** Saves the current value of a setting after a preview; rolls back on failure. */
-export async function commitSetting<K extends keyof data.Settings>(key: K): Promise<void> {
+/** Saves the settings after a preview; rolls back on failure. */
+export async function commitSettings(): Promise<void> {
   const snapshot = previewSnapshot;
   previewSnapshot = null;
   try {
-    await data.saveSetting(key, settingsState()[key]);
+    await data.saveSettings(settingsState());
   } catch (e) {
     if (snapshot !== null) applySettings(snapshot);
     toast(data.errorMessage(e, "設定を保存できませんでした"), "error");

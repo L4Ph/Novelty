@@ -399,20 +399,6 @@ impl Db {
     pub async fn downloads(status: i64) -> Result<String, String> {
         novelty_db::queries::download_summaries(status).await
     }
-
-    /// Reads a preference value.
-    #[allow(clippy::needless_pass_by_value)]
-    pub async fn pref_get(key: String) -> Option<String> {
-        novelty_db::queries::pref_get(&key).await
-    }
-
-    /// Writes a preference value.
-    #[allow(clippy::needless_pass_by_value)]
-    /// # Errors
-    /// Returns an error message when the operation fails.
-    pub async fn pref_set(key: String, value: String) -> Result<(), String> {
-        novelty_db::queries::pref_set(&key, &value).await
-    }
 }
 
 #[native_module("novelty-native")]

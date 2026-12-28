@@ -67,7 +67,3 @@ CREATE TABLE IF NOT EXISTS episode_contents (
   revised_at TEXT,
   PRIMARY KEY (source, work_id, episode_id)
 );
-CREATE TABLE IF NOT EXISTS preferences (
-  key TEXT NOT NULL PRIMARY KEY,
-  value TEXT NOT NULL
-);
