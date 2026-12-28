@@ -9,7 +9,7 @@ pub mod backup;
 pub mod migrations;
 pub mod queries;
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::{Mutex, OnceLock};
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -53,12 +53,42 @@ pub fn db_path() -> Result<PathBuf, String> {
     Ok(dir.join("novelty.db"))
 }
 
-/// Legacy Flutter app database path (`app_flutter/novelty.db`).
-fn legacy_flutter_path() -> Option<PathBuf> {
+/// The app's directory on Android, where the Flutter app before this one left its files.
+fn app_dir() -> Option<PathBuf> {
     let dir = nsh_core::data_dir()?;
-    let root = dir.parent()?.parent()?.parent()?;
-    let path = root.join("app_flutter").join("novelty.db");
-    path.exists().then_some(path)
+    Some(dir.parent()?.parent()?.parent()?.to_path_buf())
+}
+
+/// Takes the Flutter app's database over. One cut short must not pass for it at the next start.
+fn copy_flutter_database(app: &Path, path: &Path) -> Result<(), String> {
+    let old = app.join("app_flutter").join("novelty.db");
+    if !old.exists() {
+        return Ok(());
+    }
+    let part = path.with_extension("part");
+    std::fs::copy(old, &part)
+        .and_then(|_| std::fs::rename(&part, path))
+        .map_err(|e| e.to_string())
+}
+
+/// What Flutter's `shared_preferences` puts before a number with a fraction, which it saves as text.
+const FLUTTER_DOUBLE: &str = "VGhpcyBpcyB0aGUgcHJlZml4IGZvciBEb3VibGUu";
+
+/// The Flutter app's settings, which it kept outside its database, under the names used here.
+fn flutter_settings(xml: &str) -> Vec<(&str, &str)> {
+    xml.split("name=\"flutter.")
+        .skip(1)
+        .filter_map(|entry| {
+            let (key, rest) = entry.split_once('"')?;
+            let value = if let Some(text) = rest.strip_prefix('>') {
+                let text = text.split_once("</")?.0;
+                text.strip_prefix(FLUTTER_DOUBLE).unwrap_or(text)
+            } else {
+                rest.split_once("value=\"")?.1.split_once('"')?.0
+            };
+            Some((key, value))
+        })
+        .collect()
 }
 
 fn error_report_path() -> Option<PathBuf> {
@@ -178,10 +208,9 @@ pub(crate) async fn migrate_and_ensure(
 /// Returns an error message when the operation fails.
 pub async fn open_default() -> Result<(), String> {
     let path = db_path()?;
-    if !path.exists()
-        && let Some(legacy) = legacy_flutter_path()
-    {
-        std::fs::copy(&legacy, &path).map_err(|e| e.to_string())?;
+    let flutter = if path.exists() { None } else { app_dir() };
+    if let Some(app) = &flutter {
+        copy_flutter_database(app, &path)?;
     }
     let options = SqliteConnectOptions::new()
         .filename(&path)
@@ -195,6 +224,15 @@ pub async fn open_default() -> Result<(), String> {
     if let Err(e) = migrate_and_ensure(&pool, &path).await {
         pool.close().await;
         return Err(e);
+    }
+    let settings = flutter.and_then(|app| {
+        std::fs::read_to_string(app.join("shared_prefs/FlutterSharedPreferences.xml")).ok()
+    });
+    for (key, value) in flutter_settings(settings.as_deref().unwrap_or_default()) {
+        // A setting that cannot be kept is set again by hand; the works must open.
+        let _ = queries::pref_set_stmt::Query { key, value }
+            .run(&pool)
+            .await;
     }
 
     let old = {
@@ -272,6 +310,25 @@ pub(crate) fn row_to_value<T: serde::Serialize>(row: &T) -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_flutter_app_s_settings_are_read() {
+        let xml = r#"<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <boolean name="flutter.is_vertical" value="true" />
+    <string name="flutter.font_size">VGhpcyBpcyB0aGUgcHJlZml4IGZvciBEb3VibGUu18.5</string>
+    <string name="flutter.empty"></string>
+    <long name="flutter.theme_mode" value="2" />
+</map>"#;
+        let expected = [
+            ("is_vertical", "true"),
+            ("font_size", "18.5"),
+            ("empty", ""),
+            ("theme_mode", "2"),
+        ];
+        assert_eq!(flutter_settings(xml), expected);
+        assert_eq!(flutter_settings("<map />"), []);
+    }
 
     #[test]
     fn camelize_converts_nested_keys() {
