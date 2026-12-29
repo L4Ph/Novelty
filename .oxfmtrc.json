@@ -21,6 +21,7 @@
     "**/*.md",
     "**/*.yml",
     "**/*.yaml",
+    "updates/**",
     "theme.json",
     "nsh.lock",
     "package-lock.json",
