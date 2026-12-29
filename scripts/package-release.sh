@@ -18,8 +18,6 @@ mkdir -p "$out"
 
 for abi in arm64-v8a armeabi-v7a x86_64; do
   scripts/package-android.sh --abi "$abi" -o "$work"
-  # The file names of the releases up to v1.18.1, which Obtainium users may filter on.
-  mv "$work/Novelty.apk" "$out/app-$abi-release.apk"
   mv "$work/Novelty-$version-android-"*.apk "$out/"
 done
 scripts/package-android.sh --format aab --abi arm64-v8a,armeabi-v7a,x86_64 -o "$work"
