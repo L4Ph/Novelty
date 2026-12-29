@@ -9,7 +9,7 @@ publish = false
 
 [lints.rust]
 warnings = "deny"
-unsafe_code = "forbid"
+unsafe_code = "deny" # The file dialogs of Android are called through JNI (`db/files/android.rs`).
 
 [lints.clippy]
 all = { level = "deny", priority = -1 }
