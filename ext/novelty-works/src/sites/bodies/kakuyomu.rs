@@ -1,6 +1,6 @@
 //! Kakuyomu episode body parser (tag scanner over widget-episodeBody).
 
-use super::narou::push_text;
+use super::narou::{end_line, push_text};
 use crate::content::{Element, decode_entities, strip_tags};
 
 /// Parses a kakuyomu episode body HTML (a `widget-episodeBody` div or `<p>` fragment).
@@ -25,6 +25,7 @@ pub fn parse_kakuyomu_content(html: &str) -> Vec<Element> {
         let is_blank = open_tag.contains("blank") || strip_tags(inner).trim().is_empty();
         if !is_blank {
             parse_inline_html(inner, &mut elements);
+            end_line(&mut elements);
         }
         elements.push(Element::NewLine);
         pos = tag_end + close + 4;
@@ -105,11 +106,8 @@ fn parse_inline_html(html: &str, elements: &mut Vec<Element>) {
     let bytes = html.as_bytes();
     let mut text = String::new();
     let flush = |text: &mut String, elements: &mut Vec<Element>| {
-        if !text.is_empty() {
-            let decoded = decode_entities(text);
-            push_text(elements, &decoded);
-            text.clear();
-        }
+        push_text(elements, text);
+        text.clear();
     };
     while i < bytes.len() {
         if bytes[i] != b'<' {
@@ -138,8 +136,8 @@ fn parse_inline_html(html: &str, elements: &mut Vec<Element>) {
                     continue;
                 };
                 let inner = &html[tag_end..tag_end + close];
-                let rb = element_inner(inner, "rb").map(|s| strip_tags(&s).trim().to_owned());
-                let rt = element_inner(inner, "rt").map(|s| strip_tags(&s).trim().to_owned());
+                let rb = element_inner(inner, "rb").map(|s| words(&s));
+                let rt = element_inner(inner, "rt").map(|s| words(&s));
                 let base = match rb {
                     Some(rb) if !rb.is_empty() => rb,
                     _ => text_before_rt(inner),
@@ -162,7 +160,7 @@ fn parse_inline_html(html: &str, elements: &mut Vec<Element>) {
                 };
                 let inner = &html[tag_end..tag_end + close];
                 if find_attr_end(tag, "emphasisDots").is_some() {
-                    let base = strip_tags(inner).trim().to_owned();
+                    let base = words(inner);
                     if !base.is_empty() {
                         elements.push(Element::Kenten {
                             base,
@@ -175,6 +173,7 @@ fn parse_inline_html(html: &str, elements: &mut Vec<Element>) {
                 i = tag_end + close + 5;
             }
             "br" => {
+                end_line(elements);
                 elements.push(Element::NewLine);
                 i = tag_end;
             }
@@ -184,6 +183,10 @@ fn parse_inline_html(html: &str, elements: &mut Vec<Element>) {
         }
     }
     flush(&mut text, elements);
+}
+
+fn words(html: &str) -> String {
+    decode_entities(strip_tags(html).trim())
 }
 
 fn element_inner(html: &str, name: &str) -> Option<String> {

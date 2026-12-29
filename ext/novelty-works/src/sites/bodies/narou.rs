@@ -2,10 +2,27 @@
 
 use crate::content::{Element, decode_entities, strip_tags};
 
-pub(super) fn push_text(elements: &mut Vec<Element>, text: &str) {
-    let trimmed = text.trim();
-    if !trimmed.is_empty() {
-        elements.push(Element::Text(trimmed.to_owned()));
+/// The ends of the lines of the markup are none of the text.
+const MARKUP: [char; 3] = ['\n', '\r', '\t'];
+
+/// Adds a text as it stands between two tags. The space at the ends of a paragraph is the reader's
+/// to set; that beside a ruby in the midst of one is the author's.
+pub(super) fn push_text(elements: &mut Vec<Element>, raw: &str) {
+    let text = decode_entities(raw.trim_matches(MARKUP));
+    let starts = elements.last().is_none_or(|e| *e == Element::NewLine);
+    let text = if starts { text.trim_start() } else { &text };
+    if !text.is_empty() {
+        elements.push(Element::Text(text.to_owned()));
+    }
+}
+
+/// Leaves out the space at the end of a line.
+pub(super) fn end_line(elements: &mut Vec<Element>) {
+    if let Some(Element::Text(text)) = elements.last_mut() {
+        text.truncate(text.trim_end().len());
+        if text.is_empty() {
+            elements.pop();
+        }
     }
 }
 
@@ -79,82 +96,34 @@ fn process_ruby_content(inner: &str, elements: &mut Vec<Element>) {
 #[must_use]
 pub fn parse_narou_content(html: &str) -> Vec<Element> {
     let mut elements = Vec::new();
-    let bytes = html.as_bytes();
-    let mut i = 0;
-    let mut sb = String::new();
-    let flush = |sb: &mut String, elements: &mut Vec<Element>| {
-        if !sb.is_empty() {
-            let text = sb.trim();
-            if !text.is_empty() {
-                elements.push(Element::Text(text.to_owned()));
-            }
-            sb.clear();
+    let mut rest = html;
+    // A line that `<br>` ended is not ended again by its paragraph.
+    let mut ended = false;
+    while let Some(start) = rest.find('<') {
+        let before = elements.len();
+        push_text(&mut elements, &rest[..start]);
+        ended &= elements.len() == before;
+        rest = &rest[start..];
+        let tag_end = rest.find('>').map_or(rest.len(), |gt| gt + 1);
+        let tag = &rest[1..];
+        if tag.starts_with("ruby")
+            && let Some(close) = rest.find("</ruby>").filter(|close| *close >= tag_end)
+        {
+            process_ruby_content(&rest[tag_end..close], &mut elements);
+            rest = &rest[close + "</ruby>".len()..];
+            ended = false;
+            continue;
         }
-    };
-    while i < bytes.len() {
-        match bytes[i] {
-            b'<' => {
-                flush(&mut sb, &mut elements);
-                if i + 1 >= bytes.len() {
-                    i += 1;
-                    continue;
-                }
-                let rest = &html[i + 1..];
-                if rest.starts_with("ruby")
-                    && let Some(ruby_end) = html[i..].find("</ruby>")
-                {
-                    let abs_end = i + ruby_end;
-                    let content_start = html[i..].find('>').map_or(abs_end, |gt| i + gt + 1);
-                    if content_start <= abs_end {
-                        process_ruby_content(&html[content_start..abs_end], &mut elements);
-                    }
-                    i = abs_end + 7;
-                    continue;
-                }
-                if rest.starts_with("br") {
-                    elements.push(Element::NewLine);
-                    i = html[i..].find('>').map_or(bytes.len(), |gt| i + gt + 1);
-                    continue;
-                }
-                if rest.starts_with("/p>") {
-                    if elements.last().is_some_and(|e| *e != Element::NewLine) {
-                        elements.push(Element::NewLine);
-                    }
-                    i += 4;
-                    continue;
-                }
-                i = html[i..].find('>').map_or(bytes.len(), |gt| i + gt + 1);
-            }
-            b'&' => {
-                let rest = &html[i..];
-                if rest.starts_with("&lt;") {
-                    sb.push('<');
-                    i += 4;
-                } else if rest.starts_with("&gt;") {
-                    sb.push('>');
-                    i += 4;
-                } else if rest.starts_with("&amp;") {
-                    sb.push('&');
-                    i += 5;
-                } else if rest.starts_with("&quot;") {
-                    sb.push('"');
-                    i += 6;
-                } else if rest.starts_with("&nbsp;") {
-                    sb.push(' ');
-                    i += 6;
-                } else {
-                    sb.push('&');
-                    i += 1;
-                }
-            }
-            _ => {
-                let ch = html[i..].chars().next().unwrap_or(' ');
-                sb.push(ch);
-                i += ch.len_utf8();
-            }
+        let breaks = tag.starts_with("br");
+        if breaks || (tag.starts_with("/p>") && !ended) {
+            end_line(&mut elements);
+            elements.push(Element::NewLine);
         }
+        ended = breaks;
+        rest = &rest[tag_end..];
     }
-    flush(&mut sb, &mut elements);
+    push_text(&mut elements, rest);
+    end_line(&mut elements);
     elements
 }
 
