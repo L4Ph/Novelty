@@ -4,7 +4,7 @@ A vertical-text novel viewer designed from scratch for "小説家になろう" (
 
 Offline-first, with vertical writing, advanced search, rankings and backups.
 
-The app is being rewritten as a Native Shell (NSH) TSX + Rust mixed app targeting iOS and Android.
+A [Native Shell](https://nsh.dev/) (NSH) app of TSX and Rust, for Android and iOS.
 
 ## Features
 
