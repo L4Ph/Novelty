@@ -7,8 +7,8 @@ hooks {
     steps {
       ["rustfmt"] {
         glob = List("*.rs")
-        fix = "for m in crates/*/Cargo.toml ext/novelty-native/Cargo.toml; do cargo fmt --manifest-path \"$m\" --all || exit 1; done"
-        check = "for m in crates/*/Cargo.toml ext/novelty-native/Cargo.toml; do cargo fmt --manifest-path \"$m\" --all -- --check || exit 1; done"
+        fix = "for m in ext/*/Cargo.toml tools/*/Cargo.toml; do cargo fmt --manifest-path \"$m\" --all || exit 1; done"
+        check = "for m in ext/*/Cargo.toml tools/*/Cargo.toml; do cargo fmt --manifest-path \"$m\" --all -- --check || exit 1; done"
       }
       ["oxfmt"] {
         glob = List("*.ts", "*.tsx", "*.js", "*.mjs", "*.json")
