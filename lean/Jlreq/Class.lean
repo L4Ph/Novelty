@@ -1,3 +1,10 @@
+module
+prelude
+public import Init.NotationExtra
+public import Init.Data.List.Basic
+public import Init.Data.Nat.Basic
+import Init.SimpLemmas
+
 /-
 The rules between two characters of a line, as the reader sets it.
 
@@ -12,8 +19,11 @@ of the thirty classes of JLREQ (§3.9, Appendix A). Here is what JLREQ says of t
 * §3.8.3: between which two a line may be stretched.
 
 `lake exe vectors` writes all of it out, every kind and every pair, and the tests of `class.rs`
-hold the reader to it: there are no other cases.
+hold the reader to it: there are no other cases. `anneal/` proves the same of the compiled functions,
+which is why this file starts from `prelude`: Anneal takes no more of Lean than it names.
 -/
+@[expose] public section
+
 namespace Jlreq
 
 /-- The kinds of character the reader tells apart. -/
@@ -50,7 +60,7 @@ inductive Kind where
   | inseparable
   /-- The rest, set like a kanji that takes no space. -/
   | others
-  deriving Repr, DecidableEq
+  deriving DecidableEq
 
 open Kind
 

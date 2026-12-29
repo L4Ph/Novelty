@@ -4,6 +4,8 @@ import App
 
 open Lean Jlreq
 
+deriving instance Repr for Kind
+
 /-- As the tests of `ext/novelty-reader` read it. -/
 def Inline.toJson : Inline → Json
   | .text cs => Json.mkObj [("type", Json.str "text"), ("text", Json.str (String.ofList cs))]

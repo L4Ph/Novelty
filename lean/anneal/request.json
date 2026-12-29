@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "compilation": {
+    "source_root": "../../ext/novelty-reader/src/tategaki",
+    "crate_root": "class.rs",
+    "crate_name": "class",
+    "source_files": [
+      "class.rs"
+    ]
+  },
+  "scope": {
+    "kind": "selected_unit",
+    "roots": [
+      "is_head_prohibited",
+      "is_tail_prohibited",
+      "may_part",
+      "may_part_at_need",
+      "aki",
+      "can_expand"
+    ]
+  },
+  "proof": {
+    "source_root": "..",
+    "sources": [
+      {
+        "module": "Jlreq.Class",
+        "path": "Jlreq/Class.lean",
+        "role": "specification"
+      },
+      {
+        "module": "Spec",
+        "path": "anneal/Spec.lean",
+        "role": "specification"
+      },
+      {
+        "module": "Proof",
+        "path": "anneal/Proof.lean",
+        "role": "proof"
+      }
+    ]
+  }
+}
