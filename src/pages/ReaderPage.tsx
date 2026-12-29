@@ -235,6 +235,7 @@ export function ReaderPage(props: {
           titleOf={titleOf}
           onTurn={turnTo}
           onLook={(indexes) => want(...indexes)}
+          onStack={() => bar.set(false)}
         >
           {(index) => (
             <EpisodeSheet

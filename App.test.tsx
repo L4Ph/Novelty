@@ -590,9 +590,10 @@ test("an episode is left for the next by a flick, or past the middle of the scre
   expect([turnedTo(5, 5.1, -900), turnedTo(5, 4.9, 900), turnedTo(5, 5.4, 900)]).toEqual([6, 4, 4]);
 });
 
-test("a finger that rests on the way sees the episodes side by side, and one that lifts reads", async () => {
+test("a finger that rests on the way makes a stack of the episodes, which stays until one is pressed", async () => {
   const work = { ...novel(0), generalAllNo: 9 };
   const loaded: unknown[] = [];
+  const read: unknown[] = [];
   const app = await start(
     {
       "Db.novel": async () => JSON.stringify({ ...detail("narou", "n1"), novel: work }),
@@ -600,31 +601,40 @@ test("a finger that rests on the way sees the episodes side by side, and one tha
         loaded.push(episode);
         return JSON.stringify({ content: '{"txt":"本文","rb":[]}' });
       },
+      "Db.addHistory": async (_source, _workId, episode) => void read.push(episode),
     },
     800,
   );
-  await readOn(app);
-  await app.wait(700);
-  expect(loaded).toEqual([2, 3]); // The next one is there before the finger is.
-  const lift = async () => {
+  const stack = async () => {
+    await app.dragAndHold(TEXT, { x: -80 });
+    await app.wait(1000);
     await app.drop();
-    await app.wait(1500);
+    await app.wait(1000);
+  };
+  const isRead = (episode: number) => {
     // It fills the screen again.
     expect(app.layout("id:reading")).toMatchObject({ x: 0, y: 0, width: 390, height: 800 });
     expect(app.count("続き")).toBe(0);
+    expect(app.count(`id:reading >> label:/^第${episode}話。本文/`)).toBe(1);
   };
-  await app.dragAndHold(TEXT, { x: -80 });
-  expect(app.count("続き")).toBe(0);
-  expect(loaded).toEqual([2, 3]);
-  await app.wait(1000);
-  expect(app.texts()).toEqual(["第1話", "第2話", "続き", "第3話", "第4話", "第2話"]);
+  await readOn(app);
+  await app.wait(700);
+  expect(loaded).toEqual([2, 3]); // The next one is there before the finger is.
+  await stack();
+  expect(app.count("続き")).toBe(1);
   expect(loaded).toEqual([2, 3, 1, 4]); // All in view, each once.
-  await lift();
-  expect(app.count("id:reading >> label:/^第2話/")).toBe(1);
-  await app.dragAndHold(TEXT, { x: -250 });
-  await app.wait(1000);
-  await lift();
-  expect(app.count("id:reading >> label:/^第3話/")).toBe(1);
+  await app.press("role:button[第4話]");
+  await app.wait(1500);
+  isRead(4);
+  await stack();
+  await app.back();
+  await app.wait(1500);
+  isRead(4);
+  await stack();
+  await app.press("role:button[読んでいた話に戻る]", { position: { x: 195, y: 20 } });
+  await app.wait(1500);
+  isRead(4);
+  expect(read).toEqual([2, 4]); // Not those looked at.
 });
 
 test("a table of contents is asked for from its first gap", async () => {
