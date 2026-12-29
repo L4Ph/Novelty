@@ -129,6 +129,10 @@ pub struct Changes {
     pub saving: Option<Vec<Saving>>,
     /// Each in the place of what was known of it.
     pub works: Vec<Work>,
+    /// Why not all of it was done, when some of it may have been.
+    pub error: Option<String>,
+    /// The user stopped it on the way.
+    pub stopped: bool,
 }
 
 /// How much is kept.

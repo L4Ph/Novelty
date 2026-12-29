@@ -559,11 +559,11 @@ impl Shelf {
     }
 
     /// Saves every episode of a work, one after another, until it is stopped. `tell` is called
-    /// whenever `saving` is another.
+    /// whenever `saving` is another. False when it was stopped.
     ///
     /// # Errors
     /// When the contents cannot be had, or the database cannot be written.
-    pub async fn save_all(&self, key: &Key, tell: impl Fn()) -> Result<(), String> {
+    pub async fn save_all(&self, key: &Key, tell: impl Fn()) -> Result<bool, String> {
         let novel = self.work(key).await?.novel.clone().unwrap_or_default();
         let total = novel.general_all_no.unwrap_or(1);
         self.stop_saving(key); // What is left of the last time.
@@ -582,6 +582,7 @@ impl Shelf {
         ));
         tell();
         let ended = self.save_each(key, run, total, &tell).await;
+        let to_its_end = self.saves(run, |_| ());
         let error = match &ended {
             Ok(0) => None,
             Ok(failures) => Some(format!("{failures}話を保存できませんでした")),
@@ -596,7 +597,7 @@ impl Shelf {
                 .retain(|(other, _)| *other != run);
         }
         tell();
-        ended.map(|_| ())
+        ended.map(|_| to_its_end)
     }
 
     /// How many the site did not give.

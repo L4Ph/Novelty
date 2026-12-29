@@ -201,10 +201,12 @@ export function DetailPage(props: {
       return data.toAppError(e, "最新の作品情報を取得できませんでした");
     }
   });
-  const known = computed(async () => knowWork(props));
-
   /** The reader covers this page: what changes meanwhile is shown once, on the way back. */
   const covered = computed(() => nav.routes().at(-1)?.name === "reader");
+  /** Again on the way back: an episode ahead may have been saved after the reader told of it. */
+  const known = computed(async () => {
+    if (!covered()) await knowWork(props);
+  });
   let shown: data.Work | undefined;
   const detail = computed(() => {
     if (!covered() || !shown) shown = workOf(props);
@@ -282,9 +284,7 @@ export function DetailPage(props: {
       return;
     }
     try {
-      stopped = false;
-      await saveWork(props);
-      if (stopped) return;
+      if (!(await saveWork(props))) return;
       const short = savingOf(props)?.error;
       if (short) await showError({ title: "一部の話を保存できませんでした", message: short });
       if (!workOf(props)?.inLibrary) {
@@ -299,8 +299,6 @@ export function DetailPage(props: {
       await showError(data.toAppError(e, "保存できませんでした"));
     }
   };
-  /** The user stopped the saving that goes on. */
-  let stopped = false;
 
   /** The episodes that are being saved one by one. */
   const savingOnes = signal<ReadonlySet<number>>(new Set());
@@ -473,7 +471,6 @@ export function DetailPage(props: {
             disabled={offline() && !saving()}
             onPress={() => {
               if (saving()) {
-                stopped = true;
                 stopSaving(props);
                 toast("保存を停止しました。保存済みの話は残ります");
               } else {

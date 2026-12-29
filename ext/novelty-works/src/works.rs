@@ -89,6 +89,15 @@ async fn now(parts: &[Part], key: Option<&Key>) -> Result<Changes, String> {
     Ok(changes)
 }
 
+/// The same after something that may have failed when some of it was done.
+async fn after(done: Result<(), String>, parts: &[Part], key: &Key) -> Result<Changes, String> {
+    let error = done.err();
+    let changes = now(parts, Some(key)).await;
+    let mut changes = changes.map_err(|e| error.clone().unwrap_or(e))?;
+    changes.error = error;
+    Ok(changes)
+}
+
 /// The works, for TSX. Whatever changes them answers with what is another now.
 #[module]
 pub struct Works;
@@ -123,16 +132,18 @@ impl Works {
     /// Asks the site for a work and the start of its contents, and gets the episode ready that is
     /// likely to be read.
     /// # Errors
-    /// When the site does not answer.
+    /// When the database cannot be read.
     pub async fn refresh(source: Source, work_id: String) -> Result<Changes, String> {
         let (shelf, key) = (at_hand(), (source, work_id));
-        shelf.refresh(&key).await?;
-        let changes = now(&[Part::Library, Part::History], Some(&key)).await?;
-        let place = changes
-            .works
-            .first()
-            .and_then(|work| work.last_read_episode);
-        shelf.ahead_later(key, place.unwrap_or(1));
+        let done = shelf.refresh(&key).await;
+        let changes = after(done, &[Part::Library, Part::History], &key).await?;
+        if changes.error.is_none() {
+            let place = changes
+                .works
+                .first()
+                .and_then(|work| work.last_read_episode);
+            shelf.ahead_later(key, place.unwrap_or(1));
+        }
         Ok(changes)
     }
 
@@ -147,11 +158,11 @@ impl Works {
 
     /// Asks for what is missing of a work's contents up to an episode.
     /// # Errors
-    /// When the site does not answer.
+    /// When the database cannot be read.
     pub async fn contents(source: Source, work_id: String, up_to: i32) -> Result<Changes, String> {
         let key = (source, work_id);
-        at_hand().contents(&key, up_to).await?;
-        now(&[], Some(&key)).await
+        let done = at_hand().contents(&key, up_to).await;
+        after(done, &[], &key).await
     }
 
     /// Adds a work to the library.
@@ -215,7 +226,7 @@ impl Works {
     /// Saves every episode of a work, telling on the way how far it is. It ends after the episode
     /// it is at once it is stopped.
     /// # Errors
-    /// When the contents cannot be had, or the database cannot be written.
+    /// When the database cannot be read.
     pub async fn save_all(
         source: Source,
         work_id: String,
@@ -228,9 +239,11 @@ impl Works {
                 ..Changes::default()
             });
         };
-        shelf.save_all(&key, tell).await?;
-        let mut changes = now(&[Part::Saved], Some(&key)).await?;
+        let done = shelf.save_all(&key, tell).await;
+        let stopped = done == Ok(false);
+        let mut changes = after(done.map(|_| ()), &[Part::Saved], &key).await?;
         changes.saving = Some(shelf.saving());
+        changes.stopped = stopped;
         Ok(changes)
     }
 

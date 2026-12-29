@@ -51,7 +51,13 @@ function apply(changes: Partial<Changes>): void {
     works.set(Object.fromEntries([...others, ...Object.entries(told)].slice(-KEPT)));
   });
 }
-const change = async (answer: Promise<Changes>): Promise<void> => apply(await answer);
+/** Rejects after that, when not all of it was done. */
+const change = async (answer: Promise<Changes>): Promise<Changes> => {
+  const changes = await answer;
+  apply(changes);
+  if (changes.error) throw new Error(changes.error);
+  return changes;
+};
 
 /** Opens what is kept. Rejects with the report when that fails. */
 export async function start(): Promise<void> {
@@ -88,8 +94,12 @@ export const saveEpisode = (work: WorkId, episode: number) =>
   change(Works.save(work.source, work.workId, episode));
 export const forgetEpisode = (work: WorkId, episode: number) =>
   change(Works.forget(work.source, work.workId, episode));
-/** Saves every episode; `savingOf` tells how far it is, and of those the site did not give. */
-export const saveWork = (work: WorkId) => change(Works.saveAll(work.source, work.workId, apply));
+/**
+ * Saves every episode; `savingOf` tells how far it is, and of those the site did not give. False
+ * when it was stopped.
+ */
+export const saveWork = async (work: WorkId): Promise<boolean> =>
+  !(await change(Works.saveAll(work.source, work.workId, apply))).stopped;
 /** What is saved stays. */
 export const stopSaving = (work: WorkId): void => apply(Works.stopSaving(work.source, work.workId));
 

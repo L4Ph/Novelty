@@ -164,7 +164,7 @@ async fn a_work_is_asked_for_once_and_kept() {
             shelf.stop_saving(&key);
         }
     };
-    shelf.save_all(&key, stop_at_three).await.unwrap();
+    assert!(!shelf.save_all(&key, stop_at_three).await.unwrap());
     assert_eq!(*told.borrow(), [Some(0), Some(1), Some(2), Some(3), None]);
     assert!(shelf.saving().is_empty());
 
