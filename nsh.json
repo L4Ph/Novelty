@@ -1,8 +1,8 @@
 {
   "name": "Novelty",
   "id": "moe.l4ph.novelty",
-  "version": "2.4.0",
-  "build": 5004,
+  "version": "2.5.0",
+  "build": 5005,
   "nsh": ">=0.11, <0.12",
   "icon": {
     "ios": "assets/app_icon/icon.png",
