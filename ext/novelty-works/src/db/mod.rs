@@ -15,7 +15,7 @@ use std::sync::{Mutex, OnceLock};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde_json::{Value, json};
-use sqlx::sqlite::{SqliteConnectOptions, SqlitePool, SqlitePoolOptions};
+use sqlx::sqlite::{SqliteConnectOptions, SqliteExecutor, SqlitePool, SqlitePoolOptions};
 
 pub const CURRENT_SCHEMA_VERSION: i64 = 20;
 
@@ -66,6 +66,13 @@ fn copy_flutter_database(app: &Path, path: &Path) -> Result<(), String> {
     if !old.exists() {
         return Ok(());
     }
+    // What was being written as the app ended is undone by its journal, once that is beside it.
+    for suffix in ["-journal", "-wal"] {
+        let beside = |path: &Path| PathBuf::from(format!("{}{suffix}", path.display()));
+        if beside(&old).exists() {
+            std::fs::copy(beside(&old), beside(path)).map_err(|e| e.to_string())?;
+        }
+    }
     let part = path.with_extension("part");
     std::fs::copy(old, &part)
         .and_then(|_| std::fs::rename(&part, path))
@@ -112,12 +119,12 @@ pub fn error_report_path_string() -> Option<String> {
     error_report_path().map(|p| p.to_string_lossy().into_owned())
 }
 
-pub(crate) async fn table_exists(pool: &SqlitePool, name: &str) -> bool {
+pub(crate) async fn table_exists(at: impl SqliteExecutor<'_>, name: &str) -> bool {
     sqlx::query_scalar::<_, i64>(
         "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name = ?",
     )
     .bind(name)
-    .fetch_one(pool)
+    .fetch_one(at)
     .await
     .is_ok_and(|c| c > 0)
 }
@@ -173,7 +180,6 @@ pub(crate) async fn migrate_and_ensure(
             write_migration_error(&report);
             return Err(message);
         }
-        set_user_version(pool, CURRENT_SCHEMA_VERSION).await?;
         clear_migration_error();
     }
     sqlx::raw_sql(SCHEMA)
@@ -438,5 +444,145 @@ PRAGMA user_version = 19;
         assert_eq!(title, "タイトル");
         pool.close().await;
         let _ = std::fs::remove_file(&dir);
+    }
+
+    /// A database of an earlier app, in memory.
+    async fn earlier(version: i64, tables: &str) -> SqlitePool {
+        let pool = SqlitePoolOptions::new()
+            .max_connections(1)
+            .connect("sqlite::memory:")
+            .await
+            .unwrap();
+        sqlx::raw_sql(sqlx::AssertSqlSafe(tables.to_owned()))
+            .execute(&pool)
+            .await
+            .unwrap();
+        set_user_version(&pool, version).await.unwrap();
+        pool
+    }
+
+    /// What the user has of one work, whatever its tables: in the library, where they stopped, the
+    /// text and the contents.
+    async fn had(pool: &SqlitePool) -> String {
+        sqlx::query_scalar(
+            "SELECT json_array(n.title, n.is_private, l.added_at, h.last_episode_id, h.viewed_at,
+               c.content, c.revised_at, e.revised_at)
+             FROM novels n JOIN library_entries l USING (source, work_id)
+             JOIN reading_history h USING (source, work_id)
+             JOIN episode_contents c USING (source, work_id)
+             JOIN episode_list_entries e USING (source, work_id, episode_id)
+             WHERE source = 'narou' AND work_id = 'n1' AND episode_id = 2",
+        )
+        .fetch_one(pool)
+        .await
+        .unwrap()
+    }
+
+    const HAD: &str = r#"["作",0,10,2,20,"{\"rb\":[{\"base\":\"漢字\",\"off\":0,\"ruby\":\"かんじ\",\"type\":\"ruby\"}],\"txt\":\"漢字の\"}","2026","2026"]"#;
+    const TEXT: &str = r#"[{"runtimeType":"rubyText","base":"漢字","ruby":"かんじ"},{"runtimeType":"plainText","text":"の"}]"#;
+
+    /// Those of a version between 12 and 16, but for where the texts are.
+    const NOVELS: &str = "
+CREATE TABLE library_entries (ncode TEXT NOT NULL PRIMARY KEY, added_at INTEGER NOT NULL);
+INSERT INTO library_entries VALUES ('n1', 10);
+CREATE TABLE reading_history (ncode TEXT NOT NULL PRIMARY KEY, last_episode_id INTEGER,
+  viewed_at INTEGER NOT NULL, updated_at INTEGER NOT NULL DEFAULT 0);
+INSERT INTO reading_history VALUES ('n1', 2, 20, 20);
+CREATE TABLE novels (ncode TEXT NOT NULL PRIMARY KEY, title TEXT, writer TEXT, story TEXT,
+  novel_type INTEGER, \"end\" INTEGER, genre INTEGER, isr15 INTEGER, isbl INTEGER, isgl INTEGER,
+  iszankoku INTEGER, istensei INTEGER, istenni INTEGER, keyword TEXT, general_firstup INTEGER,
+  general_lastup INTEGER, global_point INTEGER, fav INTEGER, review_count INTEGER,
+  rate_count INTEGER, all_point INTEGER, point_count INTEGER, daily_point INTEGER,
+  weekly_point INTEGER, monthly_point INTEGER, quarter_point INTEGER, yearly_point INTEGER,
+  general_all_no INTEGER, novel_updated_at TEXT, cached_at INTEGER);
+INSERT INTO novels (ncode, title) VALUES ('n1', '作');";
+
+    #[tokio::test]
+    async fn what_the_user_had_in_an_earlier_app_is_there() {
+        let path = Path::new("novelty.db");
+        let first = format!(
+            "CREATE TABLE library_novels (ncode TEXT PRIMARY KEY, title TEXT, writer TEXT, story TEXT,
+               novel_type INTEGER, \"end\" INTEGER, general_all_no INTEGER, novel_updated_at TEXT,
+               added_at INTEGER);
+             INSERT INTO library_novels (ncode, title, added_at) VALUES ('n1', '作', 10);
+             CREATE TABLE history (ncode TEXT PRIMARY KEY, last_episode INTEGER, viewed_at INTEGER,
+               updated_at INTEGER);
+             INSERT INTO history VALUES ('n1', 2, 20, 20);
+             CREATE TABLE cached_episodes (ncode TEXT, episode INTEGER, content TEXT,
+               cached_at INTEGER, revised TEXT);
+             INSERT INTO cached_episodes VALUES ('n1', 2, '{TEXT}', 1, '2026');"
+        );
+        let whole = format!(
+            "{NOVELS}
+             CREATE TABLE episodes (ncode TEXT NOT NULL, episode_id INTEGER NOT NULL, subtitle TEXT,
+               url TEXT, published_at TEXT, revised_at TEXT, content TEXT, fetched_at INTEGER,
+               PRIMARY KEY (ncode, episode_id));
+             INSERT INTO episodes VALUES ('n1', 2, '話', NULL, NULL, '2026', '{TEXT}', 1);"
+        );
+        let parted = format!(
+            "{NOVELS}
+             CREATE TABLE episode_list_entries (ncode TEXT NOT NULL, episode_id INTEGER NOT NULL,
+               subtitle TEXT, url TEXT, published_at TEXT, revised_at TEXT, fetched_at INTEGER,
+               PRIMARY KEY (ncode, episode_id));
+             INSERT INTO episode_list_entries VALUES ('n1', 2, '話', NULL, NULL, '2026', 1);
+             CREATE TABLE episode_contents (ncode TEXT NOT NULL, episode_id INTEGER NOT NULL,
+               content TEXT, fetched_at INTEGER, revised_at TEXT, PRIMARY KEY (ncode, episode_id));
+             INSERT INTO episode_contents VALUES ('n1', 2, '{TEXT}', 1, '2026');"
+        );
+        for (version, tables) in [(11, &first), (12, &whole), (15, &whole), (16, &parted)] {
+            let pool = earlier(version, tables).await;
+            migrate_and_ensure(&pool, path).await.unwrap();
+            assert_eq!(had(&pool).await, HAD, "from {version}");
+            assert_eq!(user_version(&pool).await.unwrap(), CURRENT_SCHEMA_VERSION);
+            // Brought up to date, it is as any other: a second start finds nothing to do.
+            migrate_and_ensure(&pool, path).await.unwrap();
+            assert_eq!(had(&pool).await, HAD, "from {version}, again");
+        }
+    }
+
+    #[tokio::test]
+    async fn a_migration_that_fails_leaves_everything_as_it_was() {
+        // Halfway through, a table is in the way.
+        let tables = format!("{NOVELS} CREATE TABLE library_entries_v17 (one INTEGER);");
+        let pool = earlier(16, &tables).await;
+        let dump = || async {
+            let all: Vec<String> = sqlx::query_scalar(
+                "SELECT sql FROM sqlite_master WHERE sql NOT NULL ORDER BY name",
+            )
+            .fetch_all(&pool)
+            .await
+            .unwrap();
+            all
+        };
+        let before = dump().await;
+        assert!(migrations::migrate(&pool, 16).await.is_err());
+        assert_eq!(dump().await, before);
+        assert_eq!(user_version(&pool).await.unwrap(), 16);
+        // With that out of the way it goes through.
+        sqlx::raw_sql("DROP TABLE library_entries_v17")
+            .execute(&pool)
+            .await
+            .unwrap();
+        migrations::migrate(&pool, 16).await.unwrap();
+        assert_eq!(user_version(&pool).await.unwrap(), CURRENT_SCHEMA_VERSION);
+    }
+
+    #[tokio::test]
+    async fn the_flutter_app_s_database_comes_over_with_what_undoes_half_a_write() {
+        let app = std::env::temp_dir().join(format!("novelty_flutter_{}", std::process::id()));
+        let old = app.join("app_flutter");
+        std::fs::create_dir_all(&old).unwrap();
+        let new = app.join("novelty.db");
+        copy_flutter_database(&app, &new).unwrap();
+        assert!(!new.exists()); // Nothing to take over.
+
+        std::fs::write(old.join("novelty.db"), "database").unwrap();
+        std::fs::write(old.join("novelty.db-journal"), "journal").unwrap();
+        copy_flutter_database(&app, &new).unwrap();
+        let read = |name: &str| std::fs::read_to_string(app.join(name)).ok();
+        assert_eq!(read("novelty.db").as_deref(), Some("database"));
+        assert_eq!(read("novelty.db-journal").as_deref(), Some("journal"));
+        assert_eq!((read("novelty.db-wal"), read("novelty.part")), (None, None));
+        std::fs::remove_dir_all(&app).unwrap();
     }
 }

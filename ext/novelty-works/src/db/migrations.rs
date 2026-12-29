@@ -1,41 +1,54 @@
 //! Schema migrations from v12..v19 up to v20 (ported from the Flutter app).
 
-use sqlx::sqlite::SqlitePool;
+use sqlx::sqlite::{SqliteConnection, SqlitePool};
 
 use super::table_exists;
 use crate::content;
 
 const HYBRID_EMPTY: &str = "{\"txt\":\"\",\"rb\":[]}";
 
+/// Brings the database to v20 all at once: one cut short, or that fails, is as it was before.
 pub(super) async fn migrate(pool: &SqlitePool, from: i64) -> Result<(), (String, String)> {
+    let conn = pool.acquire().await.map_err(|e| e.to_string());
+    let mut conn = conn.map_err(|e| ("connect".to_owned(), e))?;
+    let conn = &mut *conn;
+    // Tables are put in each other's place. Inside a transaction this could not be set.
+    let begin = "PRAGMA foreign_keys = OFF; BEGIN IMMEDIATE";
+    step("begin", raw(conn, begin)).await?;
+    let mut done = steps(conn, from).await;
+    if done.is_ok() {
+        let commit = "PRAGMA user_version = 20; COMMIT";
+        done = step("commit", raw(conn, commit)).await;
+    }
+    if done.is_err() {
+        let _ = raw(conn, "ROLLBACK").await;
+    } else if from < 19 {
+        let _ = raw(conn, "VACUUM").await; // Smaller, and as good without.
+    }
+    let _ = raw(conn, "PRAGMA foreign_keys = ON").await;
+    done
+}
+
+async fn steps(conn: &mut SqliteConnection, from: i64) -> Result<(), (String, String)> {
     if from < 12 {
-        step("v12-legacy", migrate_legacy(pool)).await?;
+        step("v12-legacy", migrate_legacy(conn)).await?;
     }
     if from < 16 {
-        step("v16-episodes", migrate_to_v16(pool, from)).await?;
-    } else {
-        step("v16-columns", ensure_v16_columns(pool)).await?;
+        step("v16-episodes", migrate_to_v16(conn)).await?;
     }
-    if (12..15).contains(&from) {
-        step(
-            "v15-user-id",
-            add_column_if_missing(pool, "novels", "user_id", "INTEGER"),
-        )
-        .await?;
+    if from >= 12 {
+        step("v16-columns", ensure_v16_columns(conn)).await?;
     }
     if from < 17 {
-        step("v17-providers", migrate_to_v17(pool)).await?;
+        step("v17-providers", migrate_to_v17(conn)).await?;
     }
     if from < 18 {
-        step("v18-hybrid", migrate_to_v18(pool)).await?;
+        step("v18-hybrid", migrate_to_v18(conn)).await?;
     }
     if from < 19 {
-        step("v19-vacuum", migrate_to_v19(pool)).await?;
+        step("v19-search", migrate_to_v19(conn)).await?;
     }
-    if from < 20 {
-        step("v20-drop-columns", migrate_to_v20(pool)).await?;
-    }
-    Ok(())
+    step("v20-drop-columns", migrate_to_v20(conn)).await
 }
 
 async fn step(
@@ -45,19 +58,19 @@ async fn step(
     result.await.map_err(|e| (name.to_owned(), e))
 }
 
-async fn raw(pool: &SqlitePool, sql: &str) -> Result<(), String> {
+async fn raw(conn: &mut SqliteConnection, sql: &str) -> Result<(), String> {
     // SQL here is assembled only from fixed migration statements and audited identifiers.
     sqlx::raw_sql(sqlx::AssertSqlSafe(sql.to_owned()))
-        .execute(pool)
+        .execute(&mut *conn)
         .await
         .map(|_| ())
         .map_err(|e| e.to_string())
 }
 
-async fn column_names(pool: &SqlitePool, table: &str) -> Vec<String> {
+async fn column_names(conn: &mut SqliteConnection, table: &str) -> Vec<String> {
     let sql = format!("PRAGMA table_info({table})");
     let rows = sqlx::query(sqlx::AssertSqlSafe(sql))
-        .fetch_all(pool)
+        .fetch_all(&mut *conn)
         .await
         .unwrap_or_default();
     rows.iter()
@@ -69,14 +82,14 @@ async fn column_names(pool: &SqlitePool, table: &str) -> Vec<String> {
 }
 
 async fn add_column_if_missing(
-    pool: &SqlitePool,
+    conn: &mut SqliteConnection,
     table: &str,
     column: &str,
     ddl: &str,
 ) -> Result<(), String> {
-    if !column_names(pool, table).await.iter().any(|c| c == column) {
+    if !column_names(conn, table).await.iter().any(|c| c == column) {
         raw(
-            pool,
+            conn,
             &format!("ALTER TABLE {table} ADD COLUMN {column} {ddl}"),
         )
         .await?;
@@ -84,15 +97,15 @@ async fn add_column_if_missing(
     Ok(())
 }
 
-async fn ensure_v16_columns(pool: &SqlitePool) -> Result<(), String> {
-    add_column_if_missing(pool, "novels", "is_private", "INTEGER NOT NULL DEFAULT 0").await?;
-    add_column_if_missing(pool, "novels", "user_id", "INTEGER").await?;
+async fn ensure_v16_columns(conn: &mut SqliteConnection) -> Result<(), String> {
+    add_column_if_missing(conn, "novels", "is_private", "INTEGER NOT NULL DEFAULT 0").await?;
+    add_column_if_missing(conn, "novels", "user_id", "INTEGER").await?;
     Ok(())
 }
 
-async fn migrate_legacy(pool: &SqlitePool) -> Result<(), String> {
+async fn migrate_legacy(conn: &mut SqliteConnection) -> Result<(), String> {
     raw(
-        pool,
+        conn,
         r#"
 CREATE TABLE IF NOT EXISTS novels (
   ncode TEXT NOT NULL PRIMARY KEY,
@@ -122,9 +135,9 @@ CREATE TABLE IF NOT EXISTS episodes (
     )
     .await?;
 
-    if table_exists(pool, "library_novels").await {
+    if table_exists(&mut *conn, "library_novels").await {
         raw(
-            pool,
+            conn,
             r#"
 INSERT OR IGNORE INTO novels (ncode, title, writer, story, novel_type, "end", general_all_no, novel_updated_at)
   SELECT ncode, title, writer, story, novel_type, "end", general_all_no, novel_updated_at FROM library_novels;
@@ -133,9 +146,9 @@ INSERT OR IGNORE INTO library_entries (ncode, added_at) SELECT ncode, added_at F
         )
         .await?;
     }
-    if table_exists(pool, "history").await {
+    if table_exists(&mut *conn, "history").await {
         raw(
-            pool,
+            conn,
             r"
 INSERT OR IGNORE INTO novels (ncode, cached_at)
   SELECT ncode, viewed_at FROM history WHERE viewed_at IS NOT NULL;
@@ -147,9 +160,9 @@ INSERT OR IGNORE INTO reading_history (ncode, last_episode_id, viewed_at, update
         )
         .await?;
     }
-    if table_exists(pool, "cached_episodes").await {
+    if table_exists(&mut *conn, "cached_episodes").await {
         raw(
-            pool,
+            conn,
             r"
 INSERT OR IGNORE INTO episodes (ncode, episode_id, content, fetched_at, revised_at)
   SELECT ncode, episode, content, cached_at, revised FROM cached_episodes;
@@ -158,15 +171,15 @@ INSERT OR IGNORE INTO episodes (ncode, episode_id, content, fetched_at, revised_
         .await?;
     }
     raw(
-        pool,
+        conn,
         "DROP TABLE IF EXISTS library_novels; DROP TABLE IF EXISTS history; DROP TABLE IF EXISTS cached_episodes;",
     )
     .await
 }
 
-async fn migrate_to_v16(pool: &SqlitePool, from: i64) -> Result<(), String> {
+async fn migrate_to_v16(conn: &mut SqliteConnection) -> Result<(), String> {
     raw(
-        pool,
+        conn,
         r"
 CREATE TABLE IF NOT EXISTS episode_list_entries (
   ncode TEXT NOT NULL, episode_id INTEGER NOT NULL, subtitle TEXT, url TEXT,
@@ -180,9 +193,9 @@ CREATE TABLE IF NOT EXISTS episode_contents (
 ",
     )
     .await?;
-    if table_exists(pool, "episodes").await {
+    if table_exists(&mut *conn, "episodes").await {
         raw(
-            pool,
+            conn,
             r"
 INSERT OR IGNORE INTO episode_list_entries (ncode, episode_id, subtitle, url, published_at, revised_at, fetched_at)
   SELECT ncode, episode_id, subtitle, url, published_at, revised_at, NULL FROM episodes;
@@ -204,16 +217,12 @@ DROP TABLE IF EXISTS episodes;
         )
         .await?;
     }
-    if from >= 12 {
-        add_column_if_missing(pool, "novels", "is_private", "INTEGER NOT NULL DEFAULT 0").await?;
-    }
     Ok(())
 }
 
-async fn migrate_to_v17(pool: &SqlitePool) -> Result<(), String> {
-    raw(pool, "PRAGMA foreign_keys = OFF").await?;
+async fn migrate_to_v17(conn: &mut SqliteConnection) -> Result<(), String> {
     raw(
-        pool,
+        conn,
         r#"
 CREATE TABLE novels_v17 (
   source TEXT NOT NULL, work_id TEXT NOT NULL, title TEXT, writer TEXT,
@@ -268,7 +277,7 @@ ALTER TABLE novels_v17 RENAME TO novels;
             "SELECT 'narou', ncode, episode_id, content, fetched_at, revised_at FROM episode_contents",
         ),
     ] {
-        if !table_exists(pool, table).await {
+        if !table_exists(&mut *conn, table).await {
             continue;
         }
         let new_table = format!("{table}_v17");
@@ -292,17 +301,17 @@ ALTER TABLE novels_v17 RENAME TO novels;
              DROP TABLE {table};
              ALTER TABLE {new_table} RENAME TO {table};"
         );
-        raw(pool, &sql).await?;
+        raw(conn, &sql).await?;
     }
-    raw(pool, "PRAGMA foreign_keys = ON").await
+    Ok(())
 }
 
-async fn migrate_to_v18(pool: &SqlitePool) -> Result<(), String> {
-    if table_exists(pool, "episode_contents").await {
+async fn migrate_to_v18(conn: &mut SqliteConnection) -> Result<(), String> {
+    if table_exists(&mut *conn, "episode_contents").await {
         let rows: Vec<(String, String, i64, String)> = sqlx::query_as(
             "SELECT source, work_id, episode_id, content FROM episode_contents WHERE content IS NOT NULL",
         )
-        .fetch_all(pool)
+        .fetch_all(&mut *conn)
         .await
         .map_err(|e| e.to_string())?;
         for (source, work_id, episode_id, content) in rows {
@@ -327,14 +336,14 @@ async fn migrate_to_v18(pool: &SqlitePool) -> Result<(), String> {
                 .bind(source)
                 .bind(work_id)
                 .bind(episode_id)
-                .execute(pool)
+                .execute(&mut *conn)
                 .await
                 .map_err(|e| e.to_string())?;
             }
         }
     }
     raw(
-        pool,
+        conn,
         "DROP TABLE IF EXISTS episodes_search;
          DROP TABLE IF EXISTS episodes_search_data;
          DROP TABLE IF EXISTS episodes_search_idx;
@@ -345,9 +354,9 @@ async fn migrate_to_v18(pool: &SqlitePool) -> Result<(), String> {
     .await
 }
 
-async fn migrate_to_v19(pool: &SqlitePool) -> Result<(), String> {
+async fn migrate_to_v19(conn: &mut SqliteConnection) -> Result<(), String> {
     raw(
-        pool,
+        conn,
         "DROP TABLE IF EXISTS novels_search;
          DROP TABLE IF EXISTS novels_search_data;
          DROP TABLE IF EXISTS novels_search_idx;
@@ -355,16 +364,15 @@ async fn migrate_to_v19(pool: &SqlitePool) -> Result<(), String> {
          DROP TABLE IF EXISTS novels_search_docsize;
          DROP TABLE IF EXISTS novels_search_config;",
     )
-    .await?;
-    raw(pool, "VACUUM").await
+    .await
 }
 
-async fn migrate_to_v20(pool: &SqlitePool) -> Result<(), String> {
-    let names = column_names(pool, "novels").await;
+async fn migrate_to_v20(conn: &mut SqliteConnection) -> Result<(), String> {
+    let names = column_names(conn, "novels").await;
     for column in ["general_firstup", "general_lastup"] {
         if names.iter().any(|c| c == column) {
             raw(
-                pool,
+                conn,
                 &format!("ALTER TABLE novels DROP COLUMN \"{column}\""),
             )
             .await?;
