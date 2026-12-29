@@ -9,7 +9,7 @@ The project stack:
 - **Reader rendering:** NSH `Canvas` drawn from what `ext/novelty-reader/src/tategaki` places, with an accessible text view when a screen reader is enabled
 - **Spec oracle:** Lean 4 under `lean/`
 - **Database:** SQLite (schema v20)
-- **CI/CD:** GitHub Actions
+- **Checks:** run here before a push (`mise run check`, `test`, `app`, `lean`); there is no CI. `release.yml` drafts a release by hand
 - **Tasks:** mise
 
 See `docs/adr/0005-rust-wgpu-core.md` and `docs/adr/0006-nsh-shell.md` for the migration decisions, and `docs/migration/to-nsh.yaml` for the ledger. The design system is code: colors and fonts in `theme.json`, sizes in `ext/novelty-ui/src/tokens.rs`, components in `ext/novelty-ui/src/`, what a screen may set on them in `ext/novelty-ui/tsx/`, and the rules in `packages/nsh-oxlint-config`, `theme.test.ts`, `App.test.tsx` and `lean/App/Shared.lean`.

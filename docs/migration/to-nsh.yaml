@@ -118,7 +118,7 @@
 - id: oxlint-oxfmt-nsh-preset
   status: done
   note: "Added package.json, oxlint/oxfmt, packages/nsh-oxlint-config (Cloudflare-style preset + nsh JS plugin encoding NSH docs: raw colors, palette/arbitrary classes, nsh/base boundary, text icons, signal writes in effects, pressable labels, index keys, broad suppressions), root oxlint.config.ts, .oxfmtrc.json, rule tests, mise/hk/CI integration."
-  evidence: "packages/nsh-oxlint-config/*, oxlint.config.ts, .oxfmtrc.json, package.json, mise.toml, hk.pkl, .github/workflows/ci.yml"
+  evidence: "packages/nsh-oxlint-config/*, oxlint.config.ts, .oxfmtrc.json, package.json, mise.toml, hk.pkl"
 - id: reader-scroll-swipe-episode
   status: done
   note: "Horizontal reading inside Scroll now receives episode swipe via capture handlers; vertical scroll and vertical page-flip swipes verified again."
