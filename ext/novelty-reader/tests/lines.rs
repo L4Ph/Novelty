@@ -223,6 +223,84 @@ fn everything_stands_where_it_should() {
     );
 }
 
+/// Where the characters of a column stand, as `tops` has them.
+fn down(text: &str, length: f32) -> Vec<Vec<f32>> {
+    let elements = [Element::Text(text.into())];
+    let layout = layout_vertical(&elements, 10.0, 1.5, 400.0, length, true, false);
+    let mut columns: Vec<(f32, Vec<f32>)> = Vec::new();
+    for op in &layout.pages[0] {
+        let column = (op.x / 15.0).floor();
+        match columns.last_mut() {
+            Some((at, tops)) if (*at - column).abs() < 0.5 => tops.push(op.y),
+            _ => columns.push((column, vec![op.y])),
+        }
+    }
+    columns.into_iter().map(|(_, tops)| tops).collect()
+}
+
+#[test]
+fn a_line_is_brought_to_its_length() {
+    // 。 comes with う, and what it is too long by is taken from after the two 、.
+    assert_eq!(
+        down("あ、い、う。", 50.0),
+        [[0.0, 10.0, 17.5, 27.5, 35.0, 45.0]]
+    );
+    // The bracket goes on to the next line, and the first is stretched by what it leaves, evenly.
+    assert_eq!(
+        down("ああああ「い", 45.0),
+        [vec![0.0, 35.0 / 3.0, 70.0 / 3.0, 35.0], vec![-5.0, 5.0]]
+    );
+    // The last line of a paragraph stays as it is.
+    assert_eq!(down("あああ", 45.0), [[0.0, 10.0, 20.0]]);
+}
+
+#[test]
+fn a_column_draws_small_kana_aside_and_a_long_word_smaller() {
+    let ops = |elements: &[Element], length| {
+        let layout = layout_vertical(elements, 10.0, 1.5, 400.0, length, true, false);
+        layout.pages.into_iter().next().unwrap()
+    };
+    assert_eq!(
+        drawn(&ops(&[Element::Text("っー".into())], 50.0)),
+        ["っ 3.9 -1.4 10", "ー↷ 2.5 10 10"]
+    );
+    // Ten a are 55.2 long, and there are 27.6.
+    let word = ops(&[Element::Text("aaaaaaaaaa".into())], 5650.0 / 1024.0 * 5.0);
+    let scale = word[0].turned.unwrap();
+    assert!((scale - 0.5).abs() < 0.001, "{scale}");
+    assert!(
+        (word[0].x - 5.0).abs() < 0.01,
+        "in the middle of its line: {}",
+        word[0].x
+    );
+
+    // Ruby that reaches past its base makes room beside another, not beside a character.
+    let ruby = Element::Ruby {
+        base: "瞼".into(),
+        ruby: "まぶた".into(),
+    };
+    let after = |next: Element| {
+        let ops = ops(&[ruby.clone(), next], 100.0);
+        ops[4].y
+    };
+    assert_eq!(after(Element::Text("字".into())), 10.0);
+    assert_eq!(after(ruby.clone()), 15.0);
+
+    // A pitch that has no room for ruby is widened by a column that has some, and by that alone.
+    let width = |elements: &[Element]| {
+        layout_vertical(elements, 10.0, 1.0, 400.0, 100.0, true, false).content_width
+    };
+    let kenten = Element::Kenten {
+        base: "点".into(),
+        mark: "・".into(),
+    };
+    let plain = Element::Text("字".into());
+    assert_eq!(
+        (width(&[plain]), width(&[ruby]), width(&[kenten])),
+        (10.0, 15.0, 15.0)
+    );
+}
+
 #[test]
 fn numbers_and_words_are_kept_whole() {
     let kinds = |text: &str| -> Vec<String> {

@@ -97,3 +97,53 @@ pub(crate) fn char_box(ch: char, whole: f32, em: f32) -> (f32, f32) {
         _ => (whole, 0.0),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// In an em of 1024 the widths are those of the font, and of the marks that take half a cell.
+    #[test]
+    fn a_character_is_as_wide_as_the_font_has_it() {
+        let wide = |ch| char_extent(ch, 1024.0);
+        assert_eq!(
+            [
+                ' ', 'A', 'a', '~', 'é', 'ɏ', '‘', '’', '“', '”', 'ｱ', '｡', 'ﾟ', 'あ', '漢', '…'
+            ]
+            .map(wide),
+            [
+                340.0, 736.0, 565.0, 581.0, 560.0, 560.0, 272.0, 272.0, 446.0, 446.0, 512.0, 512.0,
+                512.0, 1024.0, 1024.0, 1024.0
+            ]
+        );
+        // How far the line goes on, and how far back the glyph is drawn.
+        let cell = |ch| char_box(ch, 7.0, 10.0);
+        for (ch, expected) in [
+            ('「', (5.0, -5.0)),
+            ('︗', (5.0, -5.0)),
+            ('」', (5.0, 0.0)),
+            ('、', (5.0, 0.0)),
+            ('。', (5.0, 0.0)),
+            ('・', (5.0, -2.5)),
+            ('あ', (7.0, 0.0)),
+            ('(', (7.0, 0.0)), // A bracket of the Latin script is as wide as it is.
+        ] {
+            assert_eq!(cell(ch), expected, "{ch}");
+        }
+    }
+
+    #[test]
+    fn what_takes_a_whole_cell_is_told_by_its_range() {
+        for (yes, chars) in [
+            (true, "　〿ぁヿ㐀䶿一鿿豈\u{FAFF}︐﹏！｠￠￦𠀀\u{2FFFF}"),
+            (
+                false,
+                "\u{2FFF}\u{3040}\u{3100}\u{33FF}䷀\u{A000}\u{F8FF}ﬀ\u{FE0F}﹐\u{FF00}｡\u{FFDF}￧\u{1FFFF}\u{30000}",
+            ),
+        ] {
+            for ch in chars.chars() {
+                assert_eq!(is_full_width(ch as u32), yes, "{:x}", ch as u32);
+            }
+        }
+    }
+}
