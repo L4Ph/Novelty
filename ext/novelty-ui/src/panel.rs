@@ -79,7 +79,7 @@ pub struct SheetProps {
     pub title: Prop<SharedString>,
     /// It is open.
     pub open: Prop<bool>,
-    /// Stays below what scrolls.
+    /// Stays below what scrolls, and keeps it clear of the edge of the sheet.
     pub footer: Prop<Option<Slot>>,
     /// What is in it, made on each opening.
     #[prop(lazy)]

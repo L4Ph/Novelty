@@ -1,10 +1,12 @@
 import { colorScheme, Scroll, setColorScheme, signal, untracked, View, type ViewStyle } from "nsh";
 import {
+  BarAction,
   Button,
   CheckRow,
   confirmAction,
   EmptyState,
   Field,
+  Frame,
   HoldMenu,
   Icon,
   IconButton,
@@ -15,18 +17,25 @@ import {
   MenuItem,
   Notice,
   pageEnd,
+  Pill,
   ProgressBar,
+  Questions,
   RadioRows,
   ReadButton,
   row,
   screen,
   SectionHeader,
   SelectField,
+  Separator,
+  Sheet,
+  SiteTabs,
   SliderRow,
   space,
   Stat,
   SwitchRow,
+  TabBar,
   Tabs,
+  TitleBar,
   toast,
   Txt,
 } from "novelty-ui";
@@ -37,6 +46,12 @@ const KINDS = ["small", "body", "title", "headline"] as const;
 
 const styles = {
   group: { gap: space.md, paddingHorizontal: space.lg } satisfies ViewStyle,
+  pair: {
+    ...row,
+    gap: space.sm,
+    paddingHorizontal: space.lg,
+    paddingTop: space.sm,
+  } satisfies ViewStyle,
   wide: { marginHorizontal: space.lg },
   wrap: {
     ...row,
@@ -55,7 +70,9 @@ export function GalleryPage() {
   const choice = signal("a");
   const on = signal(true);
   const amount = signal(50);
+  const sheet = signal(false);
   const choices = ["a", "b", "c"].map((value) => ({ value, title: `項目 ${value}` }));
+  const tabs = ["a", "b", "c"].map((value) => ({ value, label: `項目${value}` }));
   const back = () => setColorScheme(untracked(() => settings().themeMode));
   return (
     <AppPage title="コンポーネントギャラリー" onBackPress={back} onDismiss={back}>
@@ -91,6 +108,29 @@ export function GalleryPage() {
             <IconButton icon="magnifyingGlass" label="検索" onPress={none} />
             <IconButton icon="slidersHorizontal" label="絞り込み中" on onPress={none} />
           </View>
+          <View style={styles.pair}>
+            <BarAction icon="downloadSimple" label="左" onPress={none} />
+            <BarAction icon="heart" label="右" onPress={none} />
+          </View>
+          <SectionHeader title="行き先" />
+          <TitleBar title="ページの題" onBack={none}>
+            <IconButton icon="copy" label="コピー" onPress={none} />
+          </TitleBar>
+          <SiteTabs
+            label="見出しになる切り替え"
+            value={choice()}
+            onChange={({ value }) => choice.set(value)}
+            options={tabs}
+          >
+            <IconButton icon="magnifyingGlass" label="検索" onPress={none} />
+          </SiteTabs>
+          <TabBar
+            label="下のタブ"
+            value={choice()}
+            onChange={({ value }) => choice.set(value)}
+            options={tabs.map((it) => ({ ...it, icon: "books", chosen: "booksFill" }))}
+            bottom={0}
+          />
           <SectionHeader title="書く、選ぶ" />
           <View style={styles.group}>
             <Field
@@ -141,16 +181,23 @@ export function GalleryPage() {
             </HoldMenu>
             <ListItem title="外へ" subtitle="説明" external onPress={none} />
             <Stat label="数" value="5" />
+            <Questions items={[{ title: "質問", text: "答え" }]} />
           </ListGroup>
+          <Separator />
           <Notice text="お知らせ" onRetry={none} />
           <SectionHeader title="状態" />
           <View style={styles.group}>
             <ProgressBar value={amount()} label="進み具合" />
             <Loading />
             <EmptyState icon="books" title="何もありません" description="説明" />
+            <Frame>
+              <Txt kind="small">アプリの言葉でないもの</Txt>
+            </Frame>
           </View>
           <View style={styles.wrap}>
+            <Pill>紙の上の一言</Pill>
             <Button label="通知" variant="secondary" onPress={() => toast("保存しました")} />
+            <Button label="シート" variant="secondary" onPress={() => sheet.set(true)} />
             <Button
               label="確認"
               variant="secondary"
@@ -171,6 +218,16 @@ export function GalleryPage() {
           </View>
         </View>
       </Scroll>
+      <Sheet
+        title="シート"
+        open={sheet()}
+        onClose={() => sheet.set(false)}
+        footer={<Button label="終わる" onPress={() => sheet.set(false)} />}
+      >
+        <View style={styles.group}>
+          <Txt>中身</Txt>
+        </View>
+      </Sheet>
     </AppPage>
   );
 }
