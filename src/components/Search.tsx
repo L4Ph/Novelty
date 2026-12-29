@@ -60,7 +60,7 @@ export function createSearch(active: () => boolean) {
     if (settings().isOfflineMode) {
       error.set({
         title: "オフラインモード中は検索できません",
-        message: "オフラインモードを解除してから検索してください。",
+        message: "オフラインモードをオフにすると検索できます。",
       });
       return;
     }
@@ -217,7 +217,7 @@ export function SearchForm(props: { search: Search }) {
       footer={<Button label="検索する" icon="magnifyingGlass" onPress={() => run(true)} />}
     >
       <Tabs
-        label="検索サイト"
+        label="検索するサイト"
         value={source()}
         onChange={({ value }) => switchSource(value)}
         options={[
@@ -274,7 +274,7 @@ export function SearchForm(props: { search: Search }) {
             {source() === "narou" ? (
               <>
                 <SelectField
-                  label="種別"
+                  label="作品の種類"
                   value={novelType()}
                   onChange={({ value }) => novelType.set(value)}
                   items={typeItems()}
@@ -295,7 +295,7 @@ export function SearchForm(props: { search: Search }) {
             ) : (
               <>
                 <SelectField
-                  label="連載状態"
+                  label="連載状況"
                   value={serialStatus()}
                   onChange={({ value }) => serialStatus.set(value)}
                   items={serialItems}
@@ -344,8 +344,8 @@ export function SearchResults(props: { search: Search; place: Place }) {
       <If when={error() === null && !loading() && items().length === 0}>
         <EmptyState
           icon="magnifyingGlass"
-          title="見つかりませんでした"
-          description="検索条件を変えてください。"
+          title="作品が見つかりませんでした"
+          description="検索条件を変えてみてください。"
         />
       </If>
       <If when={error() === null && items().length > 0}>

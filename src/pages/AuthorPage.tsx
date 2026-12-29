@@ -19,7 +19,7 @@ export function AuthorPage(props: { userId: number }) {
   };
 
   const error = () =>
-    result.error() ? data.toAppError(result.error(), "作者の作品を取得できませんでした") : null;
+    result.error() ? data.toAppError(result.error(), "作者の作品を読み込めませんでした") : null;
 
   return (
     <AppPage title={title()}>

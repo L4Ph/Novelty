@@ -25,7 +25,7 @@ const styles = {
 
 export function RecoveryPage(props: { report: string; onRetry: () => void }) {
   const exportDirect = async () => {
-    setBlocking("バックアップを作っています…");
+    setBlocking("バックアップを作成中…");
     try {
       const saved = await backUp();
       setBlocking(null);
@@ -33,11 +33,11 @@ export function RecoveryPage(props: { report: string; onRetry: () => void }) {
         toast("バックアップをキャンセルしました");
         return;
       }
-      announce("バックアップを作りました");
-      await showAlert("バックアップを作りました", `バックアップファイルを保存しました:\n${saved}`);
+      announce("バックアップを作成しました");
+      await showAlert("バックアップを作成しました", `次の場所に保存しました。\n${saved}`);
     } catch (e) {
       setBlocking(null);
-      await showError(data.toAppError(e, "バックアップを作れませんでした"));
+      await showError(data.toAppError(e, "バックアップを作成できませんでした"));
     }
   };
 
@@ -48,21 +48,21 @@ export function RecoveryPage(props: { report: string; onRetry: () => void }) {
       return;
     }
     Clipboard.writeText(path)
-      .then(() => toast("エラーレポートのパスをコピーしました"))
+      .then(() => toast("エラーレポートの保存場所をコピーしました"))
       .catch((e) => {
-        toast(data.errorMessage(e, "エラーレポートのパスをコピーできませんでした"), "error");
+        toast(data.errorMessage(e, "エラーレポートの保存場所をコピーできませんでした"), "error");
       });
   };
 
   return (
     <View style={styles.page()}>
-      <TabHeader title="読書データを更新できませんでした" />
+      <TabHeader title="データを更新できませんでした" />
       <View style={styles.body}>
         <Txt weight="semibold" center>
-          読書データの更新中に問題が発生しました。
+          「再試行」で直らないときは、エラーレポートを開発者に送ってください。
         </Txt>
         <Txt kind="small" tone="muted" center>
-          同じ問題が続く場合は、以下のボタンからエラーレポートを送付してください。
+          エラーレポートの保存場所は下のボタンでコピーできます。
         </Txt>
         <Frame style={flex1}>
           <Scroll style={flex1}>
@@ -73,13 +73,17 @@ export function RecoveryPage(props: { report: string; onRetry: () => void }) {
         </Frame>
         <Button label="再試行" onPress={props.onRetry} />
         <Button
-          label="バックアップを作る"
+          label="バックアップを作成"
           variant="secondary"
           onPress={() => {
             void exportDirect();
           }}
         />
-        <Button label="エラーレポートのパスをコピー" variant="secondary" onPress={copyReportPath} />
+        <Button
+          label="エラーレポートの保存場所をコピー"
+          variant="secondary"
+          onPress={copyReportPath}
+        />
       </View>
     </View>
   );

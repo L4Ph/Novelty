@@ -126,7 +126,7 @@ function EpisodeRow(props: {
         <View testID={props.sharedKey} sharedBounds={props.sharedKey} style={styles.episodeRow()}>
           <RowButton
             onPress={props.onRead}
-            label={`${title()}${props.next ? "、続き" : ""}${saved() ? "、保存済み" : ""}`}
+            label={`${title()}${props.next ? "、続きから" : ""}${saved() ? "、保存済み" : ""}`}
             style={flex1}
           >
             <View style={styles.episode}>
@@ -140,7 +140,7 @@ function EpisodeRow(props: {
               </Txt>
               {props.next ? (
                 <Txt kind="small" weight="semibold">
-                  続き
+                  続きから
                 </Txt>
               ) : null}
               {saved() ? (
@@ -198,7 +198,7 @@ export function DetailPage(props: {
       await refreshWork(work);
       return null;
     } catch (e) {
-      return data.toAppError(e, "最新の作品情報を取得できませんでした");
+      return data.toAppError(e, "最新の作品情報を読み込めませんでした");
     }
   });
   /** The reader covers this page: what changes meanwhile is shown once, on the way back. */
@@ -218,7 +218,7 @@ export function DetailPage(props: {
     try {
       await moreContents(props);
     } catch (e) {
-      await showError(data.toAppError(e, "目次の続きを取得できませんでした"));
+      await showError(data.toAppError(e, "目次の続きを読み込めませんでした"));
     }
   };
 
@@ -234,7 +234,7 @@ export function DetailPage(props: {
       try {
         await contentsUpTo(props, episode);
       } catch (e) {
-        await showError(data.toAppError(e, "目次の続きを取得できませんでした"));
+        await showError(data.toAppError(e, "目次の続きを読み込めませんでした"));
       } finally {
         arriving.set(false);
       }
@@ -286,11 +286,11 @@ export function DetailPage(props: {
     try {
       if (!(await saveWork(props))) return;
       const short = savingOf(props)?.error;
-      if (short) await showError({ title: "一部の話を保存できませんでした", message: short });
+      if (short) await showError({ title: "保存できなかった話があります", message: short });
       if (!workOf(props)?.inLibrary) {
         const add = await confirmAction({
           title: "ライブラリに追加しますか？",
-          description: `「${work.title ?? work.workId}」をライブラリに追加します。`,
+          description: `「${work.title ?? work.workId}」をライブラリに追加しておくと、すぐに開けます。`,
           confirmLabel: "追加",
         });
         if (add) await addToLibrary(work);
@@ -386,13 +386,13 @@ export function DetailPage(props: {
     return (
       <View>
         {isPrivate ? (
-          <Notice text="この作品は非公開・削除されているため、新しいデータを取得できません。保存済みの情報を表示しています。" />
+          <Notice text="この作品は非公開になったか、削除されています。保存済みの情報を表示しています。" />
         ) : null}
         {refreshError() ? (
           <Notice
             text={
               novel() !== null
-                ? "最新の作品情報を取得できませんでした。保存済みの情報を表示しています。"
+                ? "最新の作品情報を読み込めませんでした。保存済みの情報を表示しています。"
                 : (refreshError()?.message ?? "")
             }
             onRetry={() => refresh.refetch()}
@@ -472,7 +472,7 @@ export function DetailPage(props: {
             onPress={() => {
               if (saving()) {
                 stopSaving(props);
-                toast("保存を停止しました。保存済みの話は残ります");
+                toast("保存を停止しました。保存済みの話は残ります。");
               } else {
                 void saveAll();
               }
@@ -500,7 +500,7 @@ export function DetailPage(props: {
                     ? ((progress()?.current ?? 0) / (progress()?.total ?? 1)) * 100
                     : 0
                 }
-                label="保存の進み具合"
+                label="保存の進行状況"
               />
               <Txt kind="small" tone="muted">
                 {`${progress()?.total ?? 0}話中${progress()?.current ?? 0}話`}
@@ -584,7 +584,9 @@ export function DetailPage(props: {
         <EmptyState
           icon="warningCircle"
           title={refreshError()?.title ?? "作品が見つかりませんでした"}
-          description={refreshError()?.message ?? "作品が削除されたか、URL が正しくありません。"}
+          description={
+            refreshError()?.message ?? "作品が削除されたか、非公開になった可能性があります。"
+          }
           action={
             refreshError() ? (
               <Button label="再試行" variant="secondary" onPress={() => refresh.refetch()} />
@@ -639,7 +641,7 @@ export function DetailPage(props: {
                   ) : null}
                   {placeIsFar() ? (
                     <Button
-                      label={arriving() ? "読み込み中…" : "続きへ"}
+                      label={arriving() ? "読み込み中…" : "続きの話へ"}
                       variant="text"
                       disabled={arriving()}
                       style={styles.toPlace}
@@ -656,7 +658,7 @@ export function DetailPage(props: {
             missing() ? (
               <View style={styles.more}>
                 <Button
-                  label={`${missing()}話以降を表示`}
+                  label={`第${missing()}話以降を表示`}
                   variant="secondary"
                   onPress={() => {
                     void loadMoreEpisodes();

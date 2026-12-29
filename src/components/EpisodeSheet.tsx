@@ -209,8 +209,7 @@ export function EpisodeSheet(props: {
       <If when={opened()?.empty === true}>
         <EmptyState
           icon="bookOpen"
-          title="本文がありません"
-          description="この話には本文がありません。"
+          title="この話には本文がありません"
           action={<Button label="戻る" variant="secondary" onPress={() => nav.pop()} />}
         />
       </If>
@@ -272,7 +271,7 @@ export function EpisodeSheet(props: {
               }}
             >
               <Pill role="status" accessibilityLiveRegion="polite">
-                最新の本文を取得できませんでした。保存済みの本文を表示しています。
+                最新の本文を読み込めませんでした。保存済みの本文を表示しています。
               </Pill>
             </View>
           </If>

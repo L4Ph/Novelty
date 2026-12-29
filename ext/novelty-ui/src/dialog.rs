@@ -227,7 +227,7 @@ pub fn BlockingDialog(props: BlockingDialogProps) -> impl IntoElement {
                 || {},
                 view().child(under_way(label)).child(
                     words(
-                        "時間がかかる場合がありますが、画面を閉じずにお待ちください。",
+                        "時間がかかることがあります。アプリを閉じずにお待ちください。",
                         Kind::Small,
                         Tone::Muted,
                     )

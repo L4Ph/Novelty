@@ -43,8 +43,8 @@ export function AboutPage() {
               }}
             />
             <SwitchRow
-              title="先行版も受け取る"
-              subtitle="正式版になる前の版も知らせます"
+              title="プレリリース版も受け取る"
+              subtitle="正式リリース前のバージョンもお知らせします"
               checked={settings().isPreview}
               onChange={({ checked }) => {
                 void updateSetting("isPreview", checked);
@@ -53,7 +53,7 @@ export function AboutPage() {
           </ListGroup>
           <ListGroup title="リンク">
             <ListItem
-              title="更新情報"
+              title="リリースノート"
               external
               onPress={() => launch("https://github.com/L4Ph/Novelty/releases")}
             />
@@ -89,7 +89,7 @@ export function AboutPage() {
               onPress={() => launch("https://groups.google.com/g/novelty-app")}
             />
             <ListItem
-              title="Obtainium（GitHub Releasesから自動更新）"
+              title="Obtainiumで自動更新（GitHub Releases）"
               external
               onPress={() => launch("https://obtainium.imranr.dev/")}
             />

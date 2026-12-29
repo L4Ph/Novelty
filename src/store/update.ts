@@ -18,9 +18,9 @@ async function install(found: AppUpdate): Promise<void> {
     await openUrl(found.url);
     return;
   }
-  toast(`${found.version}を受け取っています`);
+  toast(`バージョン${found.version}をダウンロードしています`);
   await downloadUpdate(({ received, total }) =>
-    doing.set(`受け取っています… ${total ? Math.floor((received / total) * 100) : 0}%`),
+    doing.set(`ダウンロード中… ${total ? Math.floor((received / total) * 100) : 0}%`),
   );
   await installAndRestart();
 }
@@ -30,10 +30,10 @@ export async function lookForUpdate(atStart: boolean): Promise<void> {
   if (doing() !== null) return; // The updater does one thing at a time.
   const { isOfflineMode, isPreview, declinedVersion } = settings();
   if (isOfflineMode) {
-    if (!atStart) toast("オフラインモード中は確認できません", "error");
+    if (!atStart) toast("オフラインモード中は更新を確認できません", "error");
     return;
   }
-  doing.set("確認しています…");
+  doing.set("確認中…");
   try {
     const found = await checkForUpdate(isPreview ? { channel: "preview" } : undefined).catch(
       (e) => {
@@ -44,13 +44,13 @@ export async function lookForUpdate(atStart: boolean): Promise<void> {
       },
     );
     if (!found) {
-      if (!atStart) toast("新しい版はありません");
+      if (!atStart) toast("お使いのバージョンは最新です");
       return;
     }
     if (atStart && found.version === declinedVersion) return;
     const wanted = await confirmAction({
-      title: `${found.version}に更新しますか？`,
-      description: `いまの版は${appInfo().version ?? "不明"}です。ライブラリや保存した話は、そのまま残ります。`,
+      title: `バージョン${found.version}に更新しますか？`,
+      description: `現在のバージョンは${appInfo().version ?? "不明"}です。ライブラリや保存した話はそのまま残ります。`,
       confirmLabel: "更新",
     });
     if (wanted) await install(found);
@@ -61,7 +61,7 @@ export async function lookForUpdate(atStart: boolean): Promise<void> {
         ? {
             title: "インストールの許可が必要です",
             message:
-              "Androidの設定でNoveltyに「不明なアプリのインストール」を許可してから、もう一度更新してください。",
+              "Androidの設定でNoveltyの「不明なアプリのインストール」を許可してから、もう一度お試しください。",
           }
         : data.toAppError(e, "更新できませんでした"),
     );

@@ -31,7 +31,7 @@ export function LicensesPage() {
         contentStyle={{ ...styles.rows, paddingBottom: insets().bottom + space.xl }}
         header={
           <Txt kind="small" tone="muted" style={{ margin: space.md }}>
-            © 2026 L4Ph — このアプリは以下のオープンソースソフトウェアを使用しています。
+            {"© 2026 L4Ph\nこのアプリは以下のオープンソースソフトウェアを使用しています。"}
           </Txt>
         }
       >

@@ -31,7 +31,7 @@ async function confirmDelete(novel: data.Novel) {
   try {
     await removeFromHistory(novel);
   } catch (e) {
-    await showError(data.toAppError(e, "履歴を削除できませんでした"));
+    await showError(data.toAppError(e, "履歴から削除できませんでした"));
   }
 }
 
@@ -94,8 +94,8 @@ export function HistoryPage() {
       <If when={rows().length === 0}>
         <EmptyState
           icon="clockCounterClockwise"
-          title="履歴がありません"
-          description="作品を読むとここに表示されます。"
+          title="履歴はまだありません"
+          description="読んだ作品がここに表示されます。"
         />
       </If>
       <If when={rows().length > 0}>

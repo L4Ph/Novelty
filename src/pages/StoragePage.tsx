@@ -25,7 +25,7 @@ export function StoragePage() {
   const info = computed(async () => stats());
 
   const exportDatabase = async () => {
-    setBlocking("バックアップを作っています…");
+    setBlocking("バックアップを作成中…");
     try {
       const saved = await backUp();
       setBlocking(null);
@@ -33,11 +33,11 @@ export function StoragePage() {
         toast("バックアップをキャンセルしました");
         return;
       }
-      announce("バックアップを作りました");
-      await showAlert("バックアップを作りました", `バックアップファイルを保存しました:\n${saved}`);
+      announce("バックアップを作成しました");
+      await showAlert("バックアップを作成しました", `次の場所に保存しました。\n${saved}`);
     } catch (e) {
       setBlocking(null);
-      await showError(data.toAppError(e, "バックアップを作れませんでした"));
+      await showError(data.toAppError(e, "バックアップを作成できませんでした"));
     }
   };
 
@@ -45,12 +45,12 @@ export function StoragePage() {
     const ok = await confirmAction({
       title: "バックアップから復元しますか？",
       description:
-        "現在のすべてのデータが置き換えられます。\nこの操作は取り消せません。\n\n続行しますか？",
-      confirmLabel: "復元する",
+        "現在のデータはすべてバックアップの内容に置き換わります。この操作は取り消せません。",
+      confirmLabel: "復元",
       destructive: true,
     });
     if (!ok) return;
-    setBlocking("バックアップから復元しています…");
+    setBlocking("バックアップから復元中…");
     try {
       const restored = await restore();
       setBlocking(null);
@@ -68,7 +68,7 @@ export function StoragePage() {
   };
 
   const error = () =>
-    info.error() ? data.toAppError(info.error(), "統計を読み込めませんでした") : null;
+    info.error() ? data.toAppError(info.error(), "使用状況を読み込めませんでした") : null;
 
   return (
     <AppPage title="データとストレージ">
@@ -76,11 +76,11 @@ export function StoragePage() {
         <View style={pageEnd}>
           <ListGroup
             title="バックアップ"
-            note="ライブラリ、履歴、保存した話が対象です。設定は含みません"
+            note="ライブラリ、履歴、保存した話をバックアップします。設定は含まれません。"
           >
             <ListItem
-              title="バックアップを作る"
-              subtitle="すべてのデータをバックアップファイルに保存"
+              title="バックアップを作成"
+              subtitle="ファイルに保存します"
               icon="downloadSimple"
               onPress={() => {
                 void exportDatabase();
@@ -88,7 +88,7 @@ export function StoragePage() {
             />
             <ListItem
               title="バックアップから復元"
-              subtitle="いまのデータはすべて置き換わります"
+              subtitle="現在のデータはすべて置き換わります"
               icon="arrowsClockwise"
               onPress={() => {
                 void importDatabase();
@@ -99,13 +99,13 @@ export function StoragePage() {
             <Loading />
           </If>
           <If when={error() !== null}>
-            <Notice text={error()?.message ?? ""} />
+            <Notice text={error()?.title ?? ""} />
           </If>
           <If when={info() !== undefined && !error()}>
-            <ListGroup title="統計">
-              <Stat label="作品" value={`${info()?.novels ?? 0}`} />
-              <Stat label="ライブラリ" value={`${info()?.library ?? 0}`} />
-              <Stat label="履歴" value={`${info()?.history ?? 0}`} />
+            <ListGroup title="使用状況">
+              <Stat label="作品" value={`${info()?.novels ?? 0}件`} />
+              <Stat label="ライブラリ" value={`${info()?.library ?? 0}件`} />
+              <Stat label="履歴" value={`${info()?.history ?? 0}件`} />
               <Stat label="保存済みの本文" value={`${info()?.contents ?? 0}話`} />
               <Stat label="本文の容量" value={sizeLabel(info()?.contentBytes ?? 0)} />
             </ListGroup>

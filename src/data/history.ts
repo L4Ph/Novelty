@@ -9,7 +9,7 @@ export function historyDateLabel(viewedAt: number, now: Date): string {
     case 0:
       return "今日";
     case 1:
-      return "1日前";
+      return "昨日";
     case 2:
       return "2日前";
     case 3:

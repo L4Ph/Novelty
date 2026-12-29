@@ -34,7 +34,7 @@ export function RankingList(props: {
   const pages = computed(() => props.pages);
   const ranking = computed(async () => askRanking(props.input, pages()));
   const error = () =>
-    ranking.error() ? data.toAppError(ranking.error(), "ランキングを取得できませんでした") : null;
+    ranking.error() ? data.toAppError(ranking.error(), "ランキングを読み込めませんでした") : null;
 
   return (
     <View style={screen()}>
@@ -55,7 +55,7 @@ export function RankingList(props: {
         <EmptyState
           icon="compass"
           title="作品が見つかりませんでした"
-          description="絞り込み条件を変えてください。"
+          description="絞り込みの条件を変えてみてください。"
         />
       </If>
       <List
@@ -77,7 +77,7 @@ export function RankingList(props: {
             <If when={ranking() !== undefined && error() !== null}>
               <View style={styles.failed}>
                 <Txt role="alert" kind="small" tone="muted">
-                  続きを取得できませんでした
+                  続きを読み込めませんでした
                 </Txt>
                 <Button label="再試行" variant="secondary" onPress={() => ranking.refetch()} />
               </View>

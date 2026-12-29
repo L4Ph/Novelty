@@ -26,7 +26,7 @@ const TABS: { value: TabId; label: string; icon: IconName; chosen: IconName }[] 
     icon: "clockCounterClockwise",
     chosen: "clockCounterClockwiseFill",
   },
-  { value: "more", label: "もっと", icon: "dotsThreeCircle", chosen: "dotsThreeCircleFill" },
+  { value: "more", label: "その他", icon: "dotsThreeCircle", chosen: "dotsThreeCircleFill" },
 ];
 
 export function HomePage() {

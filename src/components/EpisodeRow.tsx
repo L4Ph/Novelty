@@ -365,7 +365,7 @@ export function EpisodeRow(props: {
         {(episode: () => number) => (
           <EpisodeCard
             title={props.titleOf(episode())}
-            note={episode() === leftAt() ? "続き" : undefined}
+            note={episode() === leftAt() ? "読書中" : undefined}
             reading={episode() === props.episode}
             isCard={stacked()}
             small={small}

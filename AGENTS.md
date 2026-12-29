@@ -49,3 +49,7 @@ Issues and PRDs live as GitHub issues in this repo, operated via the `gh` CLI. S
 ### Domain docs
 
 Single-context: one `CONTEXT.md` + `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+
+### Words the app shows
+
+Japanese on the screens is written as Japanese apps write it: what a word of English is commonly called (バージョン, never 版), no words of developers (取得, パス, 組版), one word for one thing. An error says what failed in its title and what can be done in its message (`src/data/errors.ts`). Go over new text with the `yomiyasu` skill (`gh skill install nanaism/yomiyasu yomiyasu --scope user`). `RETIRED` in `App.test.tsx` stops the words that were given up.

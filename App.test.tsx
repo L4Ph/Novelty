@@ -225,8 +225,8 @@ const take = async (app: App, step: Step) => {
       return app.wait(700); // The app does it by itself, once the reader has come in.
     case "downloads":
     case "settings":
-      await app.press("role:tab[もっと]");
-      return app.press(step.do === "downloads" ? "text:保存した作品" : "text:閲覧設定");
+      await app.press("role:tab[その他]");
+      return app.press(step.do === "downloads" ? "text:保存した作品" : "text:本文の表示");
     case "back":
       return app.back();
     default:
@@ -308,19 +308,19 @@ const SCREENS: Record<string, string[]> = {
   "library menu": [`hold:${WORK}`],
   explore: tab("見つける"),
   history: tab("履歴"),
-  more: tab("もっと"),
+  more: tab("その他"),
   detail: [WORK],
   "detail menu": [WORK, `hold:id:episode:${WORKS[0]}:1`],
   reader: [WORK, "text:/から読む$/", TEXT],
   search: ["検索 >> nth=0"],
-  downloads: tab("もっと", "text:保存した作品"),
-  "reading settings": tab("もっと", "text:閲覧設定"),
-  "display settings": tab("もっと", "text:表示設定"),
-  storage: tab("もっと", "text:データとストレージ"),
-  about: tab("もっと", "text:アプリについて"),
-  licenses: tab("もっと", "text:アプリについて", "text:オープンソースライセンス"),
-  license: tab("もっと", "text:アプリについて", "text:オープンソースライセンス", "text:Rust"),
-  gallery: tab("もっと", "text:コンポーネントギャラリー"),
+  downloads: tab("その他", "text:保存した作品"),
+  "reading settings": tab("その他", "text:本文の表示"),
+  "display settings": tab("その他", "text:外観"),
+  storage: tab("その他", "text:データとストレージ"),
+  about: tab("その他", "text:アプリについて"),
+  licenses: tab("その他", "text:アプリについて", "text:オープンソースライセンス"),
+  license: tab("その他", "text:アプリについて", "text:オープンソースライセンス", "text:Rust"),
+  gallery: tab("その他", "text:コンポーネントギャラリー"),
 };
 
 const go = (app: App, step: string) =>
@@ -348,9 +348,12 @@ const TARGET = 48;
  * real target when nsh/test reports it.
  */
 const SLOPPED = new Set([36, 42]);
-/** Words the screens gave up: one thing has one word (未読, 既読, 保存, バックアップ, 復元, 話, 履歴). */
+/**
+ * Words the screens gave up: one thing has one word (未読, 既読, 保存, バックアップ, 復元, 話, 履歴), and it is
+ * the one people use, not that of a developer (取得, 組版) or of a dictionary (版 for バージョン).
+ */
 const RETIRED =
-  /残り|読了|最新まで|ダウンロード|エクスポート|インポート|エピソード|閲覧履歴|失敗しました/;
+  /残り|読了|最新まで|ダウンロード|エクスポート|インポート|エピソード|閲覧|失敗しました|取得|組版|いまの|^もっと$|(?<!ベータ|リリース)版/;
 /** All that is small and yet stands at the left: whose works are shown, a name to press, and the way back. */
 const AT_LEFT = new Set(["すべて", "なろう", "カクヨム", "作者", "戻る"]);
 
@@ -472,7 +475,7 @@ test("a tab pushes the one shown aside, and no other passes by", async () => {
       (tab) => app.viewStyle(`id:tab:${tab}`)?.opacity === 1,
     );
   await app.clock?.pause();
-  await app.press("role:tab[もっと]");
+  await app.press("role:tab[その他]");
   await app.clock?.runFor(64);
   expect(seen()).toEqual(["library", "more"]);
   await app.press("role:tab[ライブラリ]"); // Changed their mind halfway.
@@ -733,7 +736,7 @@ test("a finger that rests on the way makes a stack of the episodes, which stays 
   const isRead = (episode: number) => {
     // It fills the screen again.
     expect(app.layout("id:reading")).toMatchObject({ x: 0, y: 0, width: 390, height: 800 });
-    expect(app.count("続き")).toBe(0);
+    expect(app.count("読書中")).toBe(0);
     expect(app.count(`id:reading >> label:/^第${episode}話。本文/`)).toBe(1);
   };
   await readOn(app);
@@ -748,7 +751,7 @@ test("a finger that rests on the way makes a stack of the episodes, which stays 
   await app.back();
   await app.wait(1500);
   await stack();
-  expect(app.count("続き")).toBe(1);
+  expect(app.count("読書中")).toBe(1);
   expect(loaded).toEqual([2, 3, 1, 4]); // All in view, each once.
   await app.press("role:button[第4話]");
   await app.wait(1500);
@@ -784,7 +787,7 @@ test("the place read to is one press away, however much of the contents is at ha
     800,
   );
   await app.press(WORK);
-  await app.press("続きへ");
+  await app.press("続きの話へ");
   await app.wait(1500);
   expect(asked).toEqual([150]);
   const row = app.layout(`id:episode:${WORKS[0]}:150`);
@@ -851,8 +854,8 @@ test("a message stands over the tabs, and where there are none at the bottom", a
 
 test("a setting is kept in the app's storage, not in the database", async () => {
   const app = await start({}, 1600, null, {});
-  await app.press("role:tab[もっと]");
-  await app.press("text:閲覧設定");
+  await app.press("role:tab[その他]");
+  await app.press("text:本文の表示");
   await app.press("role:switch[縦書き]");
   expect(JSON.parse(app.storage().settings)).toMatchObject({ isVertical: true, fontSize: 16 });
 });
@@ -878,7 +881,7 @@ test("what was done of something that failed is shown, and what was saved behind
   );
   await app.press(WORK);
   expect(app.texts()).toContain("改題");
-  expect(app.texts().join()).toContain("最新の作品情報を取得できませんでした");
+  expect(app.texts().join()).toContain("最新の作品情報を読み込めませんでした");
   await app.press("text:/から読む$/");
   await app.press(TEXT);
   saved = true;
@@ -899,14 +902,14 @@ test("a newer version is offered at a start, once, and again when it is asked fo
     },
   };
   const app = await start(kept, 1600, null, {});
-  expect(app.texts()).toContain("9.0.0に更新しますか？");
+  expect(app.texts()).toContain("バージョン9.0.0に更新しますか？");
   await app.press("role:button[キャンセル]");
   await app.wait(400);
   const settings = JSON.parse(app.storage().settings) as Partial<Settings>;
 
   const again = await start(kept, 1600, null, { ...settings, isPreview: true });
-  expect(again.texts()).not.toContain("9.0.0に更新しますか？");
-  await again.press("role:tab[もっと]");
+  expect(again.texts()).not.toContain("バージョン9.0.0に更新しますか？");
+  await again.press("role:tab[その他]");
   await again.press("text:アプリについて");
   await again.press("text:更新を確認");
   await again.press("role:button[更新]");
@@ -926,7 +929,7 @@ test("a start tells nothing of a check that failed, and asks nobody while offlin
   };
   const app = await start(kept, 1600, null, {});
   expect(app.texts()).not.toContain("更新できませんでした");
-  await app.press("role:tab[もっと]");
+  await app.press("role:tab[その他]");
   await app.press("text:アプリについて");
   await app.press("text:更新を確認");
   await app.wait(400);
@@ -936,7 +939,7 @@ test("a start tells nothing of a check that failed, and asks nobody while offlin
   why = "latest.json: HTTP 404"; // The latest release is from before there were manifests.
   await app.press("text:更新を確認");
   await app.wait(400);
-  expect(app.texts()).toContain("新しい版はありません");
+  expect(app.texts()).toContain("お使いのバージョンは最新です");
   await start(kept, 1600, null, { isOfflineMode: true });
   expect(asked).toBe(3);
 });
@@ -952,7 +955,7 @@ test("saving every episode tells how far it is, and of those the site did not gi
   await app.press(WORK);
   await app.press("すべて保存");
   await app.wait(400);
-  expect(app.texts()).toContain("一部の話を保存できませんでした");
+  expect(app.texts()).toContain("保存できなかった話があります");
   await app.press("role:button[OK]");
   await app.wait(400);
   expect(app.texts()).toContain("3話中2話");

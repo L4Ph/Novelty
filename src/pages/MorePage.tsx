@@ -7,11 +7,11 @@ export function MorePage() {
   return (
     <Scroll style={screen()}>
       <View style={pageEnd}>
-        <TabHeader title="もっと" />
-        <ListGroup title="読書環境">
+        <TabHeader title="その他" />
+        <ListGroup title="読書">
           <SwitchRow
             title="オフラインモード"
-            subtitle="通信せず、保存済みの本文だけを読みます"
+            subtitle="通信せずに保存済みの本文だけを表示します"
             checked={settings().isOfflineMode}
             onChange={({ checked }) => {
               void updateSetting("isOfflineMode", checked);
@@ -19,7 +19,7 @@ export function MorePage() {
           />
           <SwitchRow
             title="シークレットモード"
-            subtitle="履歴の記録を一時停止します"
+            subtitle="オンの間に読んだ作品を履歴に記録しません"
             checked={settings().isIncognito}
             onChange={({ checked }) => {
               void updateSetting("isIncognito", checked);
@@ -28,12 +28,12 @@ export function MorePage() {
         </ListGroup>
         <ListGroup title="設定">
           <ListItem
-            title="表示設定"
+            title="外観"
             icon="sun"
             onPress={() => nav.push({ name: "appearance-settings" })}
           />
           <ListItem
-            title="閲覧設定"
+            title="本文の表示"
             icon="bookOpen"
             onPress={() => nav.push({ name: "reader-settings" })}
           />

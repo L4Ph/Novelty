@@ -36,9 +36,9 @@ const styles = {
 function Splash() {
   return (
     <View style={styles.splash()}>
-      <Loading label="読書データを更新しています" />
+      <Loading label="データを準備しています…" />
       <Txt kind="small" tone="muted" center>
-        時間がかかる場合がありますが、画面を閉じずにお待ちください。
+        時間がかかることがあります。アプリを閉じずにお待ちください。
       </Txt>
     </View>
   );

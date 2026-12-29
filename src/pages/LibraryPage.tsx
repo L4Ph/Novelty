@@ -159,8 +159,8 @@ export function LibraryPage(props: { active: boolean; onOpenExplore?: () => void
                     }
                     description={
                       libraryWorks().length === 0
-                        ? "「見つける」から作品を追加してください。"
-                        : "絞り込み条件を変えてください。"
+                        ? "「見つける」で探した作品を追加できます。"
+                        : "絞り込みの条件を変えてみてください。"
                     }
                     action={
                       libraryWorks().length === 0 && props.onOpenExplore ? (

@@ -204,7 +204,7 @@ export function ReaderPage(props: {
     { name: "nextPage", label: "次のページ" },
     { name: "previousEpisode", label: "前の話" },
     { name: "nextEpisode", label: "次の話" },
-    { name: "toggleChrome", label: "操作バーを表示または隠す" },
+    { name: "toggleChrome", label: "操作バーの表示を切り替える" },
   ];
 
   /** The paper is what the page was opened from: the work's title, or the row of the episode. */
@@ -300,7 +300,7 @@ export function ReaderPage(props: {
               headerRight={
                 <IconButton
                   icon="gearSix"
-                  label="閲覧設定"
+                  label="本文の表示"
                   onPress={() => nav.push({ name: "reader-settings" })}
                 />
               }

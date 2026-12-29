@@ -48,7 +48,7 @@ function DownloadRow(props: { item: () => Row }) {
                 ? (summary().successCount / summary().totalEpisodes) * 100
                 : 0
             }
-            label="保存の進み具合"
+            label="保存の進行状況"
           />
         </NovelTile>
       </If>
@@ -67,7 +67,7 @@ function DownloadRow(props: { item: () => Row }) {
               </Txt>
               <ProgressBar
                 value={state().total > 0 ? (state().current / state().total) * 100 : 0}
-                label="保存の進み具合"
+                label="保存の進行状況"
               />
               {state().error ? (
                 <Txt
@@ -119,8 +119,8 @@ export function DownloadsPage() {
           value={tab()}
           onChange={({ value }) => tab.set(value)}
           options={[
-            { value: "some", label: "一部を保存" },
-            { value: "all", label: "全話を保存" },
+            { value: "some", label: "一部保存済み" },
+            { value: "all", label: "全話保存済み" },
           ]}
         />
         <If when={error() !== null}>

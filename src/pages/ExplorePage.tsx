@@ -178,8 +178,8 @@ export function ExplorePage(props: { active: boolean; onOpenLibrary: () => void 
       <If when={!search.shown() && settings().isOfflineMode}>
         <EmptyState
           icon="cloudSlash"
-          title="オフラインモード中は検索・ランキングを利用できません"
-          description="ライブラリの保存済み作品は読めます。"
+          title="オフラインモード中は検索とランキングを使えません"
+          description="保存済みの作品はライブラリから読めます。"
           action={
             <Button label="ライブラリに戻る" variant="secondary" onPress={props.onOpenLibrary} />
           }
@@ -207,7 +207,7 @@ export function ExplorePage(props: { active: boolean; onOpenLibrary: () => void 
             />
           </SiteTabs>
           <Tabs
-            label="ランキング種別"
+            label="ランキングの種類"
             value={rankings()[current()].id}
             options={options()}
             onChange={({ value }) => press(rankings().findIndex(({ id }) => id === value))}

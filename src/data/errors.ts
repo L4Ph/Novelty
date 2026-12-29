@@ -18,40 +18,33 @@ function rawDetail(e: unknown): string | undefined {
   }
 }
 
-/** Converts any thrown value into a Japanese summary plus technical detail. */
-export function toAppError(e: unknown, fallbackTitle = "エラーが発生しました"): AppError {
+/** What failed, and what can be done about it. `title` says the first. */
+export function toAppError(e: unknown, title = "エラーが発生しました"): AppError {
   const detail = rawDetail(e);
   const text = detail ?? "";
+  // Whole sentences of Rust are for the user as they are.
+  if (text.endsWith("。")) return { title, message: text };
   if (text.includes("オフライン") || text.includes("offline")) {
     return {
-      title: "オフラインです",
-      message: "通信できないため取得できませんでした。保存済みの内容は閲覧できます。",
-      detail,
+      title,
+      message: "オフラインモードをオフにすると読み込めます。保存済みの話はこのまま読めます。",
     };
   }
-  if (text.includes("見つかりません")) {
+  if (text.includes("作品が見つかりません")) {
+    return { title, message: "作品が削除されたか、非公開になった可能性があります。" };
+  }
+  if (text.includes("読み込めませんでした") || text.includes("HTTP ")) {
     return {
-      title: "見つかりませんでした",
-      message: "作品またはデータが見つかりませんでした。",
+      title,
+      message: "サイトに接続できませんでした。時間をおいてもう一度お試しください。",
       detail,
     };
   }
-  if (text.includes("取得できませんでした") || text.includes("HTTP ")) {
-    return {
-      title: "取得できませんでした",
-      message: "サーバーからデータを取得できませんでした。時間をおいて再度お試しください。",
-      detail,
-    };
-  }
-  return {
-    title: fallbackTitle,
-    message: "処理を完了できませんでした。時間をおいて再度お試しください。",
-    detail,
-  };
+  return { title, message: "もう一度お試しください。", detail };
 }
 
 /** One-line user-facing message for a toast. */
-export function errorMessage(e: unknown, fallbackTitle = "エラーが発生しました"): string {
-  const app = toAppError(e, fallbackTitle);
-  return `${app.title}: ${app.message}`;
+export function errorMessage(e: unknown, title?: string): string {
+  const error = toAppError(e, title);
+  return `${error.title}。${error.message}`;
 }
