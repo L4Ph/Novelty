@@ -41,8 +41,10 @@ fn find_tag(html: &str, from: usize, name: &str) -> Option<usize> {
         let rest = &html[idx + 1..];
         let is_close = rest.starts_with('/');
         let after = if is_close { &rest[1..] } else { rest };
-        let matches = after.len() >= name.len()
-            && after[..name.len()].eq_ignore_ascii_case(name)
+        // A `<` of the text may stand before a letter of more than one byte.
+        let matches = after
+            .get(..name.len())
+            .is_some_and(|start| start.eq_ignore_ascii_case(name))
             && after[name.len()..]
                 .chars()
                 .next()

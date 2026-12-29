@@ -218,3 +218,69 @@ fn broken_ruby_loses_no_text() {
         }
     }
 }
+
+#[test]
+fn a_body_of_kakuyomu_in_other_shapes_loses_no_text() {
+    let ruby = |base: &str, ruby: &str| Element::Ruby {
+        base: base.to_owned(),
+        ruby: ruby.to_owned(),
+    };
+    let text = |text: &str| Element::Text(text.to_owned());
+    for (html, expected) in [
+        // Without the tag of the base, and with brackets for browsers that know no ruby.
+        (
+            "<p>一<ruby>漢字<rp>（</rp><rt>かんじ</rt><rp>）</rp></ruby></p>",
+            vec![text("一"), ruby("漢字", "かんじ"), Element::NewLine],
+        ),
+        (
+            "<p><ruby><rb></rb>漢<b>字</b><rt>かんじ</rt></ruby></p>",
+            vec![ruby("漢字", "かんじ"), Element::NewLine],
+        ),
+        ("<p>一<br>二</p>", {
+            let line = Element::NewLine;
+            vec![text("一"), line.clone(), text("二"), line]
+        }),
+        // A `<` that is no tag, before a letter of more than one byte.
+        ("<あ<p>一</p>", vec![text("一"), Element::NewLine]),
+        // The body ends where its own tag does, not at the first that is alike.
+        (
+            r#"<div class="widget-episodeBody js"><div><p>一</p></div><div></div><p>二</p></div><p>外</p>"#,
+            vec![text("一"), Element::NewLine, text("二"), Element::NewLine],
+        ),
+        (
+            "<p>一&nbsp;&apos;二</p>",
+            vec![text("一 '二"), Element::NewLine],
+        ),
+    ] {
+        assert_eq!(parse_kakuyomu_content(html), expected, "{html}");
+    }
+}
+
+#[test]
+fn the_contents_of_narou_tell_when_an_episode_was_revised() {
+    let page = r#"
+      <div class="p-eplist__sublist"><a href="/n1/12/" class="p-eplist__subtitle">一&amp;<b>二</b> </a>
+        <div class="p-eplist__update">2026/01/01 00:00<span title="2026/02/01 00:00 改稿">（<u>改</u>）</span></div></div>
+      <div class="p-eplist__sublist"><a href="https://ncode.syosetu.com/n1/13/" class="p-eplist__subtitle">三</a>
+        <div class="p-eplist__update">2026/01/02 00:00</div></div>"#;
+    let episodes = narou_parse_episodes(page);
+    let seen = |i: usize| {
+        let episode = &episodes[i];
+        ["index", "subtitle", "url", "update", "revised"].map(|key| episode[key].clone())
+    };
+    let url = "https://ncode.syosetu.com/n1";
+    assert_eq!(
+        serde_json::json!([seen(0), seen(1)]),
+        serde_json::json!([
+            [
+                12,
+                "一&二",
+                format!("{url}/12/"),
+                "2026/01/01 00:00",
+                "2026/02/01 00:00"
+            ],
+            [13, "三", format!("{url}/13/"), "2026/01/02 00:00", null],
+        ])
+    );
+    assert_eq!(episodes.as_array().map(Vec::len), Some(2));
+}
