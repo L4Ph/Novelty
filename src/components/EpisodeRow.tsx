@@ -229,6 +229,7 @@ export function EpisodeRow(props: {
   /** Moves through the stack. */
   const glide = async (episode: number, velocity: number) => {
     ahead.set(episode);
+    props.onLook([episode, Math.min(last(), episode + 1)]); // On its way before the stack is.
     const to = (episode - scale.shift) / scale.rate;
     if (reduceMotion()) moved.set(to);
     else if (!(await moved.spring(to, { ...THROWN, velocity })).finished) return;

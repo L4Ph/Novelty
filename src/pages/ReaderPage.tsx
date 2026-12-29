@@ -24,6 +24,7 @@ import {
   episodeKey,
   leaveAt,
   leftIn,
+  loadEpisode,
   nav,
   recordReadingHistory,
   settings,
@@ -84,18 +85,36 @@ export function ReaderPage(props: {
     return top;
   });
 
-  /** The episodes at hand, and those asked for: a neighbor is fetched ahead of the finger. */
+  /** The episodes at hand, for as long as the reader is open: one gone back to is there at once. */
   const texts = signal<Record<number, EpisodeText | undefined>>({});
-  const wanted = signal<ReadonlySet<number>>(new Set([props.episode]));
+  /** Those asked for: a neighbor is fetched ahead of the finger. */
+  const asked = signal<ReadonlySet<number>>(new Set());
+  const load = async (index: number) => {
+    const text = await loadEpisode(
+      props,
+      index,
+      untracked(() => settings()),
+      untracked(work),
+    );
+    work.set(text); // First: what comes after this episode is asked for by it.
+    texts.set({ ...texts(), [index]: text });
+  };
   // shortcut: neighbors past the saved table of contents each ask for its next part; share the request when works are read that way.
   const want = (...indexes: number[]) => {
-    if (indexes.some((index) => !wanted().has(index)))
-      wanted.set(new Set([...wanted(), ...indexes]));
+    const fresh = indexes.filter((index) => !asked().has(index));
+    if (fresh.length === 0) return;
+    asked.set(new Set([...asked(), ...fresh]));
+    for (const index of fresh) void load(index);
+  };
+  const retry = (index: number) => {
+    texts.set({ ...texts(), [index]: undefined });
+    void load(index);
   };
   const current = computed(() => texts()[episode()]);
 
   /** What is known of the work, from the episode that came last. */
   const work = signal<EpisodeText | undefined>(undefined);
+  want(props.episode);
   const novel = () => work()?.novel ?? null;
   /** The saved table of contents may end before the work does. */
   const lastEpisode = () =>
@@ -147,6 +166,7 @@ export function ReaderPage(props: {
     if (delta > 0 ? canNext() : canPrev()) turnTo(episode() + delta);
   };
 
+  const room = signal({ width: 0, height: 0 });
   const sheets = new Map<number, SheetControl>();
   const turnPage = (delta: 1 | -1) => sheets.get(episode())?.turnPage(delta);
 
@@ -239,21 +259,17 @@ export function ReaderPage(props: {
         >
           {(index) => (
             <EpisodeSheet
-              work={props}
-              episode={index}
               title={titleOf(index)}
-              wanted={wanted().has(index)}
-              known={work}
+              text={texts()[index]}
+              coming={asked().has(index)}
+              onRetry={() => retry(index)}
               read={readOf(index)}
               top={tops().least}
+              room={room}
               numbered={bar()}
               actions={actions}
               onAction={(name) => ACTIONS[name]?.()}
               onTap={tap}
-              onText={(text) => {
-                texts.set({ ...texts(), [index]: text });
-                work.set(text);
-              }}
               control={(control) => sheets.set(index, control)}
               footer={buttons}
             />

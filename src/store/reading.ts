@@ -25,25 +25,24 @@ export async function loadEpisode(
   settings: data.Settings,
   known?: Pick<EpisodeText, "novel" | "episodes">,
 ): Promise<EpisodeText> {
-  let d = known?.episodes.some((e) => e.index === episode)
-    ? known
-    : await data.novelDetail(source, workId);
-  if (!settings.isOfflineMode && d.novel && !d.episodes.some((e) => e.index === episode)) {
-    try {
-      await data.saveToc(
-        source,
-        workId,
-        await data.fetchTocPage(source, workId, data.tocPageOf(episode), d.novel),
-      );
-      d = await data.novelDetail(source, workId);
-      invalidateDownloads();
-    } catch (e) {
-      console.log("toc failed", e); // The number alone still finds most bodies.
-    }
-  }
-  const text = { episode, novel: d.novel, episodes: d.episodes };
-  const meta = d.episodes.find((e) => e.index === episode) ?? { index: episode };
+  let d: Pick<EpisodeText, "novel" | "episodes"> = known ?? { novel: null, episodes: [] };
+  const about = () => ({ episode, novel: d.novel, episodes: d.episodes });
   try {
+    if (!d.episodes.some((e) => e.index === episode)) d = await data.novelDetail(source, workId);
+    if (!settings.isOfflineMode && d.novel && !d.episodes.some((e) => e.index === episode)) {
+      try {
+        await data.saveToc(
+          source,
+          workId,
+          await data.fetchTocPage(source, workId, data.tocPageOf(episode), d.novel),
+        );
+        d = await data.novelDetail(source, workId);
+        invalidateDownloads();
+      } catch (e) {
+        console.log("toc failed", e); // The number alone still finds most bodies.
+      }
+    }
+    const meta = d.episodes.find((e) => e.index === episode) ?? { index: episode };
     const { hybrid, fallback } = await data.loadEpisodeContent(
       source,
       workId,
@@ -51,10 +50,10 @@ export async function loadEpisode(
       d.novel,
       settings,
     );
-    return { ...text, content: hybrid, error: null, fallback: fallback ?? null };
+    return { ...about(), content: hybrid, error: null, fallback: fallback ?? null };
   } catch (e) {
     const error = data.toAppError(e, "本文を読み込めませんでした");
-    return { ...text, content: "", error, fallback: null };
+    return { ...about(), content: "", error, fallback: null };
   }
 }
 

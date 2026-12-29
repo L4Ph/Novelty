@@ -1,6 +1,7 @@
 //! Novelty's Rust nshm: exposes the crates under `crates/` to TSX.
 
 use novelty_content::{from_hybrid, to_hybrid, to_markup};
+use novelty_tategaki::layout::Setting;
 use nsh_core::prelude::*;
 
 /// Vertical and horizontal typesetting for the reader.
@@ -9,12 +10,10 @@ pub struct Typesetter;
 
 #[module]
 impl Typesetter {
-    /// Lays Hybrid JSON content out and returns `{ width, height, contentWidth, contentHeight, pages: [[op]] }`.
-    ///
-    /// Each op is `{ text, x, y, size, rotate?, scale?, boxWidth? }`.
+    /// How large Hybrid JSON content is once it is set: `{ contentWidth, contentHeight, pages }`.
     #[must_use]
     #[allow(clippy::too_many_arguments, clippy::needless_pass_by_value)]
-    pub fn layout(
+    pub fn extent(
         hybrid: String,
         em: f32,
         line_height: f32,
@@ -24,8 +23,7 @@ impl Typesetter {
         ruby_enabled: bool,
         page_flip: bool,
     ) -> String {
-        novelty_tategaki::layout::layout(
-            &hybrid,
+        let setting = Setting {
             em,
             line_height,
             width,
@@ -33,7 +31,36 @@ impl Typesetter {
             vertical,
             ruby_enabled,
             page_flip,
-        )
+        };
+        novelty_tategaki::layout::extent(&hybrid, &setting)
+    }
+
+    /// What there is to draw of it between `from` and `to`, or on the pages with these numbers:
+    /// `[[op]]`, each op being `{ text, x, y, size, rotate?, scale?, boxWidth? }`.
+    #[must_use]
+    #[allow(clippy::too_many_arguments, clippy::needless_pass_by_value)]
+    pub fn between(
+        hybrid: String,
+        em: f32,
+        line_height: f32,
+        width: f32,
+        height: f32,
+        vertical: bool,
+        ruby_enabled: bool,
+        page_flip: bool,
+        from: f32,
+        to: f32,
+    ) -> String {
+        let setting = Setting {
+            em,
+            line_height,
+            width,
+            height,
+            vertical,
+            ruby_enabled,
+            page_flip,
+        };
+        novelty_tategaki::layout::between(&hybrid, &setting, from, to)
     }
 }
 

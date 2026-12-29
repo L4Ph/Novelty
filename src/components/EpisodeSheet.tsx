@@ -1,12 +1,10 @@
 import {
   Canvas,
   computed,
-  effect,
   reduceMotion,
   safeAreaInsets,
   screenReaderEnabled,
   Scroll,
-  signal,
   untracked,
   View,
   type CanvasRenderingContext2D,
@@ -24,7 +22,7 @@ import { EmptyState } from "../ui/EmptyState";
 import { Loading } from "../ui/Loading";
 import { Txt } from "../ui/Txt";
 import { color, flex1, middle, popup, radius, row, screen as page, space } from "../ui/theme";
-import { loadEpisode, nav, settings, type EpisodeText, type WorkId } from "../store";
+import { nav, settings, type EpisodeText } from "../store";
 
 const styles = {
   paper: (top: number): ViewStyle => ({
@@ -56,12 +54,15 @@ interface TextOp {
   boxWidth?: number;
 }
 
-interface LayoutResult {
-  width: number;
-  height: number;
+interface Extent {
   contentWidth: number;
   contentHeight: number;
-  pages: TextOp[][];
+  pages: number;
+}
+
+export interface Size {
+  width: number;
+  height: number;
 }
 
 /** What a sheet can be asked to do from around it. */
@@ -71,84 +72,67 @@ export interface SheetControl {
 
 /** One episode on its paper: columns to the left, rows down, or pages. */
 export function EpisodeSheet(props: {
-  work: WorkId;
-  episode: number;
   title: string;
-  /** Its text is asked for. */
-  wanted: boolean;
-  /** What another episode of the work brought with it. */
-  known: () => EpisodeText | undefined;
+  /** Its text, once it is there. */
+  text: EpisodeText | undefined;
+  /** It is on its way. */
+  coming: boolean;
+  onRetry: () => void;
   /** How much of it is read, 0 to 1. */
   read: Signal<number>;
   /** The top of the paper. */
   top: number;
+  /** The room for text on any of the sheets: known from one, the next is set before it shows. */
+  room: Signal<Size>;
   /** The number of the page shows. */
   numbered: boolean;
   actions: { name: string; label: string }[];
   onAction: (name: string) => void;
   /** `x` is from the paper's left edge. */
   onTap: (x: number, width: number) => void;
-  onText: (text: EpisodeText) => void;
   control: (control: SheetControl) => void;
   /** Stays below the text a screen reader reads. */
   footer: () => JSX.Element;
 }) {
-  const width = signal(0);
-  const height = signal(0);
+  const width = () => props.room().width;
+  const height = () => props.room().height;
   const insets = safeAreaInsets();
   const sr = screenReaderEnabled;
   const vertical = () => settings().isVertical;
   const paged = () => settings().isVertical && settings().isPageFlip;
   let scroll: ScrollRef | undefined;
 
-  // By itself: asking for another episode must not ask for this one again.
-  const wanted = computed(() => props.wanted);
-  const loaded = computed(async () => {
-    if (!wanted()) return undefined;
-    return loadEpisode(
-      props.work,
-      props.episode,
-      untracked(() => settings()),
-      untracked(() => props.known()),
-    );
-  });
-  const content = () => loaded()?.content ?? "";
-  const error = () => loaded()?.error ?? null;
-  const fallback = () => loaded()?.fallback ?? null;
-  effect(() => {
-    const text = loaded();
-    if (text) untracked(() => props.onText(text));
-  });
+  const content = () => props.text?.content ?? "";
+  const error = () => props.text?.error ?? null;
+  const fallback = () => props.text?.fallback ?? null;
 
-  const layout = computed(() => {
+  const setting = computed(() => {
     const st = settings();
-    const c = content();
-    const w = width();
-    const h = height();
-    if (!c || w <= 0 || (st.isVertical && h <= 0)) {
-      return { width: w, height: h, contentWidth: w, contentHeight: h, pages: [] } as LayoutResult;
-    }
-    return JSON.parse(
-      Typesetter.layout(
-        c,
-        st.fontSize,
-        st.lineHeight,
-        Math.max(1, w - 32),
-        st.isVertical ? Math.max(1, h - 32) : 0,
-        st.isVertical,
-        st.isRubyEnabled,
-        st.isVertical && st.isPageFlip,
-      ),
-    ) as LayoutResult;
+    return [
+      st.fontSize,
+      st.lineHeight,
+      Math.max(1, width() - 32),
+      st.isVertical ? Math.max(1, height() - 32) : 0,
+      st.isVertical,
+      st.isRubyEnabled,
+      st.isVertical && st.isPageFlip,
+    ] as const;
   });
-
-  const pages = () => Math.max(1, layout().pages.length);
+  const extent = computed((): Extent | null =>
+    content() && width() > 0 && height() > 0
+      ? (JSON.parse(Typesetter.extent(content(), ...setting())) as Extent)
+      : null,
+  );
+  const pages = () => Math.max(1, extent()?.pages ?? 1);
   const pageAt = computed(() => Math.round(props.read() * (pages() - 1)));
 
   const screen = () => (vertical() ? width() : height());
   const textLength = () => {
     if (paged()) return pages() * screen();
-    return Math.max(screen(), (vertical() ? layout().contentWidth : layout().contentHeight) + 32);
+    return Math.max(
+      screen(),
+      (vertical() ? (extent()?.contentWidth ?? 0) : (extent()?.contentHeight ?? 0)) + 32,
+    );
   };
   const room = () => textLength() - screen();
   const scrolledTo = (offset: number) => {
@@ -190,25 +174,28 @@ export function EpisodeSheet(props: {
   const canvasStart = computed(
     () => Math.max(0, Math.floor((props.read() * room()) / Math.max(1, screen())) - 1) * screen(),
   );
-  const draw = (cx: CanvasRenderingContext2D, size: { width: number; height: number }) => {
+  /** What stands on the canvas: a whole episode is thousands of characters. */
+  const seen = computed((): TextOp[][] => {
+    const whole = extent();
+    if (!whole) return [];
+    const start = canvasStart();
+    let from = start - 16;
+    if (paged()) from = Math.round(start / Math.max(1, screen()));
+    else if (vertical()) from = whole.contentWidth + 16 - start - 4 * screen();
+    const to = from + 4 * (paged() ? 1 : screen());
+    return JSON.parse(Typesetter.between(content(), ...setting(), from, to)) as TextOp[][];
+  });
+  const draw = (cx: CanvasRenderingContext2D, size: Size) => {
     cx.fillStyle = color.fg();
     cx.textAlign = "left";
     cx.textBaseline = "top";
     if (paged()) {
-      const first = Math.round(canvasStart() / Math.max(1, screen()));
-      for (let i = 0; i < 4; i += 1) {
-        drawOps(cx, layout().pages[first + i] ?? [], size.width - (i + 1) * screen() + 16, 16);
-      }
+      seen().forEach((ops, i) => drawOps(cx, ops, size.width - (i + 1) * screen() + 16, 16));
       return;
     }
-    const x = vertical() ? canvasStart() + size.width - layout().contentWidth - 16 : 16;
+    const x = vertical() ? canvasStart() + size.width - (extent()?.contentWidth ?? 0) - 16 : 16;
     const y = vertical() ? 16 : 16 - canvasStart();
-    const seen = (layout().pages[0] ?? []).filter((op) =>
-      vertical()
-        ? op.x + x > -100 && op.x + x < size.width + 100
-        : op.y + y > -100 && op.y + y < size.height + 100,
-    );
-    drawOps(cx, seen, x, y);
+    drawOps(cx, seen()[0] ?? [], x, y);
   };
 
   const label = () =>
@@ -242,7 +229,7 @@ export function EpisodeSheet(props: {
 
   return (
     <View style={flex1}>
-      <If when={wanted() && loaded() === undefined && loaded.loading()}>
+      <If when={props.coming && props.text === undefined}>
         <View style={middle}>
           <Loading label="本文を読み込み中…" />
         </View>
@@ -254,13 +241,13 @@ export function EpisodeSheet(props: {
           description={error()?.message}
           action={
             <View style={styles.pair}>
-              <Button label="再試行" variant="outline" onPress={() => loaded.refetch()} />
+              <Button label="再試行" variant="outline" onPress={() => props.onRetry()} />
               <Button label="戻る" variant="outline" onPress={() => nav.pop()} />
             </View>
           }
         />
       </If>
-      <If when={loaded() !== undefined && error() === null && content() === ""}>
+      <If when={props.text !== undefined && error() === null && content() === ""}>
         <EmptyState
           icon={BookOpen}
           title="本文がありません"
@@ -284,12 +271,12 @@ export function EpisodeSheet(props: {
           <If when={!sr()}>
             <View
               style={flex1}
-              onLayout={(e) => {
-                width.set(e.bounds.size.width);
-                height.set(e.bounds.size.height);
+              onLayout={({ bounds: { size } }) => {
+                const { width, height } = props.room();
+                if (size.width !== width || size.height !== height) props.room.set(size);
               }}
             >
-              <If when={vertical() && layout().pages.length > 0}>
+              <If when={vertical() && extent() !== null}>
                 <Scroll
                   ref={(it: ScrollRef) => {
                     scroll = it;
@@ -304,7 +291,7 @@ export function EpisodeSheet(props: {
                   {text()}
                 </Scroll>
               </If>
-              <If when={!vertical() && layout().pages.length > 0}>
+              <If when={!vertical() && extent() !== null}>
                 <Scroll
                   style={flex1}
                   contentOffset={{ y: room() * untracked(props.read) }}
