@@ -15,13 +15,19 @@ export interface EpisodeText {
   fallback: string | null;
 }
 
-/** The text of an episode, saved or asked for, with the part of the table of contents it is in. */
+/**
+ * The text of an episode, saved or asked for, with the part of the table of contents it is in:
+ * `known`, unless the episode is past it.
+ */
 export async function loadEpisode(
   { source, workId }: WorkId,
   episode: number,
   settings: data.Settings,
+  known?: Pick<EpisodeText, "novel" | "episodes">,
 ): Promise<EpisodeText> {
-  let d = await data.novelDetail(source, workId);
+  let d = known?.episodes.some((e) => e.index === episode)
+    ? known
+    : await data.novelDetail(source, workId);
   if (!settings.isOfflineMode && d.novel && !d.episodes.some((e) => e.index === episode)) {
     try {
       await data.saveToc(

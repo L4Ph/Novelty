@@ -53,6 +53,32 @@ async function fetchEpisode(
   return { hybrid, subtitle: parsed.title ?? null, url, update: null };
 }
 
+const ahead = new Map<string, ReturnType<typeof fetchEpisode>>();
+const aheadKey = (source: Source, workId: string, episode: EpisodeMeta) =>
+  `${source}:${workId}:${episode.index}:${episode.revised ?? ""}`;
+
+/**
+ * Asks for an episode that is likely to be read next. It is kept in memory alone: a work that was
+ * only looked at is not one with saved episodes.
+ */
+export async function fetchAhead(
+  source: Source,
+  workId: string,
+  episode: EpisodeMeta,
+  novel: Novel | null,
+): Promise<void> {
+  const key = aheadKey(source, workId, episode);
+  if (ahead.has(key)) return;
+  const cached = JSON.parse(await Db.getEpisode(source, workId, episode.index)) as {
+    content?: string | null;
+  };
+  if (isDownloadedContent(cached.content)) return;
+  ahead.clear();
+  const text = fetchEpisode(source, workId, episode, novel);
+  ahead.set(key, text);
+  text.catch(() => ahead.delete(key)); // Asked for again when it is read.
+}
+
 export async function loadEpisodeContent(
   source: Source,
   workId: string,
@@ -78,8 +104,10 @@ export async function loadEpisodeContent(
   }
 
   try {
-    const fetched = await fetchEpisode(source, workId, episode, novel);
-    await Db.saveEpisode(
+    const fetched = await (ahead.get(aheadKey(source, workId, episode)) ??
+      fetchEpisode(source, workId, episode, novel));
+    // It is read while it is written down.
+    Db.saveEpisode(
       source,
       workId,
       episode.index,
@@ -88,7 +116,7 @@ export async function loadEpisodeContent(
       fetched.subtitle,
       fetched.url,
       fetched.update,
-    );
+    ).catch((e: unknown) => console.log("save failed", e));
     return { hybrid: fetched.hybrid };
   } catch (e) {
     if (hasCache && (e instanceof RetrievalError || e instanceof NotFoundError)) {

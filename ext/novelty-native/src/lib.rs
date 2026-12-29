@@ -11,7 +11,7 @@ pub struct Typesetter;
 impl Typesetter {
     /// Lays Hybrid JSON content out and returns `{ width, height, contentWidth, contentHeight, pages: [[op]] }`.
     ///
-    /// Each op is `{ t: "text", text, x, y, size, rotate?, scale?, boxWidth? }`.
+    /// Each op is `{ text, x, y, size, rotate?, scale?, boxWidth? }`.
     #[must_use]
     #[allow(clippy::too_many_arguments, clippy::needless_pass_by_value)]
     pub fn layout(
@@ -34,7 +34,6 @@ impl Typesetter {
             ruby_enabled,
             page_flip,
         )
-        .to_string()
     }
 }
 

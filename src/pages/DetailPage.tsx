@@ -1,6 +1,7 @@
 import {
   Clipboard,
   computed,
+  effect,
   List,
   safeAreaInsets,
   signal,
@@ -171,6 +172,8 @@ export function DetailPage(props: {
   workId: string;
   title: string;
   place: Place;
+  /** What is known before anything is read. */
+  novel?: data.Novel;
 }) {
   const insets = safeAreaInsets();
   const storyExpanded = signal(false);
@@ -181,9 +184,15 @@ export function DetailPage(props: {
     const offline = untracked(() => settings().isOfflineMode);
     if (offline) return null;
     try {
-      const info = await data.fetchNovelInfo(src, wid);
-      await data.saveNovelInfo(info);
-      const toc = await data.fetchTocPage(src, wid, 1, info);
+      const known = props.novel;
+      const asked = data.fetchNovelInfo(src, wid);
+      // The contents wait for it only when nothing tells a short story yet.
+      const contents = known
+        ? data.fetchTocPage(src, wid, 1, known)
+        : asked.then((info) => data.fetchTocPage(src, wid, 1, info));
+      contents.catch(() => undefined); // It is waited for below, unless the work itself failed.
+      await data.saveNovelInfo(await asked);
+      const toc = await contents;
       if (toc.length) await data.saveToc(src, wid, toc);
       invalidateLibrary();
       return null;
@@ -225,10 +234,11 @@ export function DetailPage(props: {
 
   const toggleLibrary = async () => {
     const d = detail();
-    if (!d?.novel) return;
+    const work = novel();
+    if (!d || !work) return;
     if (!d.inLibrary) {
       try {
-        await addNovelToLibrary(d.novel);
+        await addNovelToLibrary(work);
         toast("ライブラリに追加しました");
       } catch (e) {
         await showError(data.toAppError(e, "ライブラリに追加できませんでした"));
@@ -237,7 +247,7 @@ export function DetailPage(props: {
     }
     const ok = await confirmAction({
       title: "ライブラリから削除",
-      description: `「${d.novel.title ?? "タイトルなし"}」をライブラリから削除します。保存済みの本文は残ります。`,
+      description: `「${work.title ?? "タイトルなし"}」をライブラリから削除します。保存済みの本文は残ります。`,
       confirmLabel: "削除",
       destructive: true,
     });
@@ -251,14 +261,14 @@ export function DetailPage(props: {
   };
 
   const downloadAll = async () => {
-    const d = detail();
-    if (!d?.novel) return;
+    const work = novel();
+    if (!work) return;
     if (untracked(() => settings().isOfflineMode)) {
       toast("オフラインモード中は保存できません", "error");
       return;
     }
     try {
-      const result = await downloadNovel(d.novel, d.episodes);
+      const result = await downloadNovel(work, episodes());
       invalidateDownloads();
       if (result.failures > 0) {
         await showError({
@@ -269,10 +279,10 @@ export function DetailPage(props: {
       if (result.needsLibraryAddition) {
         const add = await confirmAction({
           title: "ライブラリに追加しますか？",
-          description: `「${d.novel.title ?? d.novel.workId}」をライブラリに追加します。`,
+          description: `「${work.title ?? work.workId}」をライブラリに追加します。`,
           confirmLabel: "追加",
         });
-        if (add) await addNovelToLibrary(d.novel);
+        if (add) await addNovelToLibrary(work);
       }
     } catch (e) {
       await showError(data.toAppError(e, "保存できませんでした"));
@@ -285,7 +295,7 @@ export function DetailPage(props: {
       return;
     }
     try {
-      const ok = await downloadEpisode(props.source, props.workId, ep, detail()?.novel ?? null);
+      const ok = await downloadEpisode(props.source, props.workId, ep, novel());
       if (!ok) {
         await showError({
           title: "この話を保存できませんでした",
@@ -310,7 +320,7 @@ export function DetailPage(props: {
   };
 
   const copyInfo = () => {
-    const n = detail()?.novel;
+    const n = novel();
     if (!n) return;
     const url = data.buildWorkUrl(n.source, n.workId);
     Clipboard.writeText(`${n.title ?? ""}\n${url}`)
@@ -320,9 +330,10 @@ export function DetailPage(props: {
       });
   };
 
-  const title = () => detail()?.novel?.title ?? props.title;
-  const isShort = () => detail()?.novel?.novelType === 2;
-  const totalEpisodes = () => detail()?.novel?.generalAllNo ?? 0;
+  const novel = () => detail()?.novel ?? props.novel ?? null;
+  const title = () => novel()?.title ?? props.title;
+  const isShort = () => novel()?.novelType === 2;
+  const totalEpisodes = () => novel()?.generalAllNo ?? 0;
   const episodes = () => detail()?.episodes ?? [];
   const hasMoreEpisodes = () => !isShort() && episodes().length < totalEpisodes();
   /** Where the user stopped; unset when nothing is read. */
@@ -377,7 +388,7 @@ export function DetailPage(props: {
   };
 
   const byline = () => {
-    const n = detail()?.novel;
+    const n = novel();
     if (!n) return null;
     return (
       <View style={styles.group}>
@@ -407,6 +418,22 @@ export function DetailPage(props: {
     );
   };
 
+  /** The episode the button opens. */
+  const first = computed(() => {
+    if (isShort()) return { index: 1 };
+    const index = place()?.episode ?? 1;
+    return episodes().find((e) => e.index === index);
+  });
+  effect(() => {
+    const episode = first();
+    if (!episode || refreshPending() || offline()) return;
+    untracked(() => {
+      data
+        .fetchAhead(props.source, props.workId, episode, novel())
+        .catch((e: unknown) => console.log("not fetched ahead", e));
+    });
+  });
+
   const readOn = () => read(isShort() ? 1 : (place()?.episode ?? 1), props.place);
   const nextTitle = () => {
     const index = place()?.episode ?? 1;
@@ -415,7 +442,7 @@ export function DetailPage(props: {
 
   const body = () => {
     const d = detail();
-    const n = d?.novel;
+    const n = novel();
     if (!n) return null;
     return (
       <View>
@@ -510,7 +537,7 @@ export function DetailPage(props: {
   /** Made anew for each header that shows it: one element is in one place only. */
   const headerRight = () => <IconButton icon={Copy} label="作品情報をコピー" onPress={copyInfo} />;
 
-  const ready = () => detailError() === null && Boolean(detail()?.novel);
+  const ready = () => detailError() === null && novel() !== null;
   const initialLoading = () =>
     detailError() === null && !ready() && (detail.loading() || refreshPending());
 

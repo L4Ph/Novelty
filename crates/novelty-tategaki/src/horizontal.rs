@@ -1,10 +1,9 @@
 //! Horizontal (yokogaki) layout for vertical scrolling.
 
-use serde_json::{Value, json};
-
 use crate::RUBY_SCALE;
 use crate::class::class_of_char;
 use crate::glyph::{char_box, char_extent};
+use crate::layout::{Layout, Op};
 use crate::line::{Kind, Measured, Placed, break_lines, class_ends, place_ruby};
 use crate::parser::Token;
 use crate::vertical::text_op;
@@ -105,7 +104,7 @@ fn measure(token: &Token, em: f32) -> Option<Measured> {
     })
 }
 
-fn emit(p: &Placed, y: f32, em: f32, ops: &mut Vec<Value>) {
+fn emit(p: &Placed, y: f32, em: f32, ops: &mut Vec<Op>) {
     let small = em * RUBY_SCALE;
     let x = p.inline_offset + p.measured.shift;
     match &p.measured.kind {
@@ -142,11 +141,11 @@ pub fn layout_horizontal(
     line_height: f32,
     width: f32,
     ruby_enabled: bool,
-) -> Value {
+) -> Layout {
     let pitch = em * line_height;
     let tokens = tokens_of(elements, ruby_enabled, em, width);
     let lines = break_lines(&tokens, width, em, |token| measure(token, em));
-    let mut ops: Vec<Value> = Vec::new();
+    let mut ops: Vec<Op> = Vec::new();
     for (i, line) in lines.iter().enumerate() {
         let y = (i as f32).mul_add(pitch, (pitch - em) / 2.0);
         for p in line {
@@ -154,11 +153,11 @@ pub fn layout_horizontal(
         }
     }
     let content_height = lines.len().max(1) as f32 * pitch;
-    json!({
-        "width": width,
-        "height": content_height,
-        "contentWidth": width,
-        "contentHeight": content_height,
-        "pages": [ops],
-    })
+    Layout {
+        width,
+        height: content_height,
+        content_width: width,
+        content_height,
+        pages: vec![ops],
+    }
 }

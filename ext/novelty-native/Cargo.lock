@@ -1468,6 +1468,7 @@ name = "novelty-tategaki"
 version = "0.1.0"
 dependencies = [
  "novelty-content",
+ "serde",
  "serde_json",
 ]
 

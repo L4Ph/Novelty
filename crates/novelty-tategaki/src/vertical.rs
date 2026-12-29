@@ -1,10 +1,9 @@
 //! Vertical layout: columns of characters, ruby, kenten and turned runs, and pages of them.
 
-use serde_json::{Value, json};
-
 use crate::RUBY_SCALE;
 use crate::class::{Cls, class_of_char};
 use crate::glyph::{char_box, char_extent, glyph_map};
+use crate::layout::{Layout, Op, Turned};
 use crate::line::{Kind, Measured, Placed, break_lines, class_ends, place_ruby};
 use crate::parser::{Token, tokens_from_elements};
 use novelty_content::Element;
@@ -73,27 +72,31 @@ fn measure(token: &Token, em: f32, height: f32) -> Option<Measured> {
     })
 }
 
-pub(crate) fn text_op(text: &str, x: f32, y: f32, size: f32) -> Value {
-    json!({"t": "text", "text": text, "x": x, "y": y, "size": size})
+pub(crate) fn text_op(text: &str, x: f32, y: f32, size: f32) -> Op {
+    Op {
+        text: text.to_owned(),
+        x,
+        y,
+        size,
+        turned: None,
+    }
 }
 
-fn rotated_op(text: &str, x: f32, y: f32, size: f32, scale: f32) -> Value {
-    json!({
-        "t": "text",
-        "text": text,
-        "x": x,
-        "y": y,
-        "size": size,
-        "scale": scale,
-        "rotate": true,
-        "boxWidth": size * scale,
-    })
+fn rotated_op(text: &str, x: f32, y: f32, size: f32, scale: f32) -> Op {
+    Op {
+        turned: Some(Turned {
+            rotate: true,
+            scale,
+            box_width: size * scale,
+        }),
+        ..text_op(text, x, y, size)
+    }
 }
 
 /// One upright character. The canvas cannot ask the font for its vertical forms (`vert`): those
 /// with a code point come from `glyph_map`, ー and 〜 are turned, and the small kana move to the
 /// upper right by what they do in the font.
-fn char_op(ch: char, x: f32, y: f32, size: f32) -> Value {
+fn char_op(ch: char, x: f32, y: f32, size: f32) -> Op {
     if matches!(ch, 'ー' | '〜' | '～') {
         return rotated_op(&ch.to_string(), x, y, size, 1.0);
     }
@@ -104,7 +107,7 @@ fn char_op(ch: char, x: f32, y: f32, size: f32) -> Value {
     text_op(&ch.to_string(), x, y, size)
 }
 
-fn emit(p: &Placed, x: f32, em: f32, ops: &mut Vec<Value>) {
+fn emit(p: &Placed, x: f32, em: f32, ops: &mut Vec<Op>) {
     let small = em * RUBY_SCALE;
     let y = p.inline_offset + p.measured.shift;
     match &p.measured.kind {
@@ -137,7 +140,7 @@ struct Column {
 }
 
 /// Draws columns from `right` to the left.
-fn draw(columns: &[Column], right: f32, pitch: f32, em: f32) -> Vec<Value> {
+fn draw(columns: &[Column], right: f32, pitch: f32, em: f32) -> Vec<Op> {
     let mut ops = Vec::new();
     let mut x = right;
     for column in columns {
@@ -160,7 +163,7 @@ pub fn layout_vertical(
     height: f32,
     ruby_enabled: bool,
     page_flip: bool,
-) -> Value {
+) -> Layout {
     let tokens = tokens_from_elements(elements, ruby_enabled);
     let pitch = em * line_height;
     // Ruby stands in the space between two columns, and widens only a pitch that has too little.
@@ -177,16 +180,16 @@ pub fn layout_vertical(
 
     if !page_flip {
         let content_width = total(&columns);
-        return json!({
-            "width": width,
-            "height": height,
-            "contentWidth": content_width,
-            "contentHeight": height,
-            "pages": [draw(&columns, content_width, pitch, em)],
-        });
+        return Layout {
+            width,
+            height,
+            content_width,
+            content_height: height,
+            pages: vec![draw(&columns, content_width, pitch, em)],
+        };
     }
 
-    let mut pages: Vec<Vec<Value>> = Vec::new();
+    let mut pages: Vec<Vec<Op>> = Vec::new();
     let mut rest = columns.as_slice();
     while !rest.is_empty() {
         let mut fits = 1;
@@ -199,11 +202,11 @@ pub fn layout_vertical(
         pages.push(draw(page, width - margin.max(0.0), pitch, em));
         rest = after;
     }
-    json!({
-        "width": width,
-        "height": height,
-        "contentWidth": width,
-        "contentHeight": height,
-        "pages": pages,
-    })
+    Layout {
+        width,
+        height,
+        content_width: width,
+        content_height: height,
+        pages,
+    }
 }

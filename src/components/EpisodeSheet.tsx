@@ -47,7 +47,6 @@ const styles = {
 };
 
 interface TextOp {
-  t: string;
   text: string;
   x: number;
   y: number;
@@ -77,6 +76,8 @@ export function EpisodeSheet(props: {
   title: string;
   /** Its text is asked for. */
   wanted: boolean;
+  /** What another episode of the work brought with it. */
+  known: () => EpisodeText | undefined;
   /** How much of it is read, 0 to 1. */
   read: Signal<number>;
   /** The top of the paper. */
@@ -108,6 +109,7 @@ export function EpisodeSheet(props: {
       props.work,
       props.episode,
       untracked(() => settings()),
+      untracked(() => props.known()),
     );
   });
   const content = () => loaded()?.content ?? "";
@@ -163,8 +165,12 @@ export function EpisodeSheet(props: {
   });
 
   const drawOps = (cx: CanvasRenderingContext2D, ops: TextOp[], ox: number, oy: number) => {
+    let size = 0;
     for (const op of ops) {
-      cx.font = `${op.size}px ${GenEiKoburi}`;
+      if (op.size !== size) {
+        size = op.size;
+        cx.font = `${size}px ${GenEiKoburi}`;
+      }
       if (op.rotate) {
         const scale = op.scale ?? 1;
         const box = op.boxWidth ?? op.size * scale;

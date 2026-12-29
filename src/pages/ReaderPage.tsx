@@ -243,6 +243,7 @@ export function ReaderPage(props: {
               episode={index}
               title={titleOf(index)}
               wanted={wanted().has(index)}
+              known={work}
               read={readOf(index)}
               top={tops().least}
               numbered={bar()}

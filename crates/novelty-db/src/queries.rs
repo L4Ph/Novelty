@@ -448,7 +448,8 @@ pub async fn mark_private(source: &str, work_id: &str) -> Result<(), String> {
 pub async fn set_toc(source: &str, work_id: &str, episodes_json: &str) -> Result<(), String> {
     let episodes: Vec<Value> = serde_json::from_str(episodes_json).map_err(err)?;
     let now = now_ms();
-    let pool = get_pool()?;
+    // Together: a commit for each of a hundred episodes took a quarter of a second.
+    let mut tx = get_pool()?.begin().await.map_err(err)?;
     for ep in &episodes {
         let index = value_as_i64(ep, "index").unwrap_or(0);
         let subtitle = value_as_str(ep, "subtitle");
@@ -465,11 +466,11 @@ pub async fn set_toc(source: &str, work_id: &str, episodes_json: &str) -> Result
             revised_at: revised.as_deref(),
             fetched_at: now,
         }
-        .run(&pool)
+        .run(&mut *tx)
         .await
         .map_err(err)?;
     }
-    Ok(())
+    tx.commit().await.map_err(err)
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -486,7 +487,7 @@ pub async fn save_episode(
     published_at: Option<&str>,
 ) -> Result<(), String> {
     let now = now_ms();
-    let pool = get_pool()?;
+    let mut tx = get_pool()?.begin().await.map_err(err)?;
     upsert_episode_meta::Query {
         source,
         work_id,
@@ -496,7 +497,7 @@ pub async fn save_episode(
         published_at,
         revised_at: revised,
     }
-    .run(&pool)
+    .run(&mut *tx)
     .await
     .map_err(err)?;
     upsert_episode_content::Query {
@@ -507,10 +508,10 @@ pub async fn save_episode(
         fetched_at: now,
         revised_at: revised,
     }
-    .run(&pool)
+    .run(&mut *tx)
     .await
     .map_err(err)?;
-    Ok(())
+    tx.commit().await.map_err(err)
 }
 
 /// # Errors

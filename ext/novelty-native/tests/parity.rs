@@ -265,10 +265,8 @@ fn vertical_layout_emits_tcy_rotated_ruby_and_kenten_ops() {
         },
     ];
     let layout = layout_vertical(&elements, 16.0, 1.5, 400.0, 600.0, true, true);
-    let pages = layout["pages"].as_array().unwrap();
-    assert!(!pages.is_empty());
-    let ops = pages[0].as_array().unwrap();
-    let texts: Vec<&str> = ops.iter().filter_map(|op| op["text"].as_str()).collect();
+    let ops = &layout.pages[0];
+    let texts: Vec<&str> = ops.iter().map(|op| op.text.as_str()).collect();
     assert!(texts.contains(&"12"));
     assert!(texts.contains(&"2024"));
     assert!(texts.contains(&"Web"));
@@ -277,11 +275,11 @@ fn vertical_layout_emits_tcy_rotated_ruby_and_kenten_ops() {
     assert!(texts.contains(&"﹅"));
     assert!(
         ops.iter()
-            .any(|op| op["rotate"] == true && op["text"] == "2024")
+            .any(|op| op.turned.is_some() && op.text == "2024")
     );
     // 2-digit number is tate-chu-yoko: one horizontal run in a single em cell.
-    let tcy = ops.iter().find(|op| op["text"] == "12").unwrap();
-    assert!(tcy["rotate"].is_null());
+    let tcy = ops.iter().find(|op| op.text == "12").unwrap();
+    assert!(tcy.turned.is_none());
 }
 
 #[test]
@@ -298,10 +296,9 @@ fn middle_dots_stay_dots_and_wave_dashes_are_turned() {
         },
     ];
     let layout = layout_vertical(&elements, 16.0, 1.5, 400.0, 600.0, true, true);
-    let ops = layout["pages"][0].as_array().unwrap();
-    let drawn: Vec<(&str, bool)> = ops
+    let drawn: Vec<(&str, bool)> = layout.pages[0]
         .iter()
-        .map(|op| (op["text"].as_str().unwrap(), op["rotate"] == true))
+        .map(|op| (op.text.as_str(), op.turned.is_some()))
         .collect();
     assert_eq!(
         drawn,

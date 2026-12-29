@@ -84,6 +84,7 @@ function App() {
                     workId={route.workId}
                     title={route.title}
                     place={route.place}
+                    novel={route.novel}
                   />
                 );
               case "reader":

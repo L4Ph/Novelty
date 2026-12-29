@@ -482,6 +482,58 @@ test("a search opens over the tab, its results take the list's place, and back i
   expect(app.count(WORK)).toBe(1);
 });
 
+test("a work opened from a list shows what the list knows, and has the episode to read at hand", async () => {
+  const asked: string[] = [];
+  const saved: unknown[] = [];
+  const toc =
+    '<div class="p-eplist__sublist"><a href="/n0/1/" class="p-eplist__subtitle">始まり</a><div class="p-eplist__update">2026/01/01 00:00</div></div>';
+  let tocSaved = false;
+  let answer = () => {};
+  const app = await start(
+    {
+      "Db.novel": async () =>
+        JSON.stringify({
+          novel: null,
+          episodes: tocSaved ? [{ index: 1, subtitle: "始まり" }] : [],
+          inLibrary: false,
+        }),
+      "Db.upsertNovel": async () => null,
+      "Db.setToc": async () => {
+        tocSaved = true;
+      },
+      "Db.getEpisode": async () => JSON.stringify({ content: null }),
+      "Db.saveEpisode": async (_source, _workId, episode) => void saved.push(episode),
+    },
+    1600,
+    {
+      [API]: ({ url }: { url: string }) => {
+        const work = { ncode: "N0", title: "作", story: "あらすじの文", general_all_no: 3 };
+        if (/order=/.exec(url)) return { body: JSON.stringify([{ allcount: 1 }, work]) };
+        return new Promise((resolve) => {
+          answer = () => resolve({ body: JSON.stringify([{ allcount: 1 }, work]) });
+        });
+      },
+      "https://ncode.syosetu.com/n0/*": ({ url }: { url: string }) => {
+        asked.push(url.replace("https://ncode.syosetu.com/n0/", ""));
+        return { body: url.endsWith("/n0/") ? toc : '<div class="p-novel__text">本文</div>' };
+      },
+    },
+    {},
+  );
+  await app.press("role:tab[見つける]");
+  await app.press("id:title:explore:narou:n0");
+  await app.wait(400);
+  expect(app.texts()).toContain("あらすじの文"); // The site has not answered yet.
+  answer();
+  await app.wait(400);
+  expect({ asked, saved }).toEqual({ asked: ["", "1/"], saved: [] }); // Looked at, not read.
+  await app.press("text:/から読む$/");
+  await app.wait(400);
+  expect(app.count(TEXT)).toBe(1);
+  expect(asked.filter((page) => page === "1/").length).toBe(1);
+  expect(saved).toContain(1);
+});
+
 test("reading goes on past the part of the table of contents that is saved", async () => {
   const asked: string[] = [];
   const read: unknown[] = [];
@@ -515,7 +567,8 @@ test("reading goes on past the part of the table of contents that is saved", asy
   await app.drag(TEXT, { x: -80, y: 0 }); // The last there is.
   await app.wait(700);
   expect(app.count("id:reading >> label:第101話。本文")).toBe(1);
-  expect(asked.length).toBe(2);
+  // The work's page below asks for its own.
+  expect(asked.filter((page) => page === "?p=2" || page === "101/").length).toBe(2);
 });
 
 for (const vertical of [true, false]) {
@@ -653,11 +706,14 @@ test("a setting is kept in the app's storage, not in the database", async () => 
 });
 
 test("saving every episode can be stopped, and goes on from there", async () => {
-  const saved: number[] = [];
+  // The one the page would ask for ahead is there already.
+  const saved: number[] = [3];
   const asked: string[] = [];
   let answer = () => {};
   const page = async ({ url }: { url: string }) => {
-    asked.push(url.replace("https://ncode.syosetu.com/n1/", ""));
+    const path = url.replace("https://ncode.syosetu.com/n1/", "");
+    if (path === "") return { body: "" }; // The table of contents.
+    asked.push(path);
     await new Promise<void>((resolve) => {
       answer = resolve;
     });
@@ -665,6 +721,7 @@ test("saving every episode can be stopped, and goes on from there", async () => 
   };
   const app = await start(
     {
+      "Db.novel": async () => JSON.stringify({ ...detail("narou", "n1"), lastReadEpisode: 3 }),
       "Db.getEpisode": async (_source, _workId, episode) =>
         JSON.stringify({
           content: saved.includes(Number(episode)) ? '{"txt":"本文","rb":[]}' : null,
@@ -683,7 +740,7 @@ test("saving every episode can be stopped, and goes on from there", async () => 
   await app.press("保存を停止");
   answer();
   await app.wait(100);
-  expect({ asked, saved }).toEqual({ asked: ["1/"], saved: [1] });
+  expect({ asked, saved }).toEqual({ asked: ["1/"], saved: [3, 1] });
   await app.press("すべて保存");
   expect(asked).toEqual(["1/", "2/"]);
 });

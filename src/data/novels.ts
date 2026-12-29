@@ -49,6 +49,19 @@ export async function markPrivate(source: Source, workId: string): Promise<void>
   await Db.markPrivate(source, workId);
 }
 
+let lastWork: { workId: string; html: Promise<string>; at: number } | undefined;
+/** The page of a work on Kakuyomu: what is known of it and the way to its contents are both there. */
+function kakuyomuWork(workId: string): Promise<string> {
+  if (lastWork?.workId !== workId || Date.now() - lastWork.at > 10_000) {
+    const html = fetchText(`https://kakuyomu.jp/works/${workId}`);
+    lastWork = { workId, html, at: Date.now() };
+    html.catch(() => {
+      lastWork = undefined;
+    });
+  }
+  return lastWork.html;
+}
+
 export async function fetchNovelInfo(source: Source, workId: string): Promise<Novel> {
   if (source === "narou") {
     const url = `https://api.syosetu.com/novelapi/api/?ncode=${encodeURIComponent(workId.toLowerCase())}&out=json&of=${NAROU_OF}`;
@@ -61,7 +74,7 @@ export async function fetchNovelInfo(source: Source, workId: string): Promise<No
     if (!result.novels.length) throw new RetrievalError("APIレスポンスに作品データがありません");
     return result.novels[0];
   }
-  const html = await fetchText(`https://kakuyomu.jp/works/${workId}`);
+  const html = await kakuyomuWork(workId);
   return parseJson("カクヨム作品", () => JSON.parse(Parsers.kakuyomuWork(html, workId)) as Novel);
 }
 
@@ -98,7 +111,7 @@ export async function fetchTocPage(
     const html = await fetchText(url);
     return parseJson("なろう目次", () => JSON.parse(Parsers.narouToc(html)) as EpisodeMeta[]);
   }
-  const workHtml = await fetchText(`https://kakuyomu.jp/works/${workId}`);
+  const workHtml = await kakuyomuWork(workId);
   const first = parseJson("カクヨム作品", () => Parsers.kakuyomuFirstEpisode(workHtml, workId));
   const tocHtml = await fetchText(
     `https://kakuyomu.jp/works/${workId}/episodes/${first}/episode_sidebar`,

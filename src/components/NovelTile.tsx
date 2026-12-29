@@ -70,7 +70,7 @@ export function NovelTile(props: {
   return (
     <View style={styles.tile()}>
       <RowButton
-        onPress={() => (props.onPress ?? (() => openWork(props.novel, props.place)))()}
+        onPress={() => (props.onPress ?? (() => openWork(props.novel, props.place, props.novel)))()}
         accessibilityLabel={`${props.novel.title ?? "タイトルなし"}。${note()}。${spoken(count()).join("")}`}
         style={styles.press}
       >
