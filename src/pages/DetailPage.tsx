@@ -35,6 +35,7 @@ import { Loading } from "../ui/Loading";
 import { HoldMenu, MenuItem } from "../ui/Menu";
 import { ProgressBar } from "../ui/ProgressBar";
 import { Notice } from "../ui/Rows";
+import { toast } from "../ui/toasts";
 import { Txt } from "../ui/Txt";
 import { color, divider, flex1, motion, row, space, iconSize, tint } from "../ui/theme";
 import {
@@ -52,7 +53,6 @@ import {
   removeFromLibrary,
   settings,
   titleKey,
-  toast,
   written,
   type Place,
 } from "../store";

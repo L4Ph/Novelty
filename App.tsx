@@ -19,16 +19,10 @@ import { BlockingDialog, DialogHost } from "./src/ui/Dialog";
 import { Loading } from "./src/ui/Loading";
 import { TAB_BAR } from "./src/ui/TabBar";
 import { ToastViewport } from "./src/ui/Toast";
+import { advanceToasts, toastEntries, toastPaused } from "./src/ui/toasts";
 import { Txt } from "./src/ui/Txt";
 import { center, flex1, screen, space } from "./src/ui/theme";
-import {
-  advanceToasts,
-  blockingLabel,
-  bootstrap,
-  nav,
-  toastEntries,
-  toastPaused,
-} from "./src/store";
+import { blockingLabel, bootstrap, nav } from "./src/store";
 
 setLocale("ja");
 

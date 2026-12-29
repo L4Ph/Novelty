@@ -4,7 +4,8 @@ import { Accordion } from "../ui/Accordion";
 import { ListGroup, ListItem } from "../ui/Rows";
 import { Txt } from "../ui/Txt";
 import { center, pageEnd, screen, space } from "../ui/theme";
-import { nav, toast } from "../store";
+import { toast } from "../ui/toasts";
+import { nav } from "../store";
 
 const styles = {
   name: { ...center, gap: space.xs, paddingVertical: space.xl } as ViewStyle,

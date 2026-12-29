@@ -4,6 +4,5 @@ export * from "./revisions";
 export * from "./settings";
 export * from "./works";
 export * from "./downloads";
-export * from "./toasts";
 export * from "./blocking";
 export * from "./bootstrap";

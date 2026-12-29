@@ -2,7 +2,7 @@
 
 import { batch, setColorScheme, signal } from "nsh";
 import * as data from "../data";
-import { toast } from "./toasts";
+import { toast } from "../ui/toasts";
 
 const settingsState = signal<data.Settings>(data.DEFAULT_SETTINGS);
 let previewSnapshot: data.Settings | null = null;

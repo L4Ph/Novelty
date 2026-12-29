@@ -6,7 +6,8 @@ import { showAlert, showError } from "../ui/Dialog";
 import { TabHeader } from "../components/PageHeader";
 import { Txt } from "../ui/Txt";
 import { flex1, inputShell, screen, space } from "../ui/theme";
-import { setBlocking, toast } from "../store";
+import { toast } from "../ui/toasts";
+import { setBlocking } from "../store";
 
 const styles = {
   page: (): ViewStyle => ({

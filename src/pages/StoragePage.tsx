@@ -8,7 +8,8 @@ import { Loading } from "../ui/Loading";
 import { ListGroup, ListItem, Notice, Stat } from "../ui/Rows";
 import { Txt } from "../ui/Txt";
 import { pageEnd, screen, space } from "../ui/theme";
-import { bootstrap, follow, nav, setBlocking, toast } from "../store";
+import { toast } from "../ui/toasts";
+import { bootstrap, follow, nav, setBlocking } from "../store";
 
 function backupName(): string {
   const d = new Date();

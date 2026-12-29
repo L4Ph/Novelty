@@ -12,7 +12,8 @@ import { EmptyState } from "../ui/EmptyState";
 import { Loading } from "../ui/Loading";
 import { HoldMenu, MenuItem } from "../ui/Menu";
 import { divider, flex1, screen, space } from "../ui/theme";
-import { follow, removeFromLibrary, toast } from "../store";
+import { toast } from "../ui/toasts";
+import { follow, removeFromLibrary } from "../store";
 
 async function confirmRemove(novel: data.Novel, deleteDownloads: boolean) {
   const title = novel.title ?? novel.workId;

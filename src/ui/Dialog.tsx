@@ -1,6 +1,5 @@
 import { Clipboard, Scroll, signal, View, type ViewStyle } from "nsh";
 import { Dialog as BaseDialog } from "nsh/base";
-import type { AppError } from "../data/errors";
 import { Button, type ButtonVariant } from "./Button";
 import { Loading } from "./Loading";
 import { Txt } from "./Txt";
@@ -107,7 +106,11 @@ export async function showAlert(title: string, description: string): Promise<voi
 }
 
 /** What failed, with the detail to copy for a report. */
-export async function showError(error: AppError): Promise<void> {
+export async function showError(error: {
+  title: string;
+  message: string;
+  detail?: string;
+}): Promise<void> {
   const { title, message, detail } = error;
   const pressed = await ask({
     title,

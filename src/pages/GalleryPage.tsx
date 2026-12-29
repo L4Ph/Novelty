@@ -49,7 +49,8 @@ import { SwitchRow } from "../ui/SwitchRow";
 import { Tabs } from "../ui/Tabs";
 import { Txt } from "../ui/Txt";
 import { iconSize, tint, pageEnd, row, screen, space, type } from "../ui/theme";
-import { settings, toast } from "../store";
+import { toast } from "../ui/toasts";
+import { settings } from "../store";
 
 const ICONS = [
   ArrowLeft,

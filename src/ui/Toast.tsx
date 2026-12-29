@@ -2,7 +2,7 @@ import { Overlay, reduceMotion, type ViewStyle } from "nsh";
 import { Toast, ToastStack } from "nsh/base";
 import { Txt } from "./Txt";
 import { motion, popup, space } from "./theme";
-import { dismissToast, setToastPaused, type ToastEntry } from "../store/toasts";
+import { dismissToast, setToastPaused, type ToastEntry } from "./toasts";
 
 const styles = {
   /** Out of the way of the tabs, where there are some. */
