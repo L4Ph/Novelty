@@ -9,6 +9,7 @@ import {
 } from "nsh/test";
 import vectors from "./crates/tategaki-core/tests/fixtures/lean_vectors.json";
 import type { Settings } from "./src/data";
+import mincho from "./assets/fonts/GenEiKoburiMin6-R.ttf";
 import licenses from "./assets/licenses.json";
 import theme from "./theme.json";
 
@@ -270,7 +271,7 @@ const STILL = new Set([
 ]);
 /** The face of the main button: ink. */
 const FILL = theme.cssVars.light.foreground;
-/** `touchTarget` of src/ui/theme.ts on Android. */
+/** `target` of ext/novelty-ui/src/tokens.rs on Android. */
 const TARGET = 48;
 /**
  * The small button and a segment, whose hitSlop makes up the rest.
@@ -460,6 +461,16 @@ test("a ranking is swiped to, fetched when it comes into view, and left where it
   expect(asked.length).toBe(3); // All of it is at hand.
 });
 
+test("the line under the rankings is as wide as the tab it lies on", async () => {
+  const app = await start({}, 800, narou([]), {});
+  await app.press("role:tab[見つける]");
+  await app.wait(400);
+  const [line, tab] = ["id:tabs:line", "role:tab[日間]"].map((it) => app.layout(it));
+  expect(line?.height).toBe(2);
+  expect([line?.x, line?.width]).toEqual([tab?.x, tab?.width]);
+  expect((line?.y ?? 0) + 2).toBe((tab?.y ?? 0) + (tab?.height ?? 0));
+});
+
 test("deleting is asked for first, and leaving the question deletes nothing", async () => {
   const deleted: unknown[] = [];
   const app = await start({ "Shelf.unread": async (...work) => void deleted.push(work) });
@@ -629,20 +640,6 @@ test("reading on goes back to the page turned to, and the next episode starts at
   expect(app.count("id:reading >> label:/第2話。ページ 3 /")).toBe(1);
 });
 
-test("a finger is followed by how it moves", async () => {
-  const { projected, restAfter, turnedTo, yielding } = await import("./src/ui/physics");
-  expect([turnedTo(5, 5.4, 0), turnedTo(5, 5.6, 0), turnedTo(5, 4.4, -100)]).toEqual([5, 6, 4]);
-  // The finger goes back: a flick up or to the left is to the next.
-  expect([turnedTo(5, 5.1, -900), turnedTo(5, 4.9, 900), turnedTo(5, 5.4, 900)]).toEqual([6, 4, 4]);
-  // As far as a scroll view of iOS coasts: about half of what a second would take it.
-  expect(Math.round(projected(1000))).toBe(499);
-  // Always a little further, and never as far as the finger.
-  expect(yielding(0)).toBe(0);
-  expect(yielding(1) > yielding(0.5) && yielding(1) < 0.5).toBe(true);
-  // The harder it stops, the sooner it is known to have.
-  expect([restAfter(0), restAfter(200), restAfter(2000)]).toEqual([320, 240, 120]);
-});
-
 test("a finger that rests on the way makes a stack of the episodes, which stays until one is pressed", async () => {
   const work = { ...novel(0), generalAllNo: 9 };
   const loaded: unknown[] = [];
@@ -743,6 +740,12 @@ test("one episode is saved by the button of its row, which goes once it is", asy
   expect(saved).toEqual([3]);
   expect(app.count("第3話を保存")).toBe(0);
   expect(app.count("第1話を保存")).toBe(1);
+});
+
+test("what is read as prose is in the font of the reader, which the theme names", async () => {
+  const app = await start();
+  await app.press(WORK);
+  expect(app.spanStyle("text:あらすじ").fontFamily).toContain(mincho);
 });
 
 test("a menu is under the name of what was held", async () => {

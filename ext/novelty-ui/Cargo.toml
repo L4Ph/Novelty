@@ -1,0 +1,28 @@
+[package]
+name = "novelty-ui"
+version = "0.1.0"
+edition = "2024"
+license-file = "../../LICENSE"
+publish = false
+
+[workspace]
+
+[lints.rust]
+warnings = "deny"
+unsafe_code = "forbid"
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }
+pedantic = { level = "deny", priority = -1 }
+nursery = { level = "deny", priority = -1 }
+cargo = { level = "deny", priority = -1 }
+multiple_crate_versions = "allow"
+assert_is_empty = "allow"
+future_not_send = "allow" # Everything here lives on the engine's thread.
+
+[dependencies]
+nsh-base = { version = "0.11.1", default-features = false }
+nsh-core = "0.11.1"
+nsh-icon = "0.2.6"
+nsh-icon-phosphor = "0.2.6"
+futures-channel = { version = "0.3", default-features = false, features = ["alloc"] }

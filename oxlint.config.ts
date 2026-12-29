@@ -10,28 +10,11 @@ export default defineConfig({
       "error",
       {
         allow: [
-          "(^|/)src/ui/",
-          "(^|/)src/components/",
+          "(^|/)src/components/AppPage\\.tsx$",
           "(^|/)App\\.tsx$",
           "(^|/)src/store/nav\\.ts$",
         ],
       },
     ],
   },
-  overrides: [
-    ...(nsh.overrides ?? []),
-    {
-      files: ["src/ui/**"],
-      rules: {
-        "no-restricted-imports": [
-          "error",
-          {
-            patterns: [
-              { regex: "^\\.\\./[a-z]", message: "The app uses src/ui, never the reverse." },
-            ],
-          },
-        ],
-      },
-    },
-  ],
 });

@@ -1,14 +1,22 @@
 import { announce, computed, Scroll, View } from "nsh";
-import { ArrowsClockwise, DownloadSimple } from "nsh-icon-phosphor";
 import { Db } from "novelty-native";
+import {
+  confirmAction,
+  ListGroup,
+  ListItem,
+  Loading,
+  Notice,
+  pageEnd,
+  screen,
+  showAlert,
+  showError,
+  space,
+  Stat,
+  toast,
+  Txt,
+} from "novelty-ui";
 import * as data from "../data";
 import { AppPage } from "../components/AppPage";
-import { confirmAction, showAlert, showError } from "../ui/Dialog";
-import { Loading } from "../ui/Loading";
-import { ListGroup, ListItem, Notice, Stat } from "../ui/Rows";
-import { Txt } from "../ui/Txt";
-import { pageEnd, screen, space } from "../ui/theme";
-import { toast } from "../ui/toasts";
 import { bootstrap, follow, nav, setBlocking } from "../store";
 
 function backupName(): string {
@@ -87,7 +95,7 @@ export function StoragePage() {
             <ListItem
               title="バックアップを作る"
               subtitle="すべてのデータをバックアップファイルに保存"
-              icon={DownloadSimple}
+              icon="downloadSimple"
               onPress={() => {
                 void exportDatabase();
               }}
@@ -95,7 +103,7 @@ export function StoragePage() {
             <ListItem
               title="バックアップから復元"
               subtitle="いまのデータはすべて置き換わります"
-              icon={ArrowsClockwise}
+              icon="arrowsClockwise"
               onPress={() => {
                 void importDatabase();
               }}
@@ -104,7 +112,7 @@ export function StoragePage() {
           <Txt
             kind="small"
             tone="muted"
-            style={{ paddingHorizontal: space.page, paddingTop: space.sm }}
+            style={{ marginHorizontal: space.page, marginTop: space.sm }}
           >
             ライブラリ、履歴、保存した話が対象です。設定は含みません
           </Txt>

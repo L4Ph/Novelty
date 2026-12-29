@@ -12,15 +12,13 @@ import {
   type Signal,
   type ViewStyle,
 } from "nsh";
-import { GearSix } from "nsh-icon-phosphor";
 import { Shelf } from "novelty-native";
+import { Button, color, duration, flex1, IconButton, row, screen, space } from "novelty-ui";
 import * as data from "../data";
 import { AppPage } from "../components/AppPage";
 import { EpisodeRow } from "../components/EpisodeRow";
 import { EpisodeSheet, settingIn, type Sheet, type SheetControl } from "../components/EpisodeSheet";
 import { PageHeader } from "../components/PageHeader";
-import { Button, IconButton } from "../ui/Button";
-import { color, flex1, motion, row, screen, space } from "../ui/theme";
 import {
   episodeKey,
   leaveAt,
@@ -53,8 +51,8 @@ const styles = {
     pointerEvents: shown ? "auto" : "none",
     translate: [0, shown ? "0%" : "-100%"],
     transitionProperty: "transform",
-    transitionDuration: reduceMotion() ? 0 : motion.fast,
-    transitionTimingFunction: motion.easeOut,
+    transitionDuration: reduceMotion() ? 0 : duration.fast,
+    transitionTimingFunction: "ease-out",
   }),
 };
 
@@ -307,7 +305,7 @@ export function ReaderPage(props: {
               title={title()}
               headerRight={
                 <IconButton
-                  icon={GearSix}
+                  icon="gearSix"
                   label="閲覧設定"
                   onPress={() => nav.push({ name: "reader-settings" })}
                 />

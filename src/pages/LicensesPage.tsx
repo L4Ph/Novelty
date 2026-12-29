@@ -1,13 +1,11 @@
 import { computed, List, safeAreaInsets, Scroll, View, type ViewStyle } from "nsh";
+import { flex1, ListItem, pageEnd, screen, space, Txt } from "novelty-ui";
 import licensesUrl from "../../assets/licenses.json?url";
 import { AppPage } from "../components/AppPage";
-import { ListItem } from "../ui/Rows";
-import { Txt } from "../ui/Txt";
-import { flex1, pageEnd, screen, space } from "../ui/theme";
 import { nav } from "../store";
 
 const styles = {
-  texts: { gap: space.xl, paddingHorizontal: space.page, paddingTop: space.lg } as ViewStyle,
+  texts: { gap: space.xl, paddingHorizontal: space.page, paddingTop: space.lg } satisfies ViewStyle,
 };
 
 /** `assets/licenses.json`, written by `mise run licenses`. */
@@ -30,7 +28,7 @@ export function LicensesPage() {
         style={flex1}
         contentStyle={{ paddingBottom: insets().bottom + space.xl }}
         header={
-          <Txt kind="small" tone="muted" style={{ padding: space.page }}>
+          <Txt kind="small" tone="muted" style={{ margin: space.page }}>
             © 2026 L4Ph — このアプリは以下のオープンソースソフトウェアを使用しています。
           </Txt>
         }

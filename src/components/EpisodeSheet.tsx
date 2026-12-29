@@ -11,15 +11,22 @@ import {
   type Signal,
   type ViewStyle,
 } from "nsh";
-import { BookOpen, WarningCircle } from "nsh-icon-phosphor";
 import { EpisodeText, Shelf, type TextSetting } from "novelty-native";
+import {
+  Button,
+  color,
+  EmptyState,
+  flex1,
+  Loading,
+  middle,
+  Pill,
+  row,
+  space,
+  Txt,
+  screen as page,
+} from "novelty-ui";
 import GenEiKoburi from "../../assets/fonts/GenEiKoburiMin6-R.ttf";
 import type { AppError } from "../data";
-import { Button } from "../ui/Button";
-import { EmptyState } from "../ui/EmptyState";
-import { Loading } from "../ui/Loading";
-import { Txt } from "../ui/Txt";
-import { color, flex1, middle, popup, radius, row, screen as page, space } from "../ui/theme";
 import { nav, settings, type WorkId } from "../store";
 
 const styles = {
@@ -30,16 +37,13 @@ const styles = {
     paddingTop: top,
     paddingBottom: "env(safe-area-inset-bottom)",
   }),
-  pair: { ...row, gap: space.sm } as ViewStyle,
-  spoken: { gap: space.lg, padding: space.page } as ViewStyle,
-  /** Lies on the paper. */
-  pill: (): ViewStyle => ({
-    ...popup(),
-    borderRadius: radius.full,
-    paddingHorizontal: space.md,
-    paddingVertical: space.xs,
-  }),
-  onPaper: { pointerEvents: "none", position: "absolute", alignItems: "center" } as ViewStyle,
+  pair: { ...row, gap: space.sm } satisfies ViewStyle,
+  spoken: { gap: space.lg, padding: space.page } satisfies ViewStyle,
+  onPaper: {
+    pointerEvents: "none",
+    position: "absolute",
+    alignItems: "center",
+  } satisfies ViewStyle,
 };
 
 export interface Size {
@@ -191,7 +195,7 @@ export function EpisodeSheet(props: {
       </If>
       <If when={error() !== null}>
         <EmptyState
-          icon={WarningCircle}
+          icon="warningCircle"
           title={error()?.title ?? "本文を読み込めませんでした"}
           description={error()?.message}
           action={
@@ -204,7 +208,7 @@ export function EpisodeSheet(props: {
       </If>
       <If when={opened()?.empty === true}>
         <EmptyState
-          icon={BookOpen}
+          icon="bookOpen"
           title="本文がありません"
           description="この話には本文がありません。"
           action={<Button label="戻る" variant="outline" onPress={() => nav.pop()} />}
@@ -267,14 +271,9 @@ export function EpisodeSheet(props: {
                 right: insets().right + space.sm,
               }}
             >
-              <Txt
-                role="status"
-                accessibilityLiveRegion="polite"
-                kind="small"
-                style={styles.pill()}
-              >
+              <Pill role="status" accessibilityLiveRegion="polite">
                 最新の本文を取得できませんでした。保存済みの本文を表示しています。
-              </Txt>
+              </Pill>
             </View>
           </If>
           <If when={!sr() && props.numbered && paged()}>
@@ -286,9 +285,7 @@ export function EpisodeSheet(props: {
                 right: 0,
               }}
             >
-              <Txt kind="small" weight={600} style={styles.pill()}>
-                {`${pageAt() + 1} / ${pages()}`}
-              </Txt>
+              <Pill>{`${pageAt() + 1} / ${pages()}`}</Pill>
             </View>
           </If>
         </View>

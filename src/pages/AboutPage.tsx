@@ -1,14 +1,20 @@
-import { appInfo, openUrl, Scroll, signal, View, type ViewStyle } from "nsh";
+import { appInfo, openUrl, Scroll, View, type ViewStyle } from "nsh";
+import {
+  center,
+  ListGroup,
+  ListItem,
+  pageEnd,
+  Questions,
+  screen,
+  space,
+  toast,
+  Txt,
+} from "novelty-ui";
 import { AppPage } from "../components/AppPage";
-import { Accordion } from "../ui/Accordion";
-import { ListGroup, ListItem } from "../ui/Rows";
-import { Txt } from "../ui/Txt";
-import { center, pageEnd, screen, space } from "../ui/theme";
-import { toast } from "../ui/toasts";
 import { nav } from "../store";
 
 const styles = {
-  name: { ...center, gap: space.xs, paddingVertical: space.xl } as ViewStyle,
+  name: { ...center, gap: space.xs, paddingVertical: space.xl } satisfies ViewStyle,
 };
 
 const FAQ_ITEMS: { question: string; answer: string[] }[] = [
@@ -76,7 +82,6 @@ const FAQ_ITEMS: { question: string; answer: string[] }[] = [
 ];
 
 export function AboutPage() {
-  const openFaq = signal<string[]>([]);
   const info = appInfo();
   const launch = (url: string) => {
     openUrl(url).catch(() => toast("リンクを開けませんでした", "error"));
@@ -137,16 +142,10 @@ export function AboutPage() {
             />
           </ListGroup>
           <ListGroup title="よくある質問">
-            <Accordion
-              value={openFaq()}
-              onChange={openFaq.set}
-              items={FAQ_ITEMS.map((item) => ({
-                title: item.question,
-                content: (
-                  <Txt kind="small" tone="muted">
-                    {item.answer.join("\n")}
-                  </Txt>
-                ),
+            <Questions
+              items={FAQ_ITEMS.map(({ question, answer }) => ({
+                title: question,
+                text: answer.join("\n"),
               }))}
             />
           </ListGroup>

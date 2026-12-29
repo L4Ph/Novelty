@@ -1,6 +1,5 @@
 import { describe, expect, test } from "nsh/test";
 import theme from "./theme.json";
-import { mix, SHARE } from "./src/ui/theme";
 
 const luminance = (hex: string): number => {
   const [r, g, b] = [1, 3, 5].map((i) => {
@@ -15,6 +14,17 @@ const ratio = (a: string, b: string): number => {
   return (high + 0.05) / (low + 0.05);
 };
 
+/** `share` of `front` in `back`. */
+const mix = (front: string, back: string, share: number): string =>
+  `#${[1, 3, 5]
+    .map((i) => {
+      const [f, b] = [front, back].map((hex) => Number.parseInt(hex.slice(i, i + 2), 16));
+      return Math.round(f * share + b * (1 - share))
+        .toString(16)
+        .padStart(2, "0");
+    })
+    .join("")}`.toUpperCase();
+
 const { light, dark } = theme.cssVars;
 
 test("paper and ink only change places in the dark", () => {
@@ -23,16 +33,16 @@ test("paper and ink only change places in the dark", () => {
   expect(ratio(light.background, light.foreground).toFixed(1)).toBe("14.5");
 });
 
-describe("what is mixed of them can be read", () => {
+describe("the rest is mixed of them, and can be read", () => {
   for (const [mode, c] of Object.entries(theme.cssVars).filter(([name]) => name !== "theme") as [
     string,
     typeof light,
   ][]) {
     test(mode, () => {
-      const muted = mix(c.foreground, c.background, SHARE.muted);
-      const pressed = mix(c.foreground, c.background, SHARE.pressed);
-      const low = [muted, c.foreground, c.destructive].filter(
-        (text) => ratio(text, c.background) < 4.5 || ratio(text, pressed) < 4.5,
+      const ink = (share: number) => mix(c.foreground, c.background, share);
+      expect([c["muted-foreground"], c.border, c.accent]).toEqual([ink(0.7), ink(0.18), ink(0.1)]);
+      const low = [c["muted-foreground"], c.foreground, c.destructive].filter(
+        (text) => ratio(text, c.background) < 4.5 || ratio(text, c.accent) < 4.5,
       );
       expect(low).toEqual([]);
     });

@@ -1,8 +1,7 @@
 import { reduceMotion, type JSX } from "nsh";
 import { NavPage } from "nsh/base";
+import { color, screen, Txt } from "novelty-ui";
 import { PageHeader } from "./PageHeader";
-import { Txt } from "../ui/Txt";
-import { color, screen } from "../ui/theme";
 
 /** A NavPage with the app's header styling on every platform. */
 export function AppPage(props: {

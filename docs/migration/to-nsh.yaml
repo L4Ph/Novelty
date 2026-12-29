@@ -58,7 +58,7 @@
 - id: app-library-settings-ui
   status: done
   note: "Library, Explore (rankings/search), History, Detail/TOC/downloads, reader/appearance settings, storage, About. UI layer, store, theme tokens. Verified on emulator"
-  evidence: "src/pages/*.tsx, src/ui/*, src/store.ts, src/components/*, App.tsx, theme.json"
+  evidence: "src/pages/*.tsx, ext/novelty-ui/*, src/store.ts, src/components/*, App.tsx, theme.json"
 - id: app-backup
   status: done
   note: "DB export/import (VACUUM INTO / Android SAF, including v19 backup migration to v20)"
@@ -102,7 +102,7 @@
 - id: ui-design-system-rewrite
   status: done
   note: "Rebuilt tokens (theme.json), TSX ui layer, data repositories, domain stores, all pages, dev-only gallery, and English docs. Tokens cover warm paper palette, 4/8/12/full radius, 4pt spacing, 12-28 type scale, control sizes, elevation, motion and role-based icon tones."
-  evidence: "theme.json, src/ui/*, src/data/*, src/store/*, src/pages/*, App.tsx, docs/screenshots/"
+  evidence: "theme.json, ext/novelty-ui/*, src/data/*, src/store/*, src/pages/*, App.tsx, docs/screenshots/"
 - id: emulator-design-parity
   status: done
   note: "Android emulator (medium_phone, x86_64): v19 backup import -> v20 migration, library/explore (narou + kakuyomu rankings)/search (1457 results)/detail/TOC/downloads/history/author/storage (stats, export picker, import)/about FAQ/licenses/gallery/settings, light+dark, max font scale 1.5, offline mode cached reader and error, reader vertical scroll/page flip/horizontal/swipe episode transitions/tap zones/ruby, recovery screen with corrupt DB and restore, TalkBack accessible reader view, toast/menu/dialog."

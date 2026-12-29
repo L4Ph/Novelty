@@ -1,18 +1,25 @@
 import { computed, List, signal, View } from "nsh";
-import { Books, MagnifyingGlass, SlidersHorizontal, WarningCircle } from "nsh-icon-phosphor";
 import { Shelf } from "novelty-native";
+import {
+  Button,
+  confirmAction,
+  divider,
+  EmptyState,
+  flex1,
+  HoldMenu,
+  IconButton,
+  Loading,
+  MenuItem,
+  screen,
+  showError,
+  SiteTabs,
+  space,
+  toast,
+} from "novelty-ui";
 import * as data from "../data";
 import { FilterPanel } from "../components/FilterPanel";
 import { NovelTile, type Count } from "../components/NovelTile";
 import { createSearch, SearchForm, SearchResults } from "../components/Search";
-import { SiteTabs } from "../components/SiteTabs";
-import { Button, IconButton } from "../ui/Button";
-import { confirmAction, showError } from "../ui/Dialog";
-import { EmptyState } from "../ui/EmptyState";
-import { Loading } from "../ui/Loading";
-import { HoldMenu, MenuItem } from "../ui/Menu";
-import { divider, flex1, screen, space } from "../ui/theme";
-import { toast } from "../ui/toasts";
 import { follow, removeFromLibrary } from "../store";
 
 async function confirmRemove(novel: data.Novel, deleteDownloads: boolean) {
@@ -69,7 +76,7 @@ function LibraryRow(props: { novel: data.Novel }) {
 }
 
 export function LibraryPage(props: { active: boolean; onOpenExplore?: () => void }) {
-  const sourceFilter = signal("");
+  const sourceFilter = signal<data.Source | "">("");
   const onlyOngoing = signal(false);
   const genreId = signal("");
   const filterOpen = signal(false);
@@ -90,9 +97,9 @@ export function LibraryPage(props: { active: boolean; onOpenExplore?: () => void
     return { all, filtered };
   });
 
-  const genres = computed(() => data.GENRES[(sourceFilter() || "narou") as data.Source]);
+  const genres = computed(() => data.GENRES[sourceFilter() || "narou"]);
 
-  const setSource = (value: string) => {
+  const setSource = (value: data.Source | "") => {
     sourceFilter.set(value);
     genreId.set("");
   };
@@ -113,7 +120,7 @@ export function LibraryPage(props: { active: boolean; onOpenExplore?: () => void
             <SiteTabs
               label="サイトで絞り込み"
               value={sourceFilter()}
-              onChange={setSource}
+              onChange={({ value }) => setSource(value)}
               options={[
                 { value: "", label: "すべて" },
                 { value: "narou", label: "なろう" },
@@ -121,12 +128,12 @@ export function LibraryPage(props: { active: boolean; onOpenExplore?: () => void
               ]}
             >
               <IconButton
-                icon={MagnifyingGlass}
+                icon="magnifyingGlass"
                 label="検索"
                 onPress={() => search.ask(sourceFilter() === "kakuyomu" ? "kakuyomu" : "narou")}
               />
               <IconButton
-                icon={SlidersHorizontal}
+                icon="slidersHorizontal"
                 label="絞り込み"
                 // Lit while the list is narrowed, open or not.
                 on={filterOpen() || onlyOngoing() || genreId() !== ""}
@@ -159,7 +166,7 @@ export function LibraryPage(props: { active: boolean; onOpenExplore?: () => void
                 </If>
                 <If when={error() !== null}>
                   <EmptyState
-                    icon={WarningCircle}
+                    icon="warningCircle"
                     title={error()?.title ?? "エラーが発生しました"}
                     description={error()?.message ?? ""}
                     action={
@@ -169,7 +176,7 @@ export function LibraryPage(props: { active: boolean; onOpenExplore?: () => void
                 </If>
                 <If when={result() !== undefined && !error() && view().filtered.length === 0}>
                   <EmptyState
-                    icon={Books}
+                    icon="books"
                     title={
                       view().all.length === 0
                         ? "ライブラリに作品がありません"

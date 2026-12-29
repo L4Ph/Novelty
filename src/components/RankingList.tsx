@@ -1,16 +1,11 @@
 import { computed, List, View, type ViewStyle } from "nsh";
-import { Compass, WarningCircle } from "nsh-icon-phosphor";
 import { Shelf, type RankingInput } from "novelty-native";
+import { Button, center, EmptyState, flex1, Loading, middle, screen, space, Txt } from "novelty-ui";
 import * as data from "../data";
-import { Button } from "../ui/Button";
-import { EmptyState } from "../ui/EmptyState";
-import { Loading } from "../ui/Loading";
-import { Txt } from "../ui/Txt";
-import { center, flex1, middle, screen, space } from "../ui/theme";
 import { NovelTile } from "./NovelTile";
 
 const styles = {
-  failed: { ...center, gap: space.sm, padding: space.lg } as ViewStyle,
+  failed: { ...center, gap: space.sm, padding: space.lg } satisfies ViewStyle,
 };
 
 /** One ranking, with its own place and its own end. */
@@ -38,7 +33,7 @@ export function RankingList(props: {
       </If>
       <If when={error() !== null && !ranking()}>
         <EmptyState
-          icon={WarningCircle}
+          icon="warningCircle"
           title={error()?.title ?? "エラーが発生しました"}
           description={error()?.message ?? ""}
           action={<Button label="再試行" variant="outline" onPress={() => ranking.refetch()} />}
@@ -46,7 +41,7 @@ export function RankingList(props: {
       </If>
       <If when={ranking()?.novels.length === 0}>
         <EmptyState
-          icon={Compass}
+          icon="compass"
           title="作品が見つかりませんでした"
           description="絞り込み条件を変えてください。"
         />

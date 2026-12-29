@@ -10,23 +10,31 @@ import {
   type PanEvent,
   type ViewStyle,
 } from "nsh";
-import { CloudSlash, MagnifyingGlass, SlidersHorizontal } from "nsh-icon-phosphor";
+import {
+  Button,
+  EmptyState,
+  flex1,
+  IconButton,
+  PRESSED,
+  screen,
+  SiteTabs,
+  type TabFrame,
+  TabLine,
+  Tabs,
+  THROWN,
+  turnedTo,
+  yielding,
+} from "novelty-ui";
 import * as data from "../data";
 import { FilterPanel } from "../components/FilterPanel";
 import { RankingList } from "../components/RankingList";
 import { createSearch, SearchForm, SearchResults } from "../components/Search";
-import { SiteTabs } from "../components/SiteTabs";
-import { Button, IconButton } from "../ui/Button";
-import { EmptyState } from "../ui/EmptyState";
-import { Tabs } from "../ui/Tabs";
-import { PRESSED, THROWN, turnedTo, yielding } from "../ui/physics";
-import { flex1, screen } from "../ui/theme";
 import { createMarks, settings } from "../store";
 
 const styles = {
-  window: { ...flex1, overflow: "hidden" } as ViewStyle,
+  window: { ...flex1, overflow: "hidden" } satisfies ViewStyle,
   /** They lie on one another, each moved to its place. */
-  page: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0 } as ViewStyle,
+  page: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0 } satisfies ViewStyle,
 };
 
 export function ExplorePage(props: { active: boolean; onOpenLibrary: () => void }) {
@@ -121,11 +129,31 @@ export function ExplorePage(props: { active: boolean; onOpenLibrary: () => void 
     void goTo(Math.max(0, Math.min(rankings().length - 1, to)), { ...THROWN, velocity });
   };
 
+  /** Where the tabs stand. */
+  const tabs = signal<TabFrame[]>([]);
+  /** Lies on the first tab, and moves and stretches to the others with the rankings. */
+  const line = () => {
+    const at = tabs();
+    if (at.length !== rankings().length) return <View />;
+    const inputRange = at.map((_, i) => i * width());
+    const follow = (outputRange: number[]) =>
+      along().add(behind).interpolate({ inputRange, outputRange });
+    return (
+      <TabLine
+        testID="tabs:line"
+        width={at[0].width}
+        style={{
+          translate: [follow(at.map((tab) => tab.x)), 0],
+          scale: [follow(at.map((tab) => tab.width / at[0].width)), 1],
+        }}
+      />
+    );
+  };
+
   const inLibrary = createMarks();
   const genres = computed(() => data.GENRES[source()]);
 
-  const switchSource = (value: string) => {
-    const next = value as data.Source;
+  const switchSource = (next: data.Source) => {
     if (next === source()) return;
     current.set(0);
     source.set(next);
@@ -142,7 +170,7 @@ export function ExplorePage(props: { active: boolean; onOpenLibrary: () => void 
       </If>
       <If when={!search.shown() && settings().isOfflineMode}>
         <EmptyState
-          icon={CloudSlash}
+          icon="cloudSlash"
           title="オフラインモード中は検索・ランキングを利用できません"
           description="ライブラリの保存済み作品は読めます。"
           action={
@@ -155,15 +183,15 @@ export function ExplorePage(props: { active: boolean; onOpenLibrary: () => void 
           <SiteTabs
             label="サイト"
             value={source()}
-            onChange={switchSource}
+            onChange={({ value }) => switchSource(value)}
             options={[
               { value: "narou", label: "なろう" },
               { value: "kakuyomu", label: "カクヨム" },
             ]}
           >
-            <IconButton icon={MagnifyingGlass} label="検索" onPress={() => search.ask(source())} />
+            <IconButton icon="magnifyingGlass" label="検索" onPress={() => search.ask(source())} />
             <IconButton
-              icon={SlidersHorizontal}
+              icon="slidersHorizontal"
               label="絞り込み"
               // Lit while the list is narrowed, open or not.
               on={filterOpen() || onlyOngoing() || genreId() !== ""}
@@ -175,8 +203,9 @@ export function ExplorePage(props: { active: boolean; onOpenLibrary: () => void 
             label="ランキング種別"
             value={rankings()[current()].id}
             options={rankings().map(({ id, label }) => ({ value: id, label }))}
-            onChange={(id) => press(rankings().findIndex((ranking) => ranking.id === id))}
-            pages={{ along: along().add(behind), width: width() }}
+            onChange={({ value }) => press(rankings().findIndex(({ id }) => id === value))}
+            onMeasure={({ frames }) => tabs.set(frames)}
+            line={line()}
           />
           <FilterPanel
             open={filterOpen()}

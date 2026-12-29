@@ -1,9 +1,20 @@
-import { computed, effect, mount, View, type ViewStyle } from "nsh";
+import { computed, mount, View, type ViewStyle } from "nsh";
 import { NavStack } from "nsh/base";
 import { Window } from "nsh/desktop";
 import { setLocale } from "nsh/i18n";
 import "./assets/fonts/NotoSansJP.ttf";
 import { Db } from "novelty-native";
+import {
+  BlockingDialog,
+  center,
+  DialogHost,
+  flex1,
+  Loading,
+  screen,
+  space,
+  ToastViewport,
+  Txt,
+} from "novelty-ui";
 import { AboutPage } from "./src/pages/AboutPage";
 import { AppearanceSettingsPage, ReaderSettingsPage } from "./src/pages/SettingsPages";
 import { AuthorPage } from "./src/pages/AuthorPage";
@@ -15,13 +26,6 @@ import { LicensePage, LicensesPage } from "./src/pages/LicensesPage";
 import { ReaderPage } from "./src/pages/ReaderPage";
 import { RecoveryPage } from "./src/pages/RecoveryPage";
 import { StoragePage } from "./src/pages/StoragePage";
-import { BlockingDialog, DialogHost } from "./src/ui/Dialog";
-import { Loading } from "./src/ui/Loading";
-import { TAB_BAR } from "./src/ui/TabBar";
-import { ToastViewport } from "./src/ui/Toast";
-import { advanceToasts, toastEntries, toastPaused } from "./src/ui/toasts";
-import { Txt } from "./src/ui/Txt";
-import { center, flex1, screen, space } from "./src/ui/theme";
 import { blockingLabel, bootstrap, nav } from "./src/store";
 
 setLocale("ja");
@@ -34,7 +38,7 @@ function Splash() {
   return (
     <View style={styles.splash()}>
       <Loading label="読書データを更新しています" />
-      <Txt kind="small" tone="muted" style={{ textAlign: "center" }}>
+      <Txt kind="small" tone="muted" center>
         時間がかかる場合がありますが、画面を閉じずにお待ちください。
       </Txt>
     </View>
@@ -51,11 +55,6 @@ function App() {
       const report = Db.migrationError() ?? (e instanceof Error ? e.message : String(e));
       return { error: report };
     }
-  });
-
-  effect(() => {
-    const timer = setInterval(() => advanceToasts(toastPaused()), 250);
-    return () => clearInterval(timer);
   });
 
   return (
@@ -114,7 +113,7 @@ function App() {
       </If>
       <DialogHost />
       <BlockingDialog label={blockingLabel()} />
-      <ToastViewport entries={toastEntries()} above={nav.routes().length === 1 ? TAB_BAR : 0} />
+      <ToastViewport overTabs={nav.routes().length === 1} />
     </View>
   );
 }

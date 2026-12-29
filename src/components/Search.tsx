@@ -1,35 +1,34 @@
 import { announce, computed, List, Scroll, signal, View, type ViewStyle } from "nsh";
 import { BackHandler } from "nsh/mobile";
-import { MagnifyingGlass, SlidersHorizontal, WarningCircle, X } from "nsh-icon-phosphor";
 import { Shelf } from "novelty-native";
+import {
+  Button,
+  CheckRow,
+  EmptyState,
+  Field,
+  flex1,
+  IconButton,
+  Loading,
+  middle,
+  row,
+  SelectField,
+  Sheet,
+  space,
+  Tabs,
+  TitleBar,
+  Txt,
+} from "novelty-ui";
 import * as data from "../data";
-import { Button, IconButton } from "../ui/Button";
-import { CheckRow } from "../ui/CheckRow";
-import { EmptyState } from "../ui/EmptyState";
-import { Field } from "../ui/Field";
-import { Loading } from "../ui/Loading";
-import { SelectField } from "../ui/SelectField";
-import { Sheet } from "../ui/Sheet";
-import { Tabs } from "../ui/Tabs";
-import { Txt } from "../ui/Txt";
-import { divider, flex1, middle, row, space, touchTarget } from "../ui/theme";
 import { createMarks, nav, settings, type Place } from "../store";
 import { NovelTile } from "./NovelTile";
 
 const styles = {
-  form: { flexShrink: 1 } as ViewStyle,
-  fields: { gap: space.lg, padding: space.page } as ViewStyle,
-  targets: { gap: space.xs } as ViewStyle,
-  checks: { ...row, flexWrap: "wrap", columnGap: space.lg } as ViewStyle,
-  bar: (): ViewStyle => ({
-    ...row,
-    ...divider(),
-    minHeight: touchTarget + space.sm,
-    paddingLeft: space.page,
-    paddingRight: space.sm,
-  }),
-  found: { paddingHorizontal: space.page, paddingTop: space.md },
-  more: { alignItems: "center", padding: space.md } as ViewStyle,
+  form: { flexShrink: 1 } satisfies ViewStyle,
+  fields: { gap: space.lg, padding: space.page } satisfies ViewStyle,
+  targets: { gap: space.xs } satisfies ViewStyle,
+  checks: { ...row, flexWrap: "wrap", columnGap: space.lg } satisfies ViewStyle,
+  found: { marginHorizontal: space.page, marginTop: space.md },
+  more: { alignItems: "center", padding: space.md } satisfies ViewStyle,
 };
 
 /** A search on a tab: its form in a sheet, its results in place of the tab's list. */
@@ -104,8 +103,7 @@ export function createSearch(active: () => boolean) {
       });
   };
 
-  const switchSource = (next: string) => {
-    const src = next as data.Source;
+  const switchSource = (src: data.Source) => {
     if (src === source()) return;
     source.set(src);
     if (src === "narou") {
@@ -216,12 +214,12 @@ export function SearchForm(props: { search: Search }) {
       title="検索"
       open={formOpen()}
       onClose={() => formOpen.set(false)}
-      footer={<Button label="検索する" icon={MagnifyingGlass} onPress={() => run(true)} />}
+      footer={<Button label="検索する" icon="magnifyingGlass" onPress={() => run(true)} />}
     >
       <Tabs
         label="検索サイト"
         value={source()}
-        onChange={switchSource}
+        onChange={({ value }) => switchSource(value)}
         options={[
           { value: "narou", label: "なろう" },
           { value: "kakuyomu", label: "カクヨム" },
@@ -233,31 +231,44 @@ export function SearchForm(props: { search: Search }) {
             <Field
               label="検索キーワード"
               value={word()}
-              onChange={(value) => word.set(value)}
+              onChange={({ value }) => word.set(value)}
               placeholder="タイトル、作者名など"
+              search
               onSubmit={() => run(true)}
             />
             {source() === "narou" ? (
               <View style={styles.targets}>
-                <Txt kind="small" weight={600}>
+                <Txt kind="small" weight="semibold">
                   検索対象
                 </Txt>
                 <View style={styles.checks}>
-                  <CheckRow label="タイトル" checked={title()} onChange={(v) => title.set(v)} />
-                  <CheckRow label="あらすじ" checked={ex()} onChange={(v) => ex.set(v)} />
+                  <CheckRow
+                    label="タイトル"
+                    checked={title()}
+                    onChange={({ checked }) => title.set(checked)}
+                  />
+                  <CheckRow
+                    label="あらすじ"
+                    checked={ex()}
+                    onChange={({ checked }) => ex.set(checked)}
+                  />
                   <CheckRow
                     label="キーワード"
                     checked={keyword()}
-                    onChange={(v) => keyword.set(v)}
+                    onChange={({ checked }) => keyword.set(checked)}
                   />
-                  <CheckRow label="作者名" checked={wname()} onChange={(v) => wname.set(v)} />
+                  <CheckRow
+                    label="作者名"
+                    checked={wname()}
+                    onChange={({ checked }) => wname.set(checked)}
+                  />
                 </View>
               </View>
             ) : null}
             <SelectField
               label="ジャンル"
               value={genreId()}
-              onChange={(value) => genreId.set(value)}
+              onChange={({ value }) => genreId.set(value)}
               items={genreItems()}
             />
             {source() === "narou" ? (
@@ -265,19 +276,19 @@ export function SearchForm(props: { search: Search }) {
                 <SelectField
                   label="種別"
                   value={novelType()}
-                  onChange={(value) => novelType.set(value)}
+                  onChange={({ value }) => novelType.set(value)}
                   items={typeItems()}
                 />
                 <SelectField
                   label="並び順"
                   value={order()}
-                  onChange={(value) => order.set(value)}
+                  onChange={({ value }) => order.set(value)}
                   items={orderItems()}
                 />
                 <Field
                   label="除外キーワード"
                   value={notword()}
-                  onChange={(value) => notword.set(value)}
+                  onChange={({ value }) => notword.set(value)}
                   placeholder="スペース区切りで入力"
                 />
               </>
@@ -286,13 +297,13 @@ export function SearchForm(props: { search: Search }) {
                 <SelectField
                   label="連載状態"
                   value={serialStatus()}
-                  onChange={(value) => serialStatus.set(value)}
+                  onChange={({ value }) => serialStatus.set(value)}
                   items={serialItems}
                 />
                 <SelectField
                   label="文字数"
                   value={charRange()}
-                  onChange={(value) => charRange.set(value)}
+                  onChange={({ value }) => charRange.set(value)}
                   items={charItems}
                 />
               </>
@@ -310,20 +321,17 @@ export function SearchResults(props: { search: Search; place: Place }) {
   const inLibrary = createMarks();
   return (
     <View style={flex1}>
-      <View style={styles.bar()}>
-        <Txt kind="title" role="header" accessibilityLevel={1} lines={1} style={flex1}>
-          {word() ? `「${word()}」の検索結果` : "検索結果"}
-        </Txt>
+      <TitleBar title={word() ? `「${word()}」の検索結果` : "検索結果"}>
         <IconButton
-          icon={SlidersHorizontal}
+          icon="slidersHorizontal"
           label="検索条件を変更"
           onPress={() => formOpen.set(true)}
         />
-        <IconButton icon={X} label="検索を閉じる" onPress={close} />
-      </View>
+        <IconButton icon="x" label="検索を閉じる" onPress={close} />
+      </TitleBar>
       <If when={error() !== null}>
         <EmptyState
-          icon={WarningCircle}
+          icon="warningCircle"
           title={error()?.title ?? ""}
           description={error()?.message}
           action={<Button label="再試行" variant="outline" onPress={() => run(true)} />}
@@ -336,7 +344,7 @@ export function SearchResults(props: { search: Search; place: Place }) {
       </If>
       <If when={error() === null && !loading() && items().length === 0}>
         <EmptyState
-          icon={MagnifyingGlass}
+          icon="magnifyingGlass"
           title="見つかりませんでした"
           description="検索条件を変えてください。"
         />

@@ -4,14 +4,15 @@ Novelty is a novel viewer for the websites "小説家になろう" (Let's Become
 
 The project stack:
 - **Framework:** Native Shell (NSH) mixed app (`nsh.json`, `App.tsx`, `src/` TSX)
-- **Rust side:** `ext/novelty-native` nshm wrapper; logic lives in `crates/novelty-*` and `crates/tategaki-core`
+- **Design system:** `ext/novelty-ui`, components in Rust that the TSX screens use through its types
+- **Rust side:** what TSX imports is in `ext/` (one nshm per directory); the logic behind it lives in `crates/novelty-*` and `crates/tategaki-core`
 - **Reader rendering:** NSH `Canvas` drawn from `tategaki-core` placements, with an accessible text view when a screen reader is enabled
 - **Spec oracle:** Lean 4 under `lean/`
 - **Database:** SQLite (schema v20)
 - **CI/CD:** GitHub Actions
 - **Tasks:** mise
 
-See `docs/adr/0005-rust-wgpu-core.md` and `docs/adr/0006-nsh-shell.md` for the migration decisions, and `docs/migration/to-nsh.yaml` for the ledger. The design system is code: tokens in `theme.json` and `src/ui/theme.ts`, components in `src/ui/` (all of them on the in-app gallery page), and the rules in `packages/nsh-oxlint-config`, `theme.test.ts`, `App.test.tsx` and `lean/App/Shared.lean`.
+See `docs/adr/0005-rust-wgpu-core.md` and `docs/adr/0006-nsh-shell.md` for the migration decisions, and `docs/migration/to-nsh.yaml` for the ledger. The design system is code: colors and fonts in `theme.json`, sizes in `ext/novelty-ui/src/tokens.rs`, components in `ext/novelty-ui/src/`, what a screen may set on them in `ext/novelty-ui/tsx/`, and the rules in `packages/nsh-oxlint-config`, `theme.test.ts`, `App.test.tsx` and `lean/App/Shared.lean`.
 
 ## Building and Running
 

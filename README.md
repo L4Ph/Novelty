@@ -50,6 +50,7 @@ Never commit `key.properties` or the keystore.
 ## Layout
 
 - `App.tsx`, `src/`: NSH app UI (TSX)
+- `ext/novelty-ui`: the design system: components in Rust, and their types for the screens (`tsx/`)
 - `ext/novelty-native`: Rust nshm wrapper exposing the crates below to TSX
 - `crates/tategaki-core`: Lean-derived vertical typesetting rules (no_std)
 - `crates/novelty-content`: Hybrid JSON and inline content model

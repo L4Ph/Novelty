@@ -15,10 +15,24 @@ import {
   type ViewStyle,
 } from "nsh";
 import { BackHandler, Haptics } from "nsh/mobile";
-import { Txt } from "../ui/Txt";
-import { tapped } from "../ui/tapped";
-import { LANDING, PRESSED, projected, restAfter, THROWN, turnedTo, yielding } from "../ui/physics";
-import { color, divider, motion, popup, row, space } from "../ui/theme";
+import {
+  color,
+  divider,
+  duration,
+  flex1,
+  LANDING,
+  popup,
+  PRESSED,
+  projected,
+  restAfter,
+  row,
+  RowButton,
+  space,
+  THROWN,
+  turnedTo,
+  Txt,
+  yielding,
+} from "novelty-ui";
 
 /** Where a finger slows down for this long, in ms, the text of the episodes is asked for. */
 const LOOK = 150;
@@ -214,7 +228,7 @@ export function EpisodeRow(props: {
       named.set(0);
     } else {
       named.set(1);
-      const read = named.timing(0, { duration: motion.fast, delay: LANDING });
+      const read = named.timing(0, { duration: duration.fast, delay: LANDING });
       const how = velocity === undefined ? PRESSED : { ...THROWN, velocity };
       if (!(await moved.spring(to, how)).finished) return;
       await read;
@@ -251,7 +265,7 @@ export function EpisodeRow(props: {
     if (!reduceMotion()) {
       void moved.spring(to, PRESSED);
       void small.spring(0, PRESSED);
-      await named.timing(0, { duration: motion.fast, delay: LANDING });
+      await named.timing(0, { duration: duration.fast, delay: LANDING });
     }
     // At once: the episode opened must not leave the screen in between.
     batch(() => {
@@ -367,12 +381,14 @@ export function EpisodeRow(props: {
       onTouchMoveCapture={follow}
     >
       <If when={stacked()}>
-        <View
-          {...tapped(() => void open(leftAt()))}
-          role="button"
-          accessibilityLabel="読んでいた話に戻る"
-          style={fill}
-        />
+        <View style={fill}>
+          <RowButton
+            quiet
+            label="読んでいた話に戻る"
+            onPress={() => void open(leftAt())}
+            style={flex1}
+          />
+        </View>
       </If>
       <Each of={shown()}>
         {(episode: () => number) => (
@@ -396,17 +412,19 @@ export function EpisodeRow(props: {
                   続き
                 </Txt>
               </If>
-              <Txt kind="title" lines={1} style={{ flex: 1 }}>
+              <Txt kind="title" lines={1} style={flex1}>
                 {props.titleOf(episode())}
               </Txt>
             </View>
             <If when={stacked()}>
-              <View
-                {...tapped(() => void open(episode()))}
-                role="button"
-                accessibilityLabel={props.titleOf(episode())}
-                style={fill}
-              />
+              <View style={fill}>
+                <RowButton
+                  quiet
+                  label={props.titleOf(episode())}
+                  onPress={() => void open(episode())}
+                  style={flex1}
+                />
+              </View>
             </If>
           </View>
         )}

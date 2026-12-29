@@ -2,16 +2,23 @@
   "cssVars": {
     "theme": {
       "font-sans": "Noto Sans JP, sans-serif",
+      "font-serif": "GenEi Koburi Mincho v6, serif",
       "font-mono": "ui-monospace, monospace"
     },
     "light": {
       "background": "#FAF8F2",
       "foreground": "#1B262C",
+      "muted-foreground": "#5E6567",
+      "border": "#D2D2CE",
+      "accent": "#E4E3DE",
       "destructive": "#934747"
     },
     "dark": {
       "background": "#1B262C",
       "foreground": "#FAF8F2",
+      "muted-foreground": "#B7B9B7",
+      "border": "#434C50",
+      "accent": "#313B40",
       "destructive": "#E4A3A3"
     }
   }

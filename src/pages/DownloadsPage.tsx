@@ -1,17 +1,22 @@
 import { computed, List, safeAreaInsets, signal, View, type ViewStyle } from "nsh";
-import { DownloadSimple, WarningCircle } from "nsh-icon-phosphor";
 import { Shelf } from "novelty-native";
+import {
+  Button,
+  divider,
+  EmptyState,
+  flex1,
+  Loading,
+  middle,
+  ProgressBar,
+  RowButton,
+  screen,
+  space,
+  Tabs,
+  Txt,
+} from "novelty-ui";
 import * as data from "../data";
 import { AppPage } from "../components/AppPage";
 import { NovelTile } from "../components/NovelTile";
-import { Button } from "../ui/Button";
-import { EmptyState } from "../ui/EmptyState";
-import { Loading } from "../ui/Loading";
-import { ProgressBar } from "../ui/ProgressBar";
-import { RowButton } from "../ui/RowButton";
-import { Tabs } from "../ui/Tabs";
-import { Txt } from "../ui/Txt";
-import { divider, flex1, middle, screen, space } from "../ui/theme";
 import {
   activeDownloads,
   downloadKey,
@@ -23,12 +28,12 @@ import {
 } from "../store";
 
 const styles = {
-  state: { gap: space.xs } as ViewStyle,
-  press: {
+  state: { gap: space.xs } satisfies ViewStyle,
+  content: {
     gap: space.xs,
     paddingHorizontal: space.page,
     paddingVertical: space.lg,
-  } as ViewStyle,
+  } satisfies ViewStyle,
 };
 
 type Row =
@@ -60,19 +65,14 @@ function DownloadRow(props: { item: () => Row }) {
       </If>
       <If when={current().kind !== "partial"}>
         <View style={divider()}>
-          <RowButton
-            onPress={() => openWork(state(), "downloads")}
-            accessibilityLabel={state().title}
-            style={styles.press}
-          >
-            <>
-              <Txt
+          <RowButton onPress={() => openWork(state(), "downloads")} label={state().title}>
+            <View style={styles.content}>
+              <View
                 testID={titleKey(state(), "downloads")}
                 sharedBounds={titleKey(state(), "downloads")}
-                weight={600}
               >
-                {state().title}
-              </Txt>
+                <Txt weight="semibold">{state().title}</Txt>
+              </View>
               <View style={styles.state}>
                 <Txt kind="small" tone="muted">
                   {`${state().total}話中${state().current}話`}
@@ -88,11 +88,11 @@ function DownloadRow(props: { item: () => Row }) {
                     kind="small"
                     tone="destructive"
                   >
-                    {state().error}
+                    {state().error ?? ""}
                   </Txt>
                 ) : null}
               </View>
-            </>
+            </View>
           </RowButton>
         </View>
       </If>
@@ -146,7 +146,7 @@ export function DownloadsPage() {
         <Tabs
           label="保存した作品"
           value={tab()}
-          onChange={(v) => tab.set(v as "some" | "all")}
+          onChange={({ value }) => tab.set(value)}
           options={[
             { value: "some", label: "一部を保存" },
             { value: "all", label: "全話を保存" },
@@ -154,7 +154,7 @@ export function DownloadsPage() {
         />
         <If when={error() !== null}>
           <EmptyState
-            icon={WarningCircle}
+            icon="warningCircle"
             title={error()?.title ?? "エラーが発生しました"}
             description={error()?.message ?? ""}
             action={
@@ -176,7 +176,7 @@ export function DownloadsPage() {
             </View>
           </If>
           <If when={partial() !== undefined && rows().length === 0}>
-            <EmptyState icon={DownloadSimple} title="一部だけ保存した作品はありません" />
+            <EmptyState icon="downloadSimple" title="一部だけ保存した作品はありません" />
           </If>
           <If when={rows().length > 0}>
             <List
@@ -201,7 +201,7 @@ export function DownloadsPage() {
             </View>
           </If>
           <If when={completed() !== undefined && (completed()?.length ?? 0) === 0}>
-            <EmptyState icon={DownloadSimple} title="全話を保存した作品はありません" />
+            <EmptyState icon="downloadSimple" title="全話を保存した作品はありません" />
           </If>
           <If when={(completed()?.length ?? 0) > 0}>
             <List

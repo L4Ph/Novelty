@@ -7,21 +7,9 @@ import {
   windowSize,
   type ViewStyle,
 } from "nsh";
-import {
-  Books,
-  BooksFill,
-  ClockCounterClockwise,
-  ClockCounterClockwiseFill,
-  Compass,
-  CompassFill,
-  DotsThreeCircle,
-  DotsThreeCircleFill,
-} from "nsh-icon-phosphor";
+import { flex1, type IconName, PRESSED, TabBar } from "novelty-ui";
 import { AppPage } from "../components/AppPage";
 import { nav } from "../store";
-import { TabBar } from "../ui/TabBar";
-import { PRESSED } from "../ui/physics";
-import { flex1 } from "../ui/theme";
 import { ExplorePage } from "./ExplorePage";
 import { HistoryPage } from "./HistoryPage";
 import { LibraryPage } from "./LibraryPage";
@@ -29,16 +17,16 @@ import { MorePage } from "./MorePage";
 
 type TabId = "library" | "explore" | "history" | "more";
 
-const TABS: { value: TabId; label: string; icon: string; chosen: string }[] = [
-  { value: "library", label: "ライブラリ", icon: Books, chosen: BooksFill },
-  { value: "explore", label: "見つける", icon: Compass, chosen: CompassFill },
+const TABS: { value: TabId; label: string; icon: IconName; chosen: IconName }[] = [
+  { value: "library", label: "ライブラリ", icon: "books", chosen: "booksFill" },
+  { value: "explore", label: "見つける", icon: "compass", chosen: "compassFill" },
   {
     value: "history",
     label: "履歴",
-    icon: ClockCounterClockwise,
-    chosen: ClockCounterClockwiseFill,
+    icon: "clockCounterClockwise",
+    chosen: "clockCounterClockwiseFill",
   },
-  { value: "more", label: "もっと", icon: DotsThreeCircle, chosen: DotsThreeCircleFill },
+  { value: "more", label: "もっと", icon: "dotsThreeCircle", chosen: "dotsThreeCircleFill" },
 ];
 
 export function HomePage() {
@@ -131,7 +119,7 @@ export function HomePage() {
         label="メインナビゲーション"
         value={active()}
         options={TABS}
-        onChange={show}
+        onChange={({ value }) => show(value)}
         bottom={edges().bottom}
       />
     </AppPage>

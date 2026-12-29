@@ -1,8 +1,8 @@
 //! Settings store: optimistic updates, slider preview/commit and line-height clamp.
 
 import { batch, setColorScheme, signal } from "nsh";
+import { toast } from "novelty-ui";
 import * as data from "../data";
-import { toast } from "../ui/toasts";
 
 const settingsState = signal<data.Settings>(data.DEFAULT_SETTINGS);
 let previewSnapshot: data.Settings | null = null;

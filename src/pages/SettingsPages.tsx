@@ -1,11 +1,7 @@
 import { Scroll, View } from "nsh";
+import { ListGroup, pageEnd, RadioRows, screen, SliderRow, SwitchRow } from "novelty-ui";
 import * as data from "../data";
 import { AppPage } from "../components/AppPage";
-import { RadioRows } from "../ui/RadioRow";
-import { SliderRow } from "../ui/SliderRow";
-import { ListGroup } from "../ui/Rows";
-import { SwitchRow } from "../ui/SwitchRow";
-import { pageEnd, screen } from "../ui/theme";
 import { commitSettings, previewSetting, settings, updateSetting } from "../store";
 
 export function ReaderSettingsPage() {
@@ -24,8 +20,8 @@ export function ReaderSettingsPage() {
               min={10}
               max={30}
               step={0.5}
-              format={(v) => v.toFixed(1)}
-              onChange={(v) => previewSetting("fontSize", v)}
+              digits={1}
+              onChange={({ value }) => previewSetting("fontSize", value)}
               onChangeEnd={() => {
                 void commitSettings();
               }}
@@ -36,8 +32,8 @@ export function ReaderSettingsPage() {
               min={minLineHeight()}
               max={3}
               step={0.1}
-              format={(v) => v.toFixed(1)}
-              onChange={(v) => previewSetting("lineHeight", v)}
+              digits={1}
+              onChange={({ value }) => previewSetting("lineHeight", value)}
               onChangeEnd={() => {
                 void commitSettings();
               }}
@@ -47,7 +43,7 @@ export function ReaderSettingsPage() {
             <SwitchRow
               title="縦書き"
               checked={s().isVertical}
-              onChange={(checked) => {
+              onChange={({ checked }) => {
                 void updateSetting("isVertical", checked);
               }}
             />
@@ -56,7 +52,7 @@ export function ReaderSettingsPage() {
                 title="ページ送り"
                 subtitle="オフにすると横にスクロールして読みます"
                 checked={s().isPageFlip}
-                onChange={(checked) => {
+                onChange={({ checked }) => {
                   void updateSetting("isPageFlip", checked);
                 }}
               />
@@ -65,7 +61,7 @@ export function ReaderSettingsPage() {
               title="ルビを表示"
               subtitle="オフにすると行間をより小さく設定できます"
               checked={s().isRubyEnabled}
-              onChange={(checked) => {
+              onChange={({ checked }) => {
                 void updateSetting("isRubyEnabled", checked);
               }}
             />
@@ -77,7 +73,7 @@ export function ReaderSettingsPage() {
 }
 
 export function AppearanceSettingsPage() {
-  const modes: { value: string; title: string; description: string }[] = [
+  const modes = [
     {
       value: "system",
       title: "システム設定に従う",
@@ -85,7 +81,7 @@ export function AppearanceSettingsPage() {
     },
     { value: "light", title: "ライト", description: "明るい紙面のテーマ" },
     { value: "dark", title: "ダーク", description: "暗い場所向けのテーマ" },
-  ];
+  ] as const;
   return (
     <AppPage title="表示設定">
       <View style={screen()}>
@@ -94,8 +90,8 @@ export function AppearanceSettingsPage() {
             label="テーマ"
             options={modes}
             value={settings().themeMode}
-            onChange={(value) => {
-              void updateSetting("themeMode", value as data.Settings["themeMode"]);
+            onChange={({ value }) => {
+              void updateSetting("themeMode", value);
             }}
           />
         </ListGroup>

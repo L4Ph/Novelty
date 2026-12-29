@@ -12,32 +12,32 @@ import {
   type ListRef,
   type ViewStyle,
 } from "nsh";
-import {
-  BookOpen,
-  Copy,
-  DownloadSimple,
-  Heart,
-  HeartFill,
-  Trash,
-  WarningCircle,
-  X,
-} from "nsh-icon-phosphor";
 import { Shelf } from "novelty-native";
+import {
+  BarAction,
+  Button,
+  color,
+  confirmAction,
+  divider,
+  duration,
+  EmptyState,
+  flex1,
+  HoldMenu,
+  IconButton,
+  Loading,
+  MenuItem,
+  Notice,
+  ProgressBar,
+  ReadButton,
+  row,
+  RowButton,
+  showError,
+  space,
+  toast,
+  Txt,
+} from "novelty-ui";
 import * as data from "../data";
 import { AppPage } from "../components/AppPage";
-import { ReadButton } from "../components/ReadButton";
-import { Button, IconButton } from "../ui/Button";
-import { RowButton } from "../ui/RowButton";
-import { confirmAction, showError } from "../ui/Dialog";
-import { EmptyState } from "../ui/EmptyState";
-import { Icon } from "nsh-icon";
-import { Loading } from "../ui/Loading";
-import { HoldMenu, MenuItem } from "../ui/Menu";
-import { ProgressBar } from "../ui/ProgressBar";
-import { Notice } from "../ui/Rows";
-import { toast } from "../ui/toasts";
-import { Txt } from "../ui/Txt";
-import { color, divider, flex1, motion, row, space, iconSize, tint } from "../ui/theme";
 import {
   addToLibrary,
   deleteEpisodeBody,
@@ -64,34 +64,26 @@ const styles = {
   episodeRow: (): ViewStyle => ({ ...row, ...divider(), backgroundColor: color.bg() }),
   episode: {
     ...row,
-    ...flex1,
     alignItems: "baseline",
     gap: space.md,
     paddingHorizontal: space.page,
     paddingVertical: space.md,
-  } as ViewStyle,
+  } satisfies ViewStyle,
   /** Its icon stands where the text of other rows ends. */
-  save: { paddingRight: space.sm } as ViewStyle,
+  save: { paddingRight: space.sm } satisfies ViewStyle,
   actions: (): ViewStyle => ({ ...row, ...divider() }),
-  action: {
-    ...row,
-    ...flex1,
-    justifyContent: "center",
-    gap: space.sm,
-    minHeight: 56,
-  } as ViewStyle,
   between: (): ViewStyle => ({ width: 1, height: space.xl, backgroundColor: color.border() }),
   /** The name starts where the title does; the room to press reaches past it. */
-  writer: { alignItems: "flex-start", marginLeft: -space.sm } as ViewStyle,
-  unfold: { alignItems: "flex-end", marginRight: -space.sm } as ViewStyle,
-  group: { gap: space.xs } as ViewStyle,
-  about: { gap: space.xl, padding: space.page } as ViewStyle,
+  writer: { alignItems: "flex-start", marginLeft: -space.sm } satisfies ViewStyle,
+  unfold: { alignItems: "flex-end", marginRight: -space.sm } satisfies ViewStyle,
+  group: { gap: space.xs } satisfies ViewStyle,
+  about: { gap: space.xl, padding: space.page } satisfies ViewStyle,
   head: {
     gap: space.xs,
     paddingHorizontal: space.page,
     paddingTop: space.sm,
     paddingBottom: space.lg,
-  } as ViewStyle,
+  } satisfies ViewStyle,
   contents: (): ViewStyle => ({
     ...row,
     ...divider(),
@@ -101,8 +93,8 @@ const styles = {
     paddingBottom: space.md,
   }),
   /** Its text ends where the rows do, and the room to press makes the line no taller. */
-  toPlace: { marginVertical: -space.md, marginRight: -space.sm } as ViewStyle,
-  more: { alignItems: "center", padding: space.lg } as ViewStyle,
+  toPlace: { marginVertical: -space.md, marginRight: -space.sm } satisfies ViewStyle,
+  more: { alignItems: "center", padding: space.lg } satisfies ViewStyle,
 };
 
 function EpisodeRow(props: {
@@ -128,15 +120,20 @@ function EpisodeRow(props: {
         <View testID={props.sharedKey} sharedBounds={props.sharedKey} style={styles.episodeRow()}>
           <RowButton
             onPress={props.onRead}
-            accessibilityLabel={`${title()}${props.next ? "、続き" : ""}${saved() ? "、保存済み" : ""}`}
-            style={styles.episode}
+            label={`${title()}${props.next ? "、続き" : ""}${saved() ? "、保存済み" : ""}`}
+            style={flex1}
           >
-            <>
-              <Txt weight={500} lines={2} tone={props.passed ? "muted" : "default"} style={flex1}>
+            <View style={styles.episode}>
+              <Txt
+                weight="medium"
+                lines={2}
+                tone={props.passed ? "muted" : "default"}
+                style={flex1}
+              >
                 {title()}
               </Txt>
               {props.next ? (
-                <Txt kind="small" weight={600}>
+                <Txt kind="small" weight="semibold">
                   続き
                 </Txt>
               ) : null}
@@ -145,12 +142,12 @@ function EpisodeRow(props: {
                   保存済み
                 </Txt>
               ) : null}
-            </>
+            </View>
           </RowButton>
           {saved() ? null : (
             <View style={styles.save}>
               <IconButton
-                icon={DownloadSimple}
+                icon="downloadSimple"
                 label={`${title()}を保存`}
                 disabled={props.saving || props.offline}
                 onPress={props.onDownload}
@@ -161,37 +158,13 @@ function EpisodeRow(props: {
       }
     >
       <If when={saved()}>
-        <MenuItem label="保存済みの本文を削除" icon={Trash} destructive onSelect={props.onRemove} />
+        <MenuItem label="保存済みの本文を削除" icon="trash" destructive onSelect={props.onRemove} />
       </If>
       <If when={!saved()}>
-        <MenuItem label="保存" icon={DownloadSimple} onSelect={props.onDownload} />
+        <MenuItem label="保存" icon="downloadSimple" onSelect={props.onDownload} />
       </If>
-      <MenuItem label="読む" icon={BookOpen} onSelect={props.onRead} />
+      <MenuItem label="読む" icon="bookOpen" onSelect={props.onRead} />
     </HoldMenu>
-  );
-}
-
-/** One of the two things to do with a work beside reading it. */
-function WorkAction(props: {
-  label: string;
-  icon: string;
-  disabled?: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <RowButton
-      onPress={props.onPress}
-      disabled={props.disabled}
-      accessibilityLabel={props.label}
-      style={styles.action}
-    >
-      <>
-        <Icon icon={props.icon} size={iconSize.sm} style={tint()} />
-        <Txt kind="small" weight={600}>
-          {props.label}
-        </Txt>
-      </>
-    </RowButton>
   );
 }
 
@@ -208,7 +181,7 @@ export function DetailPage(props: {
   const rest = createMotion({
     enter: { keyframes: [{ opacity: 0 }, { opacity: 1 }] },
     delay: 120,
-    duration: motion.instant,
+    duration: duration.instant,
   });
 
   const refresh = computed(async () => {
@@ -429,7 +402,7 @@ export function DetailPage(props: {
                 ? "最新の作品情報を取得できませんでした。保存済みの情報を表示しています。"
                 : (refreshError()?.message ?? "")
             }
-            retry={() => refresh.refetch()}
+            onRetry={() => refresh.refetch()}
           />
         ) : null}
       </View>
@@ -507,17 +480,17 @@ export function DetailPage(props: {
           onPress={readOn}
         />
         <View style={styles.actions()}>
-          <WorkAction
+          <BarAction
             label={d?.inLibrary === true ? "ライブラリに追加済み" : "ライブラリに追加"}
-            icon={d?.inLibrary === true ? HeartFill : Heart}
+            icon={d?.inLibrary === true ? "heartFill" : "heart"}
             onPress={() => {
               void toggleLibrary();
             }}
           />
           <View style={styles.between()} />
-          <WorkAction
+          <BarAction
             label={saving() ? "保存を停止" : "すべて保存"}
-            icon={saving() ? X : DownloadSimple}
+            icon={saving() ? "x" : "downloadSimple"}
             disabled={offline() && !saving()}
             onPress={() => {
               if (saving()) {
@@ -555,7 +528,7 @@ export function DetailPage(props: {
                   kind="small"
                   tone="destructive"
                 >
-                  {progress()?.error}
+                  {progress()?.error ?? ""}
                 </Txt>
               ) : null}
             </View>
@@ -590,7 +563,7 @@ export function DetailPage(props: {
   };
 
   /** Made anew for each header that shows it: one element is in one place only. */
-  const headerRight = () => <IconButton icon={Copy} label="作品情報をコピー" onPress={copyInfo} />;
+  const headerRight = () => <IconButton icon="copy" label="作品情報をコピー" onPress={copyInfo} />;
 
   const ready = () => detailError() === null && novel() !== null;
   const initialLoading = () =>
@@ -601,24 +574,23 @@ export function DetailPage(props: {
       title={title()}
       // The page starts with its title; the bar repeats it once that is out of sight.
       headerTitle={
-        <Txt
+        <View
           accessibilityElementsHidden={scrolled() < 96}
-          lines={1}
           style={{
             opacity: scrolled() < 96 ? 0 : 1,
             transitionProperty: "opacity",
-            transitionDuration: motion.fast,
+            transitionDuration: duration.fast,
           }}
         >
-          {title()}
-        </Txt>
+          <Txt lines={1}>{title()}</Txt>
+        </View>
       }
       headerRight={headerRight()}
       shared
     >
       <If when={detailError() !== null}>
         <EmptyState
-          icon={WarningCircle}
+          icon="warningCircle"
           title={detailError()?.title ?? "エラーが発生しました"}
           description={detailError()?.message ?? ""}
           action={<Button label="再試行" variant="outline" onPress={() => detail.refetch()} />}
@@ -626,7 +598,7 @@ export function DetailPage(props: {
       </If>
       <If when={detailError() === null && !ready() && !initialLoading()}>
         <EmptyState
-          icon={WarningCircle}
+          icon="warningCircle"
           title={refreshError()?.title ?? "作品が見つかりませんでした"}
           description={refreshError()?.message ?? "作品が削除されたか、URL が正しくありません。"}
           action={
@@ -652,14 +624,14 @@ export function DetailPage(props: {
               <View style={styles.head}>
                 <View style={styles.group}>
                   {/* There from the first frame, before the page has loaded: the title lands here. */}
-                  <Txt
+                  <View
                     testID={titleKey(props, props.place)}
                     sharedBounds={titleKey(props, props.place)}
-                    kind="headline"
-                    lines={5}
                   >
-                    {title()}
-                  </Txt>
+                    <Txt kind="headline" lines={5}>
+                      {title()}
+                    </Txt>
+                  </View>
                   <View style={{ opacity: rest.opacity }}>{byline()}</View>
                 </View>
               </View>
@@ -670,7 +642,7 @@ export function DetailPage(props: {
               {initialLoading() ? <Loading /> : null}
               {ready() && !isShort() ? (
                 <View style={[styles.contents(), { opacity: rest.opacity }]}>
-                  <Txt role="header" accessibilityLevel={2} weight={600} style={flex1}>
+                  <Txt role="header" accessibilityLevel={2} weight="semibold" style={flex1}>
                     目次
                   </Txt>
                   {unread() > 0 ? (

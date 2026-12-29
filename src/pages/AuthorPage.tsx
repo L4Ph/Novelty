@@ -1,14 +1,9 @@
 import { computed, List, safeAreaInsets, View } from "nsh";
-import { MagnifyingGlass, WarningCircle } from "nsh-icon-phosphor";
 import { Shelf } from "novelty-native";
+import { Button, EmptyState, flex1, Loading, middle, space, Txt } from "novelty-ui";
 import * as data from "../data";
 import { AppPage } from "../components/AppPage";
 import { NovelTile } from "../components/NovelTile";
-import { Button } from "../ui/Button";
-import { EmptyState } from "../ui/EmptyState";
-import { Loading } from "../ui/Loading";
-import { Txt } from "../ui/Txt";
-import { flex1, middle, space } from "../ui/theme";
 import { createMarks, settings } from "../store";
 
 export function AuthorPage(props: { userId: number }) {
@@ -39,14 +34,14 @@ export function AuthorPage(props: { userId: number }) {
         </If>
         <If when={error() !== null}>
           <EmptyState
-            icon={WarningCircle}
+            icon="warningCircle"
             title={error()?.title ?? "エラーが発生しました"}
             description={error()?.message ?? ""}
             action={<Button label="再試行" variant="outline" onPress={() => result.refetch()} />}
           />
         </If>
         <If when={result() !== undefined && !error() && (result()?.length ?? 0) === 0}>
-          <EmptyState icon={MagnifyingGlass} title="作品が見つかりませんでした" />
+          <EmptyState icon="magnifyingGlass" title="作品が見つかりませんでした" />
         </If>
         <If when={(result()?.length ?? 0) > 0}>
           <List
@@ -59,7 +54,7 @@ export function AuthorPage(props: { userId: number }) {
               <Txt
                 kind="small"
                 tone="muted"
-                style={{ paddingHorizontal: space.page, paddingTop: space.md }}
+                style={{ marginHorizontal: space.page, marginTop: space.md }}
               >
                 {`${result()?.length ?? 0}作品`}
               </Txt>

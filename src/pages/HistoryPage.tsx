@@ -1,21 +1,27 @@
 import { computed, List, View, type ViewStyle } from "nsh";
-import { ClockCounterClockwise, Trash, WarningCircle } from "nsh-icon-phosphor";
 import { Shelf } from "novelty-native";
+import {
+  Button,
+  confirmAction,
+  EmptyState,
+  flex1,
+  IconButton,
+  Loading,
+  middle,
+  screen,
+  SectionHeader,
+  showError,
+  space,
+  TabHeader,
+} from "novelty-ui";
 import * as data from "../data";
 import { NovelTile } from "../components/NovelTile";
-import { TabHeader } from "../components/PageHeader";
-import { Button, IconButton } from "../ui/Button";
-import { confirmAction, showError } from "../ui/Dialog";
-import { EmptyState } from "../ui/EmptyState";
-import { Loading } from "../ui/Loading";
-import { SectionHeader } from "../ui/Rows";
-import { flex1, middle, screen, space } from "../ui/theme";
 import { follow, removeFromHistory, resumeWork } from "../store";
 
 type ItemRow = { kind: "item"; novel: data.Novel; first: boolean; last: boolean };
 type Row = { kind: "header"; label: string } | ItemRow;
 
-const styles = { action: { paddingRight: space.sm } as ViewStyle };
+const styles = { action: { paddingRight: space.sm } satisfies ViewStyle };
 
 async function confirmDelete(novel: data.Novel) {
   const ok = await confirmAction({
@@ -49,7 +55,7 @@ function HistoryRow(props: { item: () => Row }) {
           action={
             <View style={styles.action}>
               <IconButton
-                icon={Trash}
+                icon="trash"
                 label="履歴から削除"
                 onPress={() => {
                   void confirmDelete(read().novel);
@@ -102,7 +108,7 @@ export function HistoryPage() {
       </If>
       <If when={error() !== null}>
         <EmptyState
-          icon={WarningCircle}
+          icon="warningCircle"
           title={error()?.title ?? "エラーが発生しました"}
           description={error()?.message ?? ""}
           action={<Button label="再試行" variant="outline" onPress={() => rows.refetch()} />}
@@ -110,7 +116,7 @@ export function HistoryPage() {
       </If>
       <If when={rows() !== undefined && !error() && (rows() ?? []).length === 0}>
         <EmptyState
-          icon={ClockCounterClockwise}
+          icon="clockCounterClockwise"
           title="履歴がありません"
           description="作品を読むとここに表示されます。"
         />
