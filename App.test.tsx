@@ -739,6 +739,14 @@ test("a finger that rests on the way makes a stack of the episodes, which stays 
   await readOn(app);
   await app.wait(700);
   expect(loaded).toEqual([2, 3]); // The next one is there before the finger is.
+  // On the way to the next, nothing lies over the text: only the stack names its episodes.
+  await app.dragAndHold(TEXT, { x: -80 });
+  expect(app.count("text:/^第3話/")).toBe(0);
+  await app.wait(1000);
+  expect(app.count("text:/^第3話/")).toBe(1);
+  await app.drop();
+  await app.back();
+  await app.wait(1500);
   await stack();
   expect(app.count("続き")).toBe(1);
   expect(loaded).toEqual([2, 3, 1, 4]); // All in view, each once.

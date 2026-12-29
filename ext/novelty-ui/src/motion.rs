@@ -59,14 +59,18 @@ impl Motion {
         1.0 - 1.0 / past.mul_add(0.55, 1.0)
     }
 
-    /// What a finger leaves a page for: the one it was flicked to, else the nearest.
+    /// What a finger leaves a page for: the next one the way it was flicked, from where it is, else the
+    /// nearest. One that pulled a page in and flicks it back is on the page it came from again.
     #[must_use]
     pub fn turned_to(from: f64, at: f64, velocity: f64) -> f64 {
-        if velocity.abs() > FLICK {
-            from - velocity.signum()
+        let to = if velocity.abs() <= FLICK {
+            (at + 0.5).floor()
+        } else if velocity > 0.0 {
+            at.ceil() - 1.0
         } else {
-            (at + 0.5).floor().clamp(from - 1.0, from + 1.0)
-        }
+            at.floor() + 1.0
+        };
+        to.clamp(from - 1.0, from + 1.0)
     }
 
     /// How long a finger must be still to have stopped on purpose, in ms, after it was as fast as
@@ -95,15 +99,17 @@ mod tests {
             ],
             ["5", "6", "4"]
         );
-        // The finger goes back: a flick up or to the left is to the next.
+        // A flick up or to the left is to the next.
         assert_eq!(
             [
                 turned(5, 5.1, -900.0),
                 turned(5, 4.9, 900.0),
-                turned(5, 5.4, 900.0)
+                turned(5, 5.0, 900.0)
             ],
             ["6", "4", "4"]
         );
+        // Pulled in and flicked back: neither page beside it.
+        assert_eq!([turned(5, 5.4, 900.0), turned(5, 4.6, -900.0)], ["5", "5"]);
         // As far as a scroll view of iOS coasts: about half of what a second would take it.
         assert_eq!(Motion::projected(1000.0).round().to_string(), "499");
         // Always a little further, and never as far as the finger.

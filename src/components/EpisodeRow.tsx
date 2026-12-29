@@ -5,7 +5,6 @@ import {
   createAnimatedValue,
   effect,
   reduceMotion,
-  safeAreaInsets,
   signal,
   untracked,
   View,
@@ -18,9 +17,7 @@ import { BackHandler, Haptics } from "nsh/mobile";
 import {
   color,
   divider,
-  duration,
   flex1,
-  LANDING,
   popup,
   PRESSED,
   projected,
@@ -77,15 +74,15 @@ const styles = {
     ...(axis === "y" ? { right: 0, height: 1 } : { bottom: 0, width: 1 }),
     backgroundColor: color.border(),
   }),
-  /** At the edge that comes in first. */
-  name: (below: boolean): ViewStyle => ({
+  name: (): ViewStyle => ({
     ...row,
+    ...divider(),
     pointerEvents: "none",
-    ...(below ? { borderTopWidth: 1, borderTopColor: color.border() } : divider()),
     position: "absolute",
-    ...(below ? { bottom: 0 } : { top: 0, paddingTop: "env(safe-area-inset-top)" }),
+    top: 0,
     left: 0,
     right: 0,
+    paddingTop: "env(safe-area-inset-top)",
     minHeight: ROW,
     gap: space.md,
     paddingHorizontal: space.lg,
@@ -116,7 +113,6 @@ export function EpisodeRow(props: {
   children: (episode: number) => JSX.Element;
 }) {
   const size = signal({ x: 0, y: 0 });
-  const insets = safeAreaInsets();
   const span = () => Math.max(1, size()[props.axis]);
   const last = () => Math.max(props.last, props.episode);
 
@@ -125,8 +121,6 @@ export function EpisodeRow(props: {
   const rate = createAnimatedValue(0);
   const shift = createAnimatedValue(props.episode);
   const small = createAnimatedValue(0);
-  /** How much the names of the neighbors show: while anything moves. */
-  const named = createAnimatedValue(0);
   let scale = { rate: 0, shift: props.episode };
 
   /** The episodes lie in a stack, or are on their way back. */
@@ -188,18 +182,6 @@ export function EpisodeRow(props: {
     };
   };
 
-  /** On its episode as far as `value` says, out over the edge for the rest: never seen through. */
-  const nameStyle = (episode: number): ViewStyle => {
-    const below = props.axis === "y" && !stacked() && episode < middle();
-    const value = episode === middle() ? small : named;
-    const away = below ? ROW : -ROW - insets().top;
-    return {
-      ...styles.name(below),
-      opacity: value.interpolate({ inputRange: [0, 0.01], outputRange: [0, 1] }),
-      translate: [0, value.interpolate({ inputRange: [0, 1], outputRange: [away, 0] })],
-    };
-  };
-
   const shown = computed(() => {
     if (props.still) return [props.episode];
     const around = stacked() ? 3 : 1;
@@ -221,15 +203,10 @@ export function EpisodeRow(props: {
     ahead.set(episode);
     if (Math.abs(episode - middle()) > 1) middle.set(episode);
     const to = (episode - scale.shift) / scale.rate;
-    if (reduceMotion()) {
-      moved.set(to);
-      named.set(0);
-    } else {
-      named.set(1);
-      const read = named.timing(0, { duration: duration.fast, delay: LANDING });
+    if (reduceMotion()) moved.set(to);
+    else {
       const how = velocity === undefined ? PRESSED : { ...THROWN, velocity };
       if (!(await moved.spring(to, how)).finished) return;
-      await read;
     }
     if (!drag) middle.set(target);
   };
@@ -262,13 +239,11 @@ export function EpisodeRow(props: {
     const to = (episode - scale.shift) / scale.rate;
     if (!reduceMotion()) {
       void moved.spring(to, PRESSED);
-      void small.spring(0, PRESSED);
-      await named.timing(0, { duration: duration.fast, delay: LANDING });
+      await small.spring(0, PRESSED);
     }
     // At once: the episode opened must not leave the screen in between.
     batch(() => {
       small.set(0);
-      named.set(0);
       middle.set(episode);
       stacked.set(false);
       settle(episode);
@@ -328,7 +303,6 @@ export function EpisodeRow(props: {
       return;
     }
     middle.set(props.episode);
-    named.set(1);
     waitForRest();
   };
   const follow = (e: GestureResponderEvent) => {
@@ -400,21 +374,21 @@ export function EpisodeRow(props: {
           >
             {props.children(episode())}
             <View style={styles.edge(props.axis)} />
-            <View
-              style={nameStyle(episode())}
-              accessibilityElementsHidden
-              importantForAccessibility="no-hide-descendants"
-            >
-              <If when={stacked() && episode() === leftAt()}>
-                <Txt kind="small" tone="muted">
-                  続き
-                </Txt>
-              </If>
-              <Txt kind="title" lines={1} style={flex1}>
-                {props.titleOf(episode())}
-              </Txt>
-            </View>
             <If when={stacked()}>
+              <View
+                style={[styles.name(), { opacity: small }]}
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+              >
+                <If when={episode() === leftAt()}>
+                  <Txt kind="small" tone="muted">
+                    続き
+                  </Txt>
+                </If>
+                <Txt kind="title" lines={1} style={flex1}>
+                  {props.titleOf(episode())}
+                </Txt>
+              </View>
               <View style={fill}>
                 <RowButton
                   quiet

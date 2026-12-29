@@ -3,7 +3,7 @@
 import { token, type ViewStyle } from "nsh";
 import * as native from "novelty-ui/native";
 
-export { LANDING, projected, restAfter, ROW, turnedTo, yielding } from "novelty-ui/native";
+export { projected, restAfter, ROW, turnedTo, yielding } from "novelty-ui/native";
 
 export const space = native.space();
 export const duration = native.duration();
