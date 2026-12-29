@@ -33,4 +33,5 @@ nsh-platform-android = { version = "0.11.1", default-features = false }
 ndk-context = "0.1.1"
 
 [dev-dependencies]
-tokio = { version = "1", features = ["rt", "macros"] }
+proptest = { version = "1", default-features = false, features = ["std"] }
+tokio = { version = "1", features = ["rt", "macros", "sync"] }

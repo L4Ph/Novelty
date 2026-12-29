@@ -145,8 +145,9 @@ on conflict(source, work_id, episode_id) do update set
   subtitle = coalesce(excluded.subtitle, episode_list_entries.subtitle),
   url = coalesce(excluded.url, episode_list_entries.url),
   published_at = coalesce(excluded.published_at, episode_list_entries.published_at),
-  revised_at = coalesce(excluded.revised_at, episode_list_entries.revised_at)
+  revised_at = coalesce(episode_list_entries.revised_at, excluded.revised_at)
 ")]
+/// The contents may know of a later revision than the text that is saved.
 pub mod upsert_episode_meta {}
 
 #[reylo::sql(
@@ -164,7 +165,7 @@ pub mod upsert_episode_content {}
 
 #[reylo::sql("
 select c.content as content, l.subtitle as subtitle, l.url as url,
-  coalesce(c.revised_at, l.revised_at) as revised_at, c.fetched_at as fetched_at
+  c.revised_at as revised_at, c.fetched_at as fetched_at
 from episode_list_entries l
 left join episode_contents c on c.source = l.source and c.work_id = l.work_id and c.episode_id = l.episode_id
 where l.source = :source::text and l.work_id = :work_id::text and l.episode_id = :episode_id::integer
