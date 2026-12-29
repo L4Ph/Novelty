@@ -122,7 +122,7 @@ export function EpisodeRow(props: {
   const returning = signal(false);
   /** The episode in the middle of what is mounted. */
   const middle = signal(props.episode);
-  /** The one the stack is on its way to. */
+  /** The one the row is on its way to: those beside it are there before the next finger is. */
   const ahead = signal(props.episode);
   /** The one that was being read. */
   const leftAt = signal(props.episode);
@@ -190,8 +190,9 @@ export function EpisodeRow(props: {
 
   const shown = computed(() => {
     if (props.still) return [props.episode];
-    const from = stacked() ? Math.min(middle(), ahead()) - 3 : middle() - 1;
-    const to = stacked() ? Math.max(middle(), ahead()) + 3 : middle() + 1;
+    const around = stacked() ? 3 : 1;
+    const from = Math.min(middle(), ahead()) - around;
+    const to = Math.max(middle(), ahead()) + around;
     const first = Math.max(1, from);
     const count = Math.max(0, Math.min(last(), to) - first + 1);
     return Array.from({ length: count }, (_, i) => first + i);
@@ -205,6 +206,7 @@ export function EpisodeRow(props: {
   /** Moves the row to an episode, at the speed the finger left it with. */
   const go = async (episode: number, velocity?: number) => {
     target = episode;
+    ahead.set(episode);
     if (Math.abs(episode - middle()) > 1) middle.set(episode);
     const to = (episode - scale.shift) / scale.rate;
     if (reduceMotion()) {
@@ -217,7 +219,7 @@ export function EpisodeRow(props: {
       if (!(await moved.spring(to, how)).finished) return;
       await read;
     }
-    if (!drag) middle.set(target); // What comes next is made once nothing moves.
+    if (!drag) middle.set(target);
   };
   effect(() => {
     const next = props.episode;

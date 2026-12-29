@@ -178,6 +178,7 @@ export function ReaderPage(props: {
 
   const turnTo = (index: number) => {
     want(index);
+    if (index < episode() && index > 1) want(index - 1); // Who goes back may go on back.
     announce(titleOf(index));
     episode.set(index);
   };
