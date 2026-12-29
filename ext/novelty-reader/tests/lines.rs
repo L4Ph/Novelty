@@ -161,6 +161,121 @@ fn every_page_starts_at_the_same_place() {
     );
 }
 
+/// What is drawn, where and how large; what is turned is marked.
+fn drawn(ops: &[Op]) -> Vec<String> {
+    ops.iter()
+        .map(|op| {
+            let turned = if op.turned.is_some() { "↷" } else { "" };
+            format!("{}{turned} {} {} {}", op.text, op.x, op.y, op.size)
+        })
+        .collect()
+}
+
+/// Every way to set something, in a line that has room for all of it. The numbers are worked out by
+/// hand: an em is 10, a line 15, and its characters stand in the middle of it.
+#[test]
+fn everything_stands_where_it_should() {
+    let elements = [
+        Element::Text("「あ、".into()),
+        Element::Ruby {
+            base: "漢字".into(),
+            ruby: "かん".into(),
+        },
+        Element::Kenten {
+            base: "点".into(),
+            mark: "・".into(),
+        },
+        Element::NewLine,
+        Element::Text("字".into()),
+    ];
+    let across = layout_horizontal(&elements, 10.0, 1.5, 200.0, true);
+    assert_eq!(
+        drawn(&across.pages[0]),
+        [
+            "「 0 2.5 10", // At the head of a paragraph it keeps the blank half before it.
+            "あ 10 2.5 10",
+            "、 20 2.5 10",
+            "漢 30 2.5 10", // Half an em after 、 which takes half an em itself.
+            "字 40 2.5 10",
+            "か 32.5 -2.5 5",
+            "ん 42.5 -2.5 5",
+            "点 50 2.5 10",
+            "・ 52.5 -2.5 5",
+            "字 0 17.5 10",
+        ]
+    );
+    let down = layout_vertical(&elements, 10.0, 1.5, 200.0, 200.0, true, false);
+    assert_eq!(down.content_width, 30.0);
+    assert_eq!(
+        drawn(&down.pages[0]),
+        [
+            "﹁ 17.5 0 10",
+            "あ 17.5 10 10",
+            "︑ 17.5 20 10",
+            "漢 17.5 30 10",
+            "字 17.5 40 10",
+            "か 27.5 32.5 5", // At the right of its base.
+            "ん 27.5 42.5 5",
+            "点 17.5 50 10",
+            "・ 27.5 52.5 5",
+            "字 2.5 0 10",
+        ]
+    );
+}
+
+#[test]
+fn numbers_and_words_are_kept_whole() {
+    let kinds = |text: &str| -> Vec<String> {
+        let name = |token: Token| match token {
+            Token::Char(ch) => format!("c{ch}"),
+            Token::Tcy(text) => format!("t{text}"),
+            Token::Rotated(text) => format!("r{text}"),
+            token => panic!("{token:?}"),
+        };
+        parse_text(text).into_iter().map(name).collect()
+    };
+    for (text, expected) in [
+        ("3", vec!["c3"]),
+        ("31", vec!["t31"]),
+        ("310", vec!["r310"]),
+        ("3.1", vec!["r3.1"]),
+        ("1,000,000", vec!["r1,000,000"]),
+        // A mark that no digit follows ends the sentence.
+        ("31.", vec!["t31", "c﹒"]),
+        ("31,あ", vec!["t31", "c︐", "cあ"]),
+        ("3..1", vec!["c3", "c﹒", "c﹒", "c1"]),
+        ("a", vec!["ca"]),
+        ("ab1", vec!["rab", "c1"]),
+        ("1あ", vec!["c1", "cあ"]),
+    ] {
+        assert_eq!(kinds(text), expected, "{text}");
+    }
+    // Across, a word wider than the line is broken; one that just fits is not.
+    let words = |width: f32| {
+        let elements = [Element::Text("あ aaaa".into())];
+        layout_horizontal(&elements, 10.24, 1.5, width, true).pages[0].len()
+    };
+    assert_eq!((words(22.60), words(22.59)), (3, 6)); // Each a is 5.65.
+}
+
+/// Ruby needs its half em between two lines, however little the user wants there.
+#[test]
+fn there_is_room_for_ruby() {
+    use novelty_reader::tategaki::layout::{Setting, set_once};
+    let hybrid = r#"{"txt":"一\n二","rb":[]}"#;
+    let height = |ruby_enabled| {
+        let setting = Setting {
+            em: 10.0,
+            line_height: 1.0,
+            width: 100.0,
+            ruby_enabled,
+            ..Setting::default()
+        };
+        set_once(hybrid, &setting).content_height
+    };
+    assert_eq!((height(true), height(false)), (30.0, 20.0));
+}
+
 #[test]
 fn tategaki_parser_matches_flutter_rules() {
     assert_eq!(

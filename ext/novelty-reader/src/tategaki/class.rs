@@ -261,6 +261,31 @@ mod tests {
         assert_eq!(more, "<>―─丨︿﹀｜～｟｠｡｢｣､･ｧｨｩｪｫｬｭｮｯｰ");
     }
 
+    /// Those that are told by where they stand in Unicode: the ends of each range, and what is next
+    /// to them.
+    #[test]
+    fn letters_and_kanji_are_told_by_their_ranges() {
+        for (cls, chars) in [
+            (Kana, "ゔゟヷヿｦｱﾟ"),
+            (Kanji, "㐀䶿一鿿豈\u{FAFF}"),
+            (Latin, "AZazＡＺａｚÀɏ"),
+            (Digit, "0９9"),
+            (Space, " 　"),
+            (Others, "\u{33FF}䷀䷿\u{A000}\u{F8FF}ﬀ＠［`｀¿ɐ/§"),
+        ] {
+            for ch in chars.chars() {
+                let of = class_of_char(ch);
+                // Full-width digits are set like kanji; a full-width bracket is a bracket.
+                let expected = match ch {
+                    '９' => Others,
+                    '［' => Opening,
+                    _ => cls,
+                };
+                assert_eq!(of, expected, "{ch} {:x}", ch as u32);
+            }
+        }
+    }
+
     /// `lean/Jlreq/Class.lean` proves things of these rules, and writes every case of them out.
     #[test]
     fn every_kind_and_every_pair_is_as_lean_has_it() {

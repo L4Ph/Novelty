@@ -282,6 +282,28 @@ mod laws {
         })
     }
 
+    /// Over bases of 10 a character, ruby is 5: worked out by hand.
+    #[test]
+    fn ruby_is_centered_on_its_base() {
+        let placed = |base: usize, ruby: usize| {
+            let (advance, shift, at, overhang) =
+                place_ruby(&vec![10.0; base], &vec!['か'; ruby], 10.0);
+            (advance, shift, at, overhang)
+        };
+        // As many as the base has: one over the middle of each.
+        assert_eq!(placed(2, 2), (20.0, 0.0, vec![2.5, 12.5], 0.0));
+        assert_eq!(placed(1, 1), (10.0, 0.0, vec![2.5], 0.0));
+        // Fewer: spread, with half the space between two before the first and after the last.
+        assert_eq!(placed(3, 2), (30.0, 0.0, vec![5.0, 20.0], 0.0));
+        assert_eq!(placed(3, 1), (30.0, 0.0, vec![12.5], 0.0));
+        // More: over what stands beside it by a quarter em, and past that the base makes room.
+        assert_eq!(placed(1, 3), (10.0, 0.0, vec![-2.5, 2.5, 7.5], 2.5));
+        assert_eq!(
+            placed(1, 5),
+            (20.0, 5.0, vec![-2.5, 2.5, 7.5, 12.5, 17.5], 2.5)
+        );
+    }
+
     fn token() -> impl Strategy<Value = Token> {
         let chars = |of: &str| proptest::sample::select(of.chars().collect::<Vec<_>>());
         let some = |of: &str, n| proptest::collection::vec(chars(of), n);
@@ -350,7 +372,7 @@ mod laws {
                     let ends = ahead.iter().enumerate().scan(0.0, |end, (i, item)| {
                         let before = i.checked_sub(1).map(|i| &ahead[i]);
                         *end += item.advance
-                            + before.map_or(0.0, |it| space(it, item, EM) * spaces + apart(it, item));
+                            + before.map_or(0.0, |it| space(it, item, EM).mul_add(spaces, apart(it, item)));
                         Some(*end)
                     });
                     ends.take_while(|end| *end < length + 0.01).count()
