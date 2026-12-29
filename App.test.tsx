@@ -592,12 +592,20 @@ test("an episode is left for the next by a flick, or past the middle of the scre
 
 test("a finger that rests on the way sees the episodes side by side, and one that lifts reads", async () => {
   const work = { ...novel(0), generalAllNo: 9 };
+  const loaded: unknown[] = [];
   const app = await start(
-    { "Db.novel": async () => JSON.stringify({ ...detail("narou", "n1"), novel: work }) },
+    {
+      "Db.novel": async () => JSON.stringify({ ...detail("narou", "n1"), novel: work }),
+      "Db.getEpisode": async (_source, _workId, episode) => {
+        loaded.push(episode);
+        return JSON.stringify({ content: '{"txt":"本文","rb":[]}' });
+      },
+    },
     800,
   );
   await readOn(app);
   await app.wait(700);
+  expect(loaded).toEqual([2, 3]); // The next one is there before the finger is.
   const lift = async () => {
     await app.drop();
     await app.wait(1500);
@@ -607,8 +615,10 @@ test("a finger that rests on the way sees the episodes side by side, and one tha
   };
   await app.dragAndHold(TEXT, { x: -80 });
   expect(app.count("続き")).toBe(0);
+  expect(loaded).toEqual([2, 3]);
   await app.wait(1000);
   expect(app.texts()).toEqual(["第1話", "第2話", "続き", "第3話", "第4話", "第2話"]);
+  expect(loaded).toEqual([2, 3, 1, 4]); // All in view, each once.
   await lift();
   expect(app.count("id:reading >> label:/^第2話/")).toBe(1);
   await app.dragAndHold(TEXT, { x: -250 });

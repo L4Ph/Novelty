@@ -4,6 +4,7 @@ import {
   createAnimatedValue,
   effect,
   reduceMotion,
+  safeAreaInsets,
   signal,
   untracked,
   View,
@@ -14,17 +15,24 @@ import {
 } from "nsh";
 import { Haptics } from "nsh/mobile";
 import { Txt } from "../ui/Txt";
-import { color, divider, popup, row, space } from "../ui/theme";
+import { color, divider, motion, popup, row, space } from "../ui/theme";
 
 /** A finger that rests this long, in ms, makes the row small. */
 const REST = 350;
+/** One that slows down for this long, in ms, has the text of the episodes there asked for. */
+const LOOK = 150;
 /** How far a finger goes from one episode to the next while the row is small. */
 const STEP = 90;
 /** Faster than this, in points per second, a finger turns to the next episode from wherever it is. */
 const FLICK = 300;
+/** An episode is as good as in place by then, in ms: its name leaves the text. */
+const LANDING = 400;
 const SPRING = { stiffness: 230, damping: 29 };
 /** The small row: how large an episode is, and how far the next one is, of the screen. */
 const SMALL = { size: 0.7, apart: 0.75 };
+
+/** How tall the name of an episode stands on it. */
+const NAME = 64;
 
 const fill = { position: "absolute", top: 0, right: 0, bottom: 0, left: 0 } as const;
 
@@ -47,14 +55,16 @@ const styles = {
     ...(axis === "y" ? { right: 0, height: 1 } : { bottom: 0, width: 1 }),
     backgroundColor: color.border(),
   }),
-  name: (): ViewStyle => ({
+  /** At the edge that comes in first. */
+  name: (below: boolean): ViewStyle => ({
     ...row,
-    ...divider(),
+    pointerEvents: "none",
+    ...(below ? { borderTopWidth: 1, borderTopColor: color.border() } : divider()),
     position: "absolute",
-    top: 0,
+    ...(below ? { bottom: 0 } : { top: 0, paddingTop: "env(safe-area-inset-top)" }),
     left: 0,
     right: 0,
-    minHeight: 64,
+    minHeight: NAME,
     gap: space.md,
     paddingHorizontal: space.page,
     backgroundColor: color.bg(),
@@ -82,11 +92,12 @@ export function EpisodeRow(props: {
   titleOf: (episode: number) => string;
   /** A finger moved to it. */
   onTurn: (episode: number) => void;
-  /** A finger goes back to it. */
-  onBack: (episode: number) => void;
+  /** They are in view, or about to be. */
+  onLook: (episodes: number[]) => void;
   children: (episode: number) => JSX.Element;
 }) {
   const size = signal({ x: 0, y: 0 });
+  const insets = safeAreaInsets();
   const span = () => Math.max(1, size()[props.axis]);
   const last = () => Math.max(props.last, props.episode);
 
@@ -95,6 +106,8 @@ export function EpisodeRow(props: {
   const rate = createAnimatedValue(0);
   const shift = createAnimatedValue(props.episode);
   const small = createAnimatedValue(0);
+  /** How much the names of the neighbors show: while anything moves. */
+  const named = createAnimatedValue(0);
   let scale = { rate: 0, shift: props.episode };
 
   /** The row is small, or on its way back. */
@@ -145,6 +158,18 @@ export function EpisodeRow(props: {
     return { translate: props.axis === "x" ? [along, 0] : [0, along], scale: shrunk };
   };
 
+  /** On its episode as far as `value` says, out over the edge for the rest: never seen through. */
+  const nameStyle = (episode: number): ViewStyle => {
+    const below = props.axis === "y" && !isSmall() && episode < middle();
+    const value = episode === middle() ? small : named;
+    const away = below ? NAME : -NAME - insets().top;
+    return {
+      ...styles.name(below),
+      opacity: value.interpolate({ inputRange: [0, 0.01], outputRange: [0, 1] }),
+      translate: [0, value.interpolate({ inputRange: [0, 1], outputRange: [away, 0] })],
+    };
+  };
+
   const shown = computed(() => {
     if (props.still) return [props.episode];
     const reach = isSmall() ? 2 : 1;
@@ -158,8 +183,15 @@ export function EpisodeRow(props: {
     target = episode;
     if (Math.abs(episode - middle()) > 1) middle.set(episode);
     const to = (episode - scale.shift) / scale.rate;
-    if (reduceMotion()) moved.set(to);
-    else if (!(await moved.spring(to, { ...SPRING, velocity })).finished) return;
+    if (reduceMotion()) {
+      moved.set(to);
+      named.set(0);
+    } else {
+      named.set(1);
+      const read = named.timing(0, { duration: motion.fast, delay: LANDING });
+      if (!(await moved.spring(to, { ...SPRING, velocity })).finished) return;
+      await read;
+    }
     if (!drag) middle.set(target); // What comes next is made once nothing moves.
   };
   effect(() => {
@@ -188,6 +220,7 @@ export function EpisodeRow(props: {
     left.set(from);
     middle.set(Math.max(1, Math.min(last(), Math.round(here))));
     isSmall.set(true);
+    props.onLook(shown());
     lay({ rate: -1 / STEP, shift: here + value / STEP });
     held.start = held.last;
     held.from = here;
@@ -203,6 +236,7 @@ export function EpisodeRow(props: {
   const begin = (e: PanEvent) => {
     drag = { from: props.episode, start: e.origin[props.axis], last: e.origin[props.axis] };
     middle.set(props.episode);
+    named.set(1);
     waitForRest();
   };
   const follow = (e: GestureResponderEvent) => {
@@ -210,11 +244,13 @@ export function EpisodeRow(props: {
     const now = props.axis === "x" ? e.pageX : e.pageY;
     if (Math.abs(now - drag.last) < 2) return;
     drag.last = now;
-    if (now > drag.start && props.episode > 1) props.onBack(props.episode - 1);
     if (!isSmall()) {
+      if (now > drag.start && props.episode > 1) props.onLook([props.episode - 1]);
       waitForRest();
       return;
     }
+    clearTimeout(drag.rest);
+    drag.rest = setTimeout(() => props.onLook(shown()), LOOK);
     const near = Math.round(drag.from - (now - drag.start) / STEP);
     middle.set(Math.max(1, Math.min(last(), near)));
   };
@@ -262,18 +298,20 @@ export function EpisodeRow(props: {
           >
             {props.children(episode())}
             <View style={styles.edge(props.axis)} />
-            <If when={isSmall()}>
-              <View style={[styles.name(), { opacity: small }]}>
-                <Txt kind="title" lines={1} style={{ flex: 1 }}>
-                  {props.titleOf(episode())}
+            <View
+              style={nameStyle(episode())}
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+            >
+              <Txt kind="title" lines={1} style={{ flex: 1 }}>
+                {props.titleOf(episode())}
+              </Txt>
+              <If when={isSmall() && episode() === left()}>
+                <Txt kind="small" tone="muted">
+                  続き
                 </Txt>
-                <If when={episode() === left()}>
-                  <Txt kind="small" tone="muted">
-                    続き
-                  </Txt>
-                </If>
-              </View>
-            </If>
+              </If>
+            </View>
           </View>
         )}
       </Each>

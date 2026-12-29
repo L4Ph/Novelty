@@ -87,8 +87,10 @@ export function ReaderPage(props: {
   /** The episodes at hand, and those asked for: a neighbor is fetched ahead of the finger. */
   const texts = signal<Record<number, EpisodeText | undefined>>({});
   const wanted = signal<ReadonlySet<number>>(new Set([props.episode]));
-  const want = (index: number) => {
-    if (!wanted().has(index)) wanted.set(new Set([...wanted(), index]));
+  // shortcut: neighbors past the saved table of contents each ask for its next part; share the request when works are read that way.
+  const want = (...indexes: number[]) => {
+    if (indexes.some((index) => !wanted().has(index)))
+      wanted.set(new Set([...wanted(), ...indexes]));
   };
   const current = computed(() => texts()[episode()]);
 
@@ -232,7 +234,7 @@ export function ReaderPage(props: {
           still={sr()}
           titleOf={titleOf}
           onTurn={turnTo}
-          onBack={want}
+          onLook={(indexes) => want(...indexes)}
         >
           {(index) => (
             <EpisodeSheet
