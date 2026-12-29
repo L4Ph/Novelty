@@ -94,7 +94,7 @@ fn parsed<T: DeserializeOwned>(json: &str) -> Result<T, String> {
 }
 
 fn unread(what: &str, e: &str) -> String {
-    format!("取得できませんでした: {what}: {e}")
+    format!("読み込めませんでした: {what}: {e}")
 }
 
 fn is_short(work: &Work) -> Option<bool> {

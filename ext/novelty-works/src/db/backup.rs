@@ -9,6 +9,12 @@ use super::{
     CURRENT_SCHEMA_VERSION, close_pool, db_path, get_pool, open_default, table_exists, user_version,
 };
 
+// Whole sentences are for the user as they are (`src/data/errors.ts`).
+const BROKEN: &str = "ファイルが壊れているため復元できません。";
+const NOT_OURS: &str = "Noveltyのバックアップファイルではありません。";
+const NEWER: &str =
+    "新しいバージョンのNoveltyで作成したバックアップです。アプリを更新してから復元してください。";
+
 #[must_use]
 pub fn pending_import_path() -> Option<PathBuf> {
     db_path()
@@ -20,19 +26,17 @@ pub fn pending_import_path() -> Option<PathBuf> {
 /// # Errors
 /// Returns an error message when the operation fails.
 pub async fn validate_backup(path: &Path) -> Result<(), String> {
-    let meta = std::fs::metadata(path).map_err(|_| "ファイルが空か壊れています".to_owned())?;
+    let meta = std::fs::metadata(path).map_err(|_| BROKEN.to_owned())?;
     if meta.len() < 100 {
-        return Err("ファイルが空か壊れています".to_owned());
+        return Err(BROKEN.to_owned());
     }
     let mut magic = [0_u8; 16];
     {
-        let mut file =
-            std::fs::File::open(path).map_err(|e| format!("データベースを開けません: {e}"))?;
-        file.read_exact(&mut magic)
-            .map_err(|_| "ファイルが空か壊れています".to_owned())?;
+        let mut file = std::fs::File::open(path).map_err(|_| BROKEN.to_owned())?;
+        file.read_exact(&mut magic).map_err(|_| BROKEN.to_owned())?;
     }
     if &magic != b"SQLite format 3\0" {
-        return Err("SQLiteのデータベースではありません".to_owned());
+        return Err(NOT_OURS.to_owned());
     }
     let options = SqliteConnectOptions::new()
         .filename(path)
@@ -42,25 +46,21 @@ pub async fn validate_backup(path: &Path) -> Result<(), String> {
         .max_connections(1)
         .connect_with(options)
         .await
-        .map_err(|e| format!("データベースを開けません: {e}"))?;
+        .map_err(|_| BROKEN.to_owned())?;
     let result = async {
-        let version = user_version(&pool)
-            .await
-            .map_err(|e| format!("データベースを開けません: {e}"))?;
+        let version = user_version(&pool).await.map_err(|_| BROKEN.to_owned())?;
         if version > CURRENT_SCHEMA_VERSION {
-            return Err(format!(
-                "このバックアップは新しいバージョンのアプリで作成されています（v{version}、現在は v{CURRENT_SCHEMA_VERSION}）"
-            ));
+            return Err(NEWER.to_owned());
         }
         if !table_exists(&pool, "novels").await {
-            return Err("このアプリのバックアップではありません".to_owned());
+            return Err(NOT_OURS.to_owned());
         }
         let check = sqlx::query_scalar::<_, String>("PRAGMA quick_check")
             .fetch_one(&pool)
             .await
-            .map_err(|e| format!("データベースを開けません: {e}"))?;
+            .map_err(|_| BROKEN.to_owned())?;
         if check != "ok" {
-            return Err("データベースが壊れています".to_owned());
+            return Err(BROKEN.to_owned());
         }
         Ok(())
     }
@@ -97,7 +97,7 @@ pub async fn export(name: &str) -> Result<Option<String>, String> {
     } else {
         let db_file = db_path()?;
         if !db_file.exists() {
-            return Err("データベースファイルが見つかりません".to_owned());
+            return Err("保存するデータがありません。".to_owned());
         }
         std::fs::copy(&db_file, &temp).map_err(|e| e.to_string())?;
     }
@@ -139,10 +139,7 @@ pub async fn restore() -> Result<bool, String> {
 /// Returns an error message when the operation fails.
 pub async fn apply_import(pending: &Path) -> Result<(), String> {
     if !pending.exists() {
-        return Err(format!(
-            "ステージング済みファイルが見つかりません: {}",
-            pending.display()
-        ));
+        return Err("復元するファイルが見つかりません。もう一度選んでください。".to_owned());
     }
     let db_file = db_path()?;
     let backup = db_file.with_extension("db.bak");
@@ -161,7 +158,11 @@ pub async fn apply_import(pending: &Path) -> Result<(), String> {
             let _ = std::fs::copy(&backup, &db_file);
         }
         let _ = std::fs::remove_file(pending);
-        return Err("データベースの置き換えに失敗しました".to_owned());
+        let _ = open_default().await; // What was kept is still there to be read.
+        return Err(
+            "ファイルを書き込めないため復元できませんでした。現在のデータはそのまま残っています。"
+                .to_owned(),
+        );
     }
     match open_default().await {
         Ok(()) => Ok(()),

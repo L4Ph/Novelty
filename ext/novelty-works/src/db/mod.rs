@@ -156,9 +156,10 @@ pub(crate) async fn migrate_and_ensure(
     let tables_exist =
         table_exists(pool, "novels").await || table_exists(pool, "library_novels").await;
     if version > CURRENT_SCHEMA_VERSION {
-        return Err(format!(
-            "このデータベースは新しいバージョンのアプリで作成されています（v{version}、現在は v{CURRENT_SCHEMA_VERSION}）"
-        ));
+        return Err(
+            "新しいバージョンのNoveltyで使っていたデータです。アプリを更新してください。"
+                .to_owned(),
+        );
     }
     if version == 0 && !tables_exist {
         sqlx::raw_sql(SCHEMA)

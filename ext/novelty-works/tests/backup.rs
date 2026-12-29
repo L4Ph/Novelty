@@ -70,16 +70,16 @@ async fn a_copy_takes_the_place_of_what_is_kept_and_nothing_else_does() {
 
     // What is no copy is told from one, and leaves all as it is.
     let wrong = app.join("wrong.db");
-    let empty = "ファイルが空か壊れています";
-    assert_eq!(backup::stage_import(&wrong).await.unwrap_err(), empty);
+    let broken = "ファイルが壊れているため復元できません。";
+    assert_eq!(backup::stage_import(&wrong).await.unwrap_err(), broken);
     std::fs::write(&wrong, "SQLite format 3\0").unwrap();
-    assert_eq!(backup::stage_import(&wrong).await.unwrap_err(), empty);
+    assert_eq!(backup::stage_import(&wrong).await.unwrap_err(), broken);
     std::fs::write(&wrong, "本文".repeat(100)).unwrap();
     let error = backup::stage_import(&wrong).await.unwrap_err();
-    assert_eq!(error, "SQLiteのデータベースではありません");
+    assert_eq!(error, "Noveltyのバックアップファイルではありません。");
     database(&wrong, "CREATE TABLE songs (id INTEGER)").await;
     let error = backup::stage_import(&wrong).await.unwrap_err();
-    assert_eq!(error, "このアプリのバックアップではありません");
+    assert_eq!(error, "Noveltyのバックアップファイルではありません。");
     database(&wrong, "CREATE TABLE novels (id); PRAGMA user_version = 21").await;
     let error = backup::stage_import(&wrong).await.unwrap_err();
     assert!(error.contains("新しいバージョン"), "{error}");
@@ -87,7 +87,7 @@ async fn a_copy_takes_the_place_of_what_is_kept_and_nothing_else_does() {
     let mut half = std::fs::read(&copy).unwrap();
     half.truncate(half.len() / 2);
     std::fs::write(&wrong, half).unwrap();
-    assert!(backup::stage_import(&wrong).await.is_err());
+    assert_eq!(backup::stage_import(&wrong).await.unwrap_err(), broken);
     assert!(!pending.exists());
     assert_eq!(library().await, ["n1", "n2"]);
 
@@ -102,6 +102,10 @@ async fn a_copy_takes_the_place_of_what_is_kept_and_nothing_else_does() {
     assert!(backup::apply_import(&staged).await.is_err());
     assert_eq!(library().await, ["n1", "n2"]);
     assert!(backup::apply_import(&staged).await.is_err()); // It is used up.
+    assert_eq!(library().await, ["n1", "n2"]);
+
+    // Nor does one that cannot be put in place: a directory is none to take the place of a file.
+    assert!(backup::apply_import(&app).await.is_err());
     assert_eq!(library().await, ["n1", "n2"]);
 
     let staged = backup::stage_import(&copy).await.unwrap();

@@ -218,7 +218,10 @@ impl Works {
     pub async fn save(source: Source, work_id: String, episode: i32) -> Result<Changes, String> {
         let key = (source, work_id);
         if !at_hand().save(&key, episode).await? {
-            return Err("サイトから取得できませんでした".to_owned());
+            return Err(
+                "サイトから本文を読み込めませんでした。時間をおいてもう一度お試しください。"
+                    .to_owned(),
+            );
         }
         now(&[Part::Saved], Some(&key)).await
     }

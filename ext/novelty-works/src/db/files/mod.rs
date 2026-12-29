@@ -20,7 +20,7 @@ pub async fn save_file(source: &Path, suggested_name: &str) -> Result<Option<Str
 /// # Errors
 /// Returns an error message when the operation fails.
 pub async fn pick_file(_cache_dir: &Path) -> Result<Option<String>, String> {
-    Err("このプラットフォームではアプリ内バックアップに対応していません".to_owned())
+    Err("この端末ではバックアップを使えません。".to_owned())
 }
 
 #[cfg(not(target_os = "android"))]
@@ -28,5 +28,5 @@ pub async fn pick_file(_cache_dir: &Path) -> Result<Option<String>, String> {
 /// # Errors
 /// Returns an error message when the operation fails.
 pub async fn save_file(_source: &Path, _suggested_name: &str) -> Result<Option<String>, String> {
-    Err("このプラットフォームではアプリ内バックアップに対応していません".to_owned())
+    Err("この端末ではバックアップを使えません。".to_owned())
 }
