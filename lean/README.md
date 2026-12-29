@@ -9,7 +9,7 @@ Rendering, measurement and widget constraints are out of scope (not expressible 
 | Module | Content | Main theorems |
 |---|---|---|
 | `Jlreq/Inline.lean` | Inline content model and `｜base《ruby》` syntax | `parse_render` (no lost/duplicated/reordered characters), `tryRuby_spec`, `takeUntil_spec` |
-| `Jlreq/Class.lean` | The fourteen kinds of character the reader tells apart: what may not start or end a line, the space between two of them, where a line may be stretched | `brackets_hold`, `marks_are_solid`, `half_after_marks`, `aki_le_half`, `never_both` |
+| `Jlreq/Class.lean` | The sixteen kinds of character the reader tells apart: what may not start or end a line, what is not parted, the space between two of them, where a line may be stretched | `brackets_hold`, `marks_are_solid`, `half_after_marks`, `aki_le_half`, `never_both` |
 | `App/Shared.lean` | Navigation, and the title or episode row that stays on screen across it (`src/store/nav.ts`) | `opened_thing_moves` (what was pressed moves), `nothing_else_moves`, `names_unique`, `settle_lands` |
 
 `parse_render` is the core: whatever the markup, no character is lost.
@@ -34,13 +34,19 @@ lake exe vectors    # emit JSON conformance vectors
 
 `lake exe vectors` emits `{"class": {...}, "inline": [...], "shared": [...]}`, kept in `vectors.json`. `class` has every kind of character and every pair, so the tests of `ext/novelty-reader` leave no case out; `App.test.tsx` takes the walks of `shared` in the app. Emit it again after changing the spec (`lake exe vectors > vectors.json`).
 
+`anneal/` goes one step further for `Class.lean`: [Anneal](https://github.com/google/anneal) takes in the functions of `class.rs` as rustc compiles them and checks a proof that each answers as the spec does. It is alpha software and takes only integers and plain enums, so nothing with a string, a slice or a fraction can be proven yet; the tests, which try every pair, are what every build relies on.
+
+```bash
+mise run anneal     # x86-64 Linux only
+```
+
 ## How much of JLREQ Lean can hold
 
 | Part | Status |
 |---|---|
-| Character classes (Appendix A) | the fourteen kinds the reader tells apart |
+| Character classes (Appendix A) | the sixteen kinds the reader tells apart, with every character Appendix A lists for the marks and kana |
 | Line-start/line-end kinsoku (§3.1.7 / §3.1.8) | in Lean |
-| Unbreakable pairs (§3.1.10, Appendix C) | not yet |
+| Unbreakable pairs (§3.1.10, Appendix C) | …… and ――; not numbers with their units |
 | Default spacing (§3.1.2–§3.1.6) | in Lean (full Appendix B matrix not yet) |
 | Appendix B/C/D/E matrices | **not yet**; only in PDF, not HTML |
 | Line adjustment (§3.8) | where a line may be stretched; not by how much |

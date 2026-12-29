@@ -1,0 +1,2 @@
+# Compiled for Android alone: no test here reaches it.
+exclude_globs = ["src/db/files/android.rs"]

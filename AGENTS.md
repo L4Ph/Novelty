@@ -34,6 +34,8 @@ mise run check  # cargo fmt + clippy
 mise run test   # cargo test --workspace
 mise run app    # nsh check + nsh test (screens, transitions, contrast)
 mise run lean   # lake build, and that the tests replay the spec
+mise run mutants # what no test notices in the Rust lines that are not on main yet
+mise run anneal  # that the compiled rules of a line are those of the spec
 ```
 
 ## Agent skills

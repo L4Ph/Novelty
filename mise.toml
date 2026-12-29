@@ -1,5 +1,6 @@
 [tools]
 android-cli = "latest"
+"github:sourcefrog/cargo-mutants" = "27.1.0"
 hk = "latest"
 java = "temurin-21"
 nsh = "0.11.1"
@@ -66,6 +67,18 @@ run = "nsh check App.tsx && nsh test"
 [tasks.lean]
 description = "Build the Lean proofs and check that the tests replay this spec"
 run = "cd lean && lake build && lake exe vectors | cmp - vectors.json"
+
+[tasks.mutants]
+description = "Change the Rust lines that are not on main yet, and list the changes no test notices (a crate's name: all of it)"
+run = "scripts/mutants.sh"
+
+[tasks.anneal]
+description = "Prove the compiled rules of a line to be those of the Lean spec (x86-64 Linux; 4 GB of tools at first, then about 10 minutes)"
+run = """
+command -v cargo-anneal > /dev/null || cargo install --locked cargo-anneal@0.2.0-alpha.19
+cargo anneal setup
+cargo anneal verify --request lean/anneal/request.json
+"""
 
 [tasks.fmt]
 description = "Format every Rust crate"
