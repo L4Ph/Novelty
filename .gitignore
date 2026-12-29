@@ -23,3 +23,6 @@ android/*.jks
 android/*.keystore
 android/app/*.jks
 android/app/*.keystore
+
+# The key updates are signed with (never commit; its public half is in nsh.json)
+android/update.*

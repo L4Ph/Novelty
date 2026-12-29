@@ -12,6 +12,8 @@ export const DEFAULT_SETTINGS: Settings = {
   isPageFlip: false,
   isRubyEnabled: true,
   isOfflineMode: false,
+  isPreview: false,
+  declinedVersion: "",
 };
 
 /** Ruby is half the size of the text, and sits between the lines. */

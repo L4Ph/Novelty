@@ -18,4 +18,8 @@ export interface Settings {
   isPageFlip: boolean;
   isRubyEnabled: boolean;
   isOfflineMode: boolean;
+  /** Versions that are not the latest release yet are offered too. */
+  isPreview: boolean;
+  /** The version the user did not want: it is not offered again by itself. */
+  declinedVersion: string;
 }

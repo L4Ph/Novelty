@@ -56,7 +56,10 @@ type Network = NonNullable<Parameters<typeof open>[1]>["network"];
 
 type Id = [source: string, workId: string];
 type Answer = Promise<unknown>;
-/** What is kept and what the site does, in place of the database and the network. */
+/**
+ * What is kept and what the site does, in place of the database and the network. What changes
+ * something may answer with why not all of it was done.
+ */
 interface Kept {
   library?: () => Answer;
   history?: () => Answer;
@@ -72,6 +75,9 @@ interface Kept {
   saveAll?: (...work: Id) => object;
   /** `null` for those of the app: the text is had from the network, set and drawn. */
   open?: ((...of: [...Id, episode: number]) => Answer) | null;
+  /** The newer version of the app that a channel has; nothing is newer when left out. */
+  newer?: (channel: string | undefined) => Answer;
+  install?: () => Answer;
 }
 
 const start = (
@@ -101,8 +107,9 @@ const start = (
   const change =
     (act?: (...args: never[]) => Answer) =>
     async (...args: unknown[]) => {
-      await (act as ((...args: unknown[]) => Answer) | undefined)?.(...args);
-      return all(await known(args[0] as string, args[1] as string));
+      const error = await (act as ((...args: unknown[]) => Answer) | undefined)?.(...args);
+      const now = await all(await known(args[0] as string, args[1] as string));
+      return typeof error === "string" ? { ...now, error } : now;
     };
   const save = async (...of: unknown[]) => {
     const got = await (kept.save as ((...of: unknown[]) => Answer) | undefined)?.(...of);
@@ -156,6 +163,12 @@ const start = (
             "Reader.extent": { width: 100, height: 100, pages: 1 },
           }
         : {},
+      "nsh/updater": {
+        checkForUpdate: async (options?: { channel: string }) =>
+          (await kept.newer?.(options?.channel)) ?? null,
+        downloadUpdate: async () => undefined,
+        installAndRestart: async () => kept.install?.(),
+      },
     },
   });
 };
@@ -834,6 +847,83 @@ test("a setting is kept in the app's storage, not in the database", async () => 
   await app.press("text:閲覧設定");
   await app.press("role:switch[縦書き]");
   expect(JSON.parse(app.storage().settings)).toMatchObject({ isVertical: true, fontSize: 16 });
+});
+
+test("what was done of something that failed is shown, and what was saved behind the reader", async () => {
+  let title = "作品1";
+  let saved = false;
+  const app = await start(
+    {
+      work: async () => ({
+        ...detail("narou", "n1"),
+        novel: { ...novel(0), title },
+        episodes: [1, 2, 3].map((index) => ({ index, subtitle: "旅", isDownloaded: saved })),
+      }),
+      refresh: async () => {
+        title = "改題";
+        return "HTTP 503";
+      },
+    },
+    1600,
+    null,
+    {},
+  );
+  await app.press(WORK);
+  expect(app.texts()).toContain("改題");
+  expect(app.texts().join()).toContain("最新の作品情報を取得できませんでした");
+  await app.press("text:/から読む$/");
+  await app.press(TEXT);
+  saved = true;
+  await app.back();
+  expect(app.count("text:保存済み")).toBe(3);
+});
+
+test("a newer version is offered at a start, once, and again when it is asked for", async () => {
+  const asked: unknown[] = [];
+  let installed = 0;
+  const kept: Kept = {
+    newer: async (channel) => {
+      asked.push(channel);
+      return { version: "9.0.0", url: "https://example.com", canInstall: true, shell: false };
+    },
+    install: async () => {
+      installed += 1;
+    },
+  };
+  const app = await start(kept, 1600, null, {});
+  expect(app.texts()).toContain("9.0.0に更新しますか？");
+  await app.press("role:button[キャンセル]");
+  await app.wait(400);
+  const settings = JSON.parse(app.storage().settings) as Partial<Settings>;
+
+  const again = await start(kept, 1600, null, { ...settings, isPreview: true });
+  expect(again.texts()).not.toContain("9.0.0に更新しますか？");
+  await again.press("role:tab[もっと]");
+  await again.press("text:アプリについて");
+  await again.press("text:更新を確認");
+  await again.press("role:button[更新]");
+  await again.wait(400);
+  expect(installed).toBe(1);
+  expect(asked).toEqual([undefined, "preview", "preview"]);
+});
+
+test("a start tells nothing of a check that failed, and asks nobody while offline", async () => {
+  let asked = 0;
+  const kept: Kept = {
+    newer: async () => {
+      asked += 1;
+      throw new Error("no manifest");
+    },
+  };
+  const app = await start(kept, 1600, null, {});
+  expect(app.texts()).not.toContain("更新できませんでした");
+  await app.press("role:tab[もっと]");
+  await app.press("text:アプリについて");
+  await app.press("text:更新を確認");
+  await app.wait(400);
+  expect(app.texts()).toContain("更新できませんでした");
+  await start(kept, 1600, null, { isOfflineMode: true });
+  expect(asked).toBe(2);
 });
 
 test("saving every episode tells how far it is, and of those the site did not give", async () => {

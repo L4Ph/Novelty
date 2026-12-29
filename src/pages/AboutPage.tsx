@@ -7,11 +7,12 @@ import {
   Questions,
   screen,
   space,
+  SwitchRow,
   toast,
   Txt,
 } from "novelty-ui";
 import { AppPage } from "../components/AppPage";
-import { nav } from "../store";
+import { lookForUpdate, nav, settings, updateSetting, updateUnderWay } from "../store";
 
 const styles = {
   name: { ...center, gap: space.xs, paddingVertical: space.xl } satisfies ViewStyle,
@@ -98,6 +99,23 @@ export function AboutPage() {
               {`バージョン ${info.version ?? "不明"} (${info.build ?? 0})`}
             </Txt>
           </View>
+          <ListGroup title="更新">
+            <ListItem
+              title="更新を確認"
+              subtitle={updateUnderWay() ?? undefined}
+              onPress={() => {
+                void lookForUpdate(false);
+              }}
+            />
+            <SwitchRow
+              title="先行版も受け取る"
+              subtitle="正式版になる前の版も知らせます"
+              checked={settings().isPreview}
+              onChange={({ checked }) => {
+                void updateSetting("isPreview", checked);
+              }}
+            />
+          </ListGroup>
           <ListGroup title="リンク">
             <ListItem
               title="更新情報"

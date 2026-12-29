@@ -1,4 +1,4 @@
-import { computed, mount, View, type ViewStyle } from "nsh";
+import { computed, mount, untracked, View, type ViewStyle } from "nsh";
 import { NavStack } from "nsh/base";
 import { Window } from "nsh/desktop";
 import { setLocale } from "nsh/i18n";
@@ -25,7 +25,7 @@ import { LicensePage, LicensesPage } from "./src/pages/LicensesPage";
 import { ReaderPage } from "./src/pages/ReaderPage";
 import { RecoveryPage } from "./src/pages/RecoveryPage";
 import { StoragePage } from "./src/pages/StoragePage";
-import { blockingLabel, nav, start } from "./src/store";
+import { blockingLabel, lookForUpdate, nav, start } from "./src/store";
 
 setLocale("ja");
 
@@ -51,6 +51,9 @@ function App() {
       return { error: null };
     } catch (e) {
       return { error: e instanceof Error ? e.message : String(e) };
+    } finally {
+      // After a start that failed too: a newer version may be what repairs it.
+      untracked(() => void lookForUpdate(true));
     }
   });
 
