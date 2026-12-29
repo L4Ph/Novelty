@@ -1,4 +1,12 @@
-import { describe, expect, open, test, type AccessibilityNode, type App } from "nsh/test";
+import {
+  describe,
+  expect,
+  open,
+  test,
+  type AccessibilityNode,
+  type App,
+  type ClockOptions,
+} from "nsh/test";
 import vectors from "./crates/tategaki-core/tests/fixtures/lean_vectors.json";
 import type { Settings } from "./src/data";
 import licenses from "./assets/licenses.json";
@@ -51,9 +59,11 @@ const start = (
   height = 1600,
   network: Network = null,
   settings: Partial<Settings> = { isOfflineMode: true },
+  clock: ClockOptions | null = null,
 ) =>
   open("./App.tsx", {
     platform: "android",
+    clock,
     height,
     network,
     storage: { settings: JSON.stringify(settings) },
@@ -369,6 +379,72 @@ test("a ranking asks the site for its filters, and none stands in for one that f
   await app.press("カクヨム >> nth=1"); // Not in the network of this test.
   expect(app.texts()).toContain("再試行");
   expect(app.texts()).not.toContain("dailypoint 304");
+});
+
+// shortcut: headless layout knows no animated move, so which way they go is seen on a device only.
+test("a tab pushes the one shown aside, and no other passes by", async () => {
+  const app = await start({}, 1600, null, undefined, {});
+  const seen = () =>
+    ["library", "explore", "history", "more"].filter(
+      (tab) => app.viewStyle(`id:tab:${tab}`)?.opacity === 1,
+    );
+  await app.clock?.pause();
+  await app.press("role:tab[もっと]");
+  await app.clock?.runFor(64);
+  expect(seen()).toEqual(["library", "more"]);
+  await app.press("role:tab[ライブラリ]"); // Changed their mind halfway.
+  expect(seen()).toEqual(["library", "more"]);
+  await app.clock?.runFor(400);
+  expect(seen()).toEqual(["library"]);
+});
+
+test("a ranking is swiped to, fetched when it comes into view, and left where it was", async () => {
+  const asked: string[] = [];
+  const works = Array.from({ length: 15 }, (_, i) => ({ ncode: `N${i}`, title: `作${i}` }));
+  const app = await start(
+    {},
+    800,
+    {
+      [API]: ({ url }: { url: string }) => {
+        const order = /order=(\w+)/.exec(url)?.[1];
+        if (order) asked.push(order); // A work's page asks for the work alone.
+        return { body: JSON.stringify([{ allcount: 15 }, ...works]) };
+      },
+    },
+    {},
+  );
+  const explored = () => names(app).filter((name) => name.startsWith("title:explore:"));
+  await app.press("role:tab[見つける]");
+  await app.scroll("id:title:explore:narou:n0", 400);
+  const place = app.layout("id:title:explore:narou:n6")?.y;
+  await app.drag("id:title:explore:narou:n6", { x: -300, y: 0 });
+  expect(asked).toEqual(["dailypoint", "weeklypoint"]);
+  // The same works stand in both, and each has its name once.
+  expect(explored().length).toBe(new Set(explored()).size);
+  expect(app.layout("id:title:explore:narou:n0")?.y).toBeLessThan(200);
+  await app.press("role:tab[日間]");
+  await app.wait(400);
+  expect(app.layout("id:title:explore:narou:n6")?.y).toBe(place);
+  await app.press("role:tab[週間]");
+  await app.wait(400);
+  await app.press("id:title:explore:narou:n0");
+  await app.wait(400);
+  await app.back();
+  await app.wait(400);
+  await app.setViewport(600, 800); // The page turned to stays, at its new width.
+  expect(app.layout("id:title:explore:narou:n0")?.x).toBeLessThan(600);
+  expect(app.layout("id:title:explore:narou:n0")?.x).toBeGreaterThan(0);
+  await app.setViewport(390, 800);
+  await app.press("role:tab[累計]");
+  await app.wait(400);
+  expect(asked).toEqual(["dailypoint", "weeklypoint", "hyoka"]); // Not what passed by.
+  await app.press("カクヨム >> nth=1");
+  expect(app.accessibility("role:tab[日間]")?.selected).toBe(true);
+  await app.press("なろう >> nth=1");
+  expect(app.accessibility("role:tab[日間]")?.selected).toBe(true);
+  await app.press("role:tab[週間]");
+  await app.wait(400);
+  expect(asked.length).toBe(3); // All of it is at hand.
 });
 
 test("deleting is asked for first, and leaving the question deletes nothing", async () => {

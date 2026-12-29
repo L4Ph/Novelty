@@ -1,5 +1,5 @@
 import mincho from "../../assets/fonts/GenEiKoburiMin6-R.ttf";
-import { platform, token, type TextStyle, type ViewStyle } from "nsh";
+import { platform, token, type TextStyle, type TimingConfig, type ViewStyle } from "nsh";
 
 /** `share` of `front` in `back`, both `#rrggbb`. */
 export const mix = (front: string, back: string, share: number): string =>
@@ -69,6 +69,8 @@ export const type = {
 export const touchTarget = platform.os === "android" ? 48 : 44;
 
 export const motion = { instant: 120, fast: 180, base: 240, easeOut: "ease-out" } as const;
+/** A page that moves aside for the next one. */
+export const slide: TimingConfig = { duration: 320, easing: [0.2, 0.9, 0.25, 1] };
 
 export const row: ViewStyle = { flexDirection: "row", alignItems: "center" };
 export const flex1: ViewStyle = { flex: 1 };

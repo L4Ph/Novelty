@@ -9,7 +9,8 @@ happens to match, a page slipped in between that breaks the way back.
 * `step` is the app's navigation: `openWork` and `resumeWork` in
   `src/store/nav.ts`, and the pages that render the names. It takes for granted
   that a list shows a work once: the database's keys and `uniqueWorks` in
-  `src/data/catalog.ts` see to that.
+  `src/data/catalog.ts` see to that. Of the rankings side by side, only the one
+  the user looks at names its titles (`named` in `src/components/NovelTile.tsx`).
 * `names_unique`: no page ever shows a name twice.
 * `opened_thing_moves`: opening a page moves exactly the thing pressed.
 * `nothing_else_moves`: whatever happened since, no other view ever moves.

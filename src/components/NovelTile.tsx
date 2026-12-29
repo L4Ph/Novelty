@@ -47,6 +47,8 @@ const spoken = (c: Count) => [c.before, c.value, c.after, c.below].filter((p) =>
 export function NovelTile(props: {
   novel: Novel;
   place: Place;
+  /** False where the same work may stand in another list of the page: a name is there once. */
+  named?: boolean;
   rank?: number;
   inLibrary?: boolean;
   /** In place of the writer and the genre. */
@@ -63,6 +65,7 @@ export function NovelTile(props: {
     [props.novel.writer, genreName(props.novel.source, props.novel.genreId)]
       .filter((part) => part && part !== "不明")
       .join("　");
+  const name = () => (props.named === false ? undefined : titleKey(props.novel, props.place));
   const count = () => props.count ?? lengthOf(props.novel);
   return (
     <View style={styles.tile()}>
@@ -79,8 +82,8 @@ export function NovelTile(props: {
           ) : null}
           <View style={styles.names}>
             <Txt
-              testID={titleKey(props.novel, props.place)}
-              sharedBounds={titleKey(props.novel, props.place)}
+              testID={name()}
+              sharedBounds={name()}
               weight={500}
               // Works are chosen by their titles, which run long; those of the library are known.
               lines={props.place === "library" ? 2 : 3}
