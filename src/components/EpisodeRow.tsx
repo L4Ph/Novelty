@@ -17,32 +17,29 @@ import {
 import { BackHandler, Haptics } from "nsh/mobile";
 import { Txt } from "../ui/Txt";
 import { tapped } from "../ui/tapped";
+import { LANDING, PRESSED, projected, restAfter, THROWN, turnedTo, yielding } from "../ui/physics";
 import { color, divider, motion, popup, row, space } from "../ui/theme";
 
-/** A finger that rests this long, in ms, lays the episodes out as a stack. */
-const REST = 350;
-/** One that slows down for this long, in ms, has the text of the episodes there asked for. */
+/** Where a finger slows down for this long, in ms, the text of the episodes is asked for. */
 const LOOK = 150;
-/** Faster than this, in points per second, a finger turns to the next episode from wherever it is. */
-const FLICK = 300;
-/** An episode is as good as in place by then, in ms: its name leaves the text. */
-const LANDING = 400;
-const SPRING = { stiffness: 230, damping: 29 };
-/** How far a fling goes on through the stack: the speed it had, for this long, in seconds. */
-const FLING = 0.2;
 /**
  * The stack, by how many episodes away one is: where its middle is, of the screen from the screen's
  * middle, and how large it is. The next one lies over the end of this one, those before under its
  * start, their names in sight.
  */
-const AWAY = [-3, -2, -1, 0, 1, 2];
+const AWAY = [-3, -2, -1, 0, 1, 2, 3];
 const STACK = {
-  x: [-0.22, -0.19, -0.13, 0.05, 0.69, 1.33],
-  y: [-0.152, -0.08, -0.002, 0.08, 0.72, 1.36],
-  size: [0.565, 0.61, 0.655, 0.7, 0.7, 0.7],
+  x: [-0.22, -0.19, -0.13, 0.05, 0.51, 0.97, 1.43],
+  y: [-0.152, -0.08, -0.002, 0.08, 0.38, 0.68, 0.98],
+  size: [0.565, 0.61, 0.655, 0.7, 0.7, 0.7, 0.7],
 };
-/** From one episode to the next, of the screen. */
-const APART = 0.64;
+/** From one episode to the next, of the screen: what a finger has to go for each. */
+const APART = { x: 0.46, y: 0.3 };
+/** No throw goes on past so many. */
+const FAR = 8;
+
+/** Where the give of an end is worked out, in episodes past it. */
+const PAST = [0.1, 0.25, 0.5, 1];
 
 /** How tall the name of an episode stands on it. */
 const NAME = 64;
@@ -82,12 +79,6 @@ const styles = {
     paddingHorizontal: space.page,
     backgroundColor: color.bg(),
   }),
-};
-
-/** What a finger leaves an episode for: the one it was flicked to, else the nearest. */
-export const turnedTo = (from: number, at: number, velocity: number): number => {
-  if (Math.abs(velocity) > FLICK) return from - Math.sign(velocity);
-  return Math.max(from - 1, Math.min(from + 1, Math.round(at)));
 };
 
 /**
@@ -142,7 +133,7 @@ export function EpisodeRow(props: {
     rate.set(next.rate);
     shift.set(next.shift);
   };
-  const step = () => span() * (stacked() ? APART : 1);
+  const step = () => span() * (stacked() ? APART[props.axis] : 1);
   const within = (episode: number) => Math.max(1, Math.min(last(), Math.round(episode)));
   const settle = (episode: number) => {
     moved.set(0);
@@ -160,9 +151,16 @@ export function EpisodeRow(props: {
     const from = stacked() ? 1 : Math.max(1, props.episode - 1);
     const to = stacked() ? last() : Math.min(last(), props.episode + 1);
     if (from === to) return at.mul(0).add(from);
+    const first = from === 1 ? 1 : 0;
+    const end = to === last() ? 1 : 0;
     return at.interpolate({
-      inputRange: [from - 1, from, to, to + 1],
-      outputRange: [from === 1 ? 0.7 : from, from, to, to === last() ? to + 0.3 : to],
+      inputRange: [...PAST.map((x) => from - x).reverse(), from, to, ...PAST.map((x) => to + x)],
+      outputRange: [
+        ...PAST.map((x) => from - first * yielding(x)).reverse(),
+        from,
+        to,
+        ...PAST.map((x) => to + end * yielding(x)),
+      ],
     });
   });
   const place = (episode: number): ViewStyle => {
@@ -193,7 +191,7 @@ export function EpisodeRow(props: {
   const shown = computed(() => {
     if (props.still) return [props.episode];
     const from = stacked() ? Math.min(middle(), ahead()) - 3 : middle() - 1;
-    const to = stacked() ? Math.max(middle(), ahead()) + 2 : middle() + 1;
+    const to = stacked() ? Math.max(middle(), ahead()) + 3 : middle() + 1;
     const first = Math.max(1, from);
     const count = Math.max(0, Math.min(last(), to) - first + 1);
     return Array.from({ length: count }, (_, i) => first + i);
@@ -205,7 +203,7 @@ export function EpisodeRow(props: {
   };
 
   /** Moves the row to an episode, at the speed the finger left it with. */
-  const go = async (episode: number, velocity = 0) => {
+  const go = async (episode: number, velocity?: number) => {
     target = episode;
     if (Math.abs(episode - middle()) > 1) middle.set(episode);
     const to = (episode - scale.shift) / scale.rate;
@@ -215,7 +213,8 @@ export function EpisodeRow(props: {
     } else {
       named.set(1);
       const read = named.timing(0, { duration: motion.fast, delay: LANDING });
-      if (!(await moved.spring(to, { ...SPRING, velocity })).finished) return;
+      const how = velocity === undefined ? PRESSED : { ...THROWN, velocity };
+      if (!(await moved.spring(to, how)).finished) return;
       await read;
     }
     if (!drag) middle.set(target); // What comes next is made once nothing moves.
@@ -232,7 +231,7 @@ export function EpisodeRow(props: {
     ahead.set(episode);
     const to = (episode - scale.shift) / scale.rate;
     if (reduceMotion()) moved.set(to);
-    else if (!(await moved.spring(to, { ...SPRING, velocity })).finished) return;
+    else if (!(await moved.spring(to, { ...THROWN, velocity })).finished) return;
     if (drag || returning()) return;
     middle.set(episode);
     look();
@@ -246,8 +245,8 @@ export function EpisodeRow(props: {
     if (episode !== props.episode) props.onTurn(episode);
     const to = (episode - scale.shift) / scale.rate;
     if (!reduceMotion()) {
-      void moved.spring(to, SPRING);
-      void small.spring(0, SPRING);
+      void moved.spring(to, PRESSED);
+      void small.spring(0, PRESSED);
       await named.timing(0, { duration: motion.fast, delay: LANDING });
     }
     // At once: the episode opened must not leave the screen in between.
@@ -271,6 +270,9 @@ export function EpisodeRow(props: {
     from: number;
     start: number;
     last: number;
+    /** When it was there, and how fast it was before it slowed down. */
+    time: number;
+    speed: number;
     rest?: ReturnType<typeof setTimeout>;
   } | null = null;
   cleanup(() => clearTimeout(drag?.rest));
@@ -293,16 +295,16 @@ export function EpisodeRow(props: {
     props.onStack();
     Haptics.impact("light");
     if (reduceMotion()) small.set(1);
-    else void small.spring(1, SPRING);
+    else void small.spring(1, PRESSED);
   };
   const waitForRest = () => {
     if (!drag) return;
     clearTimeout(drag.rest);
-    drag.rest = setTimeout(() => void stack(), REST);
+    drag.rest = setTimeout(() => void stack(), restAfter(drag.speed));
   };
   const begin = (e: PanEvent) => {
     const start = e.origin[props.axis];
-    drag = { from: props.episode, start, last: start };
+    drag = { from: props.episode, start, last: start, time: 0, speed: 0 };
     if (stacked()) {
       drag.from = (e.value?.[props.axis] ?? 0) * scale.rate + scale.shift;
       middle.set(within(drag.from));
@@ -316,7 +318,12 @@ export function EpisodeRow(props: {
   const follow = (e: GestureResponderEvent) => {
     if (!drag) return;
     const now = props.axis === "x" ? e.pageX : e.pageY;
-    if (Math.abs(now - drag.last) < 2) return;
+    const way = Math.abs(now - drag.last);
+    if (way < 2) return;
+    const speed = (way * 1000) / Math.max(1, e.timestamp - drag.time);
+    // Its speed until just now: that of the last moves is that of the stop.
+    drag.speed = Math.max(speed, drag.speed * 0.8);
+    drag.time = e.timestamp;
     drag.last = now;
     if (!stacked()) {
       if (now > drag.start && props.episode > 1) props.onLook([props.episode - 1]);
@@ -335,7 +342,8 @@ export function EpisodeRow(props: {
     const here = (e.value?.[props.axis] ?? 0) * scale.rate + scale.shift;
     const velocity = e.velocity[props.axis];
     if (stacked()) {
-      void glide(within(here + velocity * FLING * scale.rate), velocity);
+      const thrown = Math.max(-FAR, Math.min(FAR, projected(velocity) * scale.rate));
+      void glide(within(here + thrown), velocity);
       return;
     }
     const to = e.cancelled ? props.episode : within(turnedTo(props.episode, here, velocity));

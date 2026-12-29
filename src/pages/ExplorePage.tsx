@@ -2,12 +2,11 @@ import {
   computed,
   createAnimatedValue,
   reduceMotion,
-  Scroll,
   signal,
   untracked,
   View,
   windowSize,
-  type ScrollRef,
+  type PanEvent,
   type ViewStyle,
 } from "nsh";
 import { CloudSlash, MagnifyingGlass, SlidersHorizontal } from "nsh-icon-phosphor";
@@ -19,10 +18,15 @@ import { SiteTabs } from "../components/SiteTabs";
 import { Button, IconButton } from "../ui/Button";
 import { EmptyState } from "../ui/EmptyState";
 import { Tabs } from "../ui/Tabs";
-import { flex1, row, screen } from "../ui/theme";
+import { PRESSED, THROWN, turnedTo, yielding } from "../ui/physics";
+import { flex1, screen } from "../ui/theme";
 import { libraryRevision, settings } from "../store";
 
-const styles = { pages: { ...row, flexGrow: 1, alignItems: "stretch" } as ViewStyle };
+const styles = {
+  window: { ...flex1, overflow: "hidden" } as ViewStyle,
+  /** They lie on one another, each moved to its place. */
+  page: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0 } as ViewStyle,
+};
 
 export function ExplorePage(props: { active: boolean; onOpenLibrary: () => void }) {
   const source = signal<data.Source>("narou");
@@ -67,31 +71,44 @@ export function ExplorePage(props: { active: boolean; onOpenLibrary: () => void 
   /** The ranking the user looks at. */
   const current = signal(0);
   const width = signal(untracked(windowSize).width);
-  const scroll = createAnimatedValue(0);
-  let pager: ScrollRef | null = null;
-  /** On the way to a tab that was pressed: what passes by is not looked at. */
-  let passing = false;
-  const arrive = () => {
-    passing = false;
-  };
+  /** Where the finger took the rankings: to the left, for the next. */
+  const moved = createAnimatedValue(0);
+  /** How far along they are, giving a little past either end. */
+  const along = computed(() => {
+    const end = rankings().length - 1;
+    const past = [0.1, 0.25, 0.5, 1];
+    return moved.interpolate({
+      inputRange: [...past.map((x) => -end - x).reverse(), -end, 0, ...past].map(
+        (at) => at * width(),
+      ),
+      outputRange: [
+        ...past.map((x) => end + yielding(x)).reverse(),
+        end,
+        0,
+        ...past.map((x) => -yielding(x)),
+      ].map((at) => at * width()),
+    });
+  });
 
   const look = (...at: number[]) => {
     const fresh = rankings().filter(({ key }, i) => at.includes(i) && !(key in asked()));
     if (fresh.length === 0) return;
     asked.update((old) => ({ ...old, ...Object.fromEntries(fresh.map(({ key }) => [key, 1])) }));
   };
-  const goTo = (i: number, animated: boolean) => {
-    passing = true;
+  /** Brings a ranking in, from where the finger left it if one did. What passes by is not fetched. */
+  const goTo = (i: number, how: Parameters<typeof moved.spring>[1] | null) => {
     look(current(), i);
     current.set(i);
-    pager?.scrollTo({ x: i * width(), animated });
+    if (how === null || reduceMotion()) moved.set(-i * width());
+    else void moved.spring(-i * width(), how);
   };
-  const scrolledTo = (x: number) => {
-    if (passing) return;
-    const at = Math.max(0, Math.min(rankings().length - 1, x / width()));
-    // At rest it is a hair beside the page: widths are not whole.
-    look(current(), Math.floor(at + 0.01), Math.ceil(at - 0.01));
-    current.set(Math.round(at));
+  const begin = (e: PanEvent) => look(current() - Math.sign(e.translation.x || e.velocity.x));
+  const end = (e: PanEvent) => {
+    const velocity = e.velocity.x;
+    const to = e.cancelled
+      ? current()
+      : turnedTo(current(), -(e.value?.x ?? 0) / width(), velocity);
+    goTo(Math.max(0, Math.min(rankings().length - 1, to)), { ...THROWN, velocity });
   };
 
   const libSet = computed(async () => {
@@ -109,7 +126,7 @@ export function ExplorePage(props: { active: boolean; onOpenLibrary: () => void 
     source.set(next);
     onlyOngoing.set(false);
     genreId.set("");
-    goTo(0, false);
+    goTo(0, null);
   };
 
   return (
@@ -156,10 +173,10 @@ export function ExplorePage(props: { active: boolean; onOpenLibrary: () => void 
             onChange={(id) =>
               goTo(
                 rankings().findIndex((ranking) => ranking.id === id),
-                !reduceMotion(),
+                PRESSED,
               )
             }
-            pages={{ scroll, width: width() }}
+            pages={{ along: along(), width: width() }}
           />
           <FilterPanel
             open={filterOpen()}
@@ -172,53 +189,53 @@ export function ExplorePage(props: { active: boolean; onOpenLibrary: () => void 
               genreId.set(genre);
             }}
           />
-          <Scroll
-            ref={(node: ScrollRef) => {
-              pager = node;
-            }}
-            horizontal
-            pagingEnabled
-            disableIntervalMomentum
-            scrollbar={false}
-            style={flex1}
-            contentOffset={{ x: untracked(current) * untracked(width) }}
-            scrollValue={scroll}
+          <View
+            style={styles.window}
             onLayout={({ bounds }) => {
               if (bounds.size.width === width()) return;
               width.set(bounds.size.width);
-              goTo(current(), false);
+              goTo(current(), null);
             }}
-            onScroll={(e) => scrolledTo(e.offset.x)}
-            onScrollDragStart={arrive}
-            onScrollEnd={arrive}
+            pan={{ x: moved }}
+            onPanStart={begin}
+            onPanEnd={end}
           >
-            <View style={styles.pages}>
-              <Each of={rankings()} key={(ranking) => ranking.key}>
-                {(ranking, i) => (
-                  <View
-                    style={{ width: width() }}
-                    accessibilityElementsHidden={i() !== current()}
-                    importantForAccessibility={i() === current() ? "auto" : "no-hide-descendants"}
-                  >
-                    <If when={i() === current() || asked()[ranking().key] !== undefined}>
-                      <RankingList
-                        pages={asked()[ranking().key] ?? 1}
-                        load={ranking().load}
-                        onLoadMore={() =>
-                          asked.update((old) => ({
-                            ...old,
-                            [ranking().key]: (old[ranking().key] ?? 1) + 1,
-                          }))
-                        }
-                        current={i() === current()}
-                        inLibrary={(n) => libSet()?.has(`${n.source}:${n.workId}`) ?? false}
-                      />
-                    </If>
-                  </View>
-                )}
-              </Each>
-            </View>
-          </Scroll>
+            <Each of={rankings()} key={(ranking) => ranking.key}>
+              {(ranking, i) => (
+                <View
+                  style={[
+                    styles.page,
+                    {
+                      translate: [
+                        along()
+                          .mul(-1)
+                          .add(i() * width()),
+                        0,
+                      ],
+                      pointerEvents: i() === current() ? "auto" : "none",
+                    },
+                  ]}
+                  accessibilityElementsHidden={i() !== current()}
+                  importantForAccessibility={i() === current() ? "auto" : "no-hide-descendants"}
+                >
+                  <If when={i() === current() || asked()[ranking().key] !== undefined}>
+                    <RankingList
+                      pages={asked()[ranking().key] ?? 1}
+                      load={ranking().load}
+                      onLoadMore={() =>
+                        asked.update((old) => ({
+                          ...old,
+                          [ranking().key]: (old[ranking().key] ?? 1) + 1,
+                        }))
+                      }
+                      current={i() === current()}
+                      inLibrary={(n) => libSet()?.has(`${n.source}:${n.workId}`) ?? false}
+                    />
+                  </If>
+                </View>
+              )}
+            </Each>
+          </View>
         </View>
       </If>
     </View>

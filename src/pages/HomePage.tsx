@@ -20,7 +20,8 @@ import {
 import { AppPage } from "../components/AppPage";
 import { nav } from "../store";
 import { TabBar } from "../ui/TabBar";
-import { flex1, slide } from "../ui/theme";
+import { PRESSED } from "../ui/physics";
+import { flex1 } from "../ui/theme";
 import { ExplorePage } from "./ExplorePage";
 import { HistoryPage } from "./HistoryPage";
 import { LibraryPage } from "./LibraryPage";
@@ -73,8 +74,8 @@ export function HomePage() {
     // One that is still leaving turns back from where it is.
     if (leaving() !== next) aside[next].set(width);
     leaving.set(from);
-    void aside[from].timing(-width, slide);
-    void aside[next].timing(0, slide).then(({ finished }) => {
+    void aside[from].spring(-width, PRESSED);
+    void aside[next].spring(0, PRESSED).then(({ finished }) => {
       if (finished) leaving.set(null);
     });
   };

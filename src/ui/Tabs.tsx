@@ -1,12 +1,4 @@
-import {
-  effect,
-  Scroll,
-  signal,
-  View,
-  type AnimatedValue,
-  type ViewRef,
-  type ViewStyle,
-} from "nsh";
+import { effect, Scroll, signal, View, type AnimatedNode, type ViewRef, type ViewStyle } from "nsh";
 import { Tab, Tabs as BaseTabs } from "nsh/base";
 import { Txt } from "./Txt";
 import { center, color, divider, focusRing, pressed, row, space, touchTarget } from "./theme";
@@ -32,8 +24,8 @@ export function Tabs(props: {
   value: string;
   options: { value: string; label: string }[];
   onChange: (value: string) => void;
-  /** What the tabs stand for lies side by side, each `width` wide: the line goes with its scroll. */
-  pages?: { scroll: AnimatedValue; width: number };
+  /** What the tabs stand for lies side by side, each `width` wide: the line goes with how far `along` they are. */
+  pages?: { along: AnimatedNode; width: number };
 }) {
   const frames = signal<{ x: number; width: number }[]>([]);
   const measure = (i: number, x: number, width: number) =>
@@ -47,9 +39,9 @@ export function Tabs(props: {
   const line = (): ViewStyle => {
     const at = props.options.map((_, i) => frames()[i]);
     if (!props.pages || !at.every((frame) => frame?.width > 0)) return { opacity: 0 };
-    const { scroll, width } = props.pages;
+    const { along, width } = props.pages;
     const inputRange = at.map((_, i) => i * width);
-    const follow = (outputRange: number[]) => scroll.interpolate({ inputRange, outputRange });
+    const follow = (outputRange: number[]) => along.interpolate({ inputRange, outputRange });
     return {
       ...styles.line(),
       position: "absolute",

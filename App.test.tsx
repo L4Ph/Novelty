@@ -397,7 +397,7 @@ test("a tab pushes the one shown aside, and no other passes by", async () => {
   expect(seen()).toEqual(["library", "more"]);
   await app.press("role:tab[ライブラリ]"); // Changed their mind halfway.
   expect(seen()).toEqual(["library", "more"]);
-  await app.clock?.runFor(400);
+  await app.clock?.runFor(1500); // A spring has no end to wait for, but it is long there.
   expect(seen()).toEqual(["library"]);
 });
 
@@ -636,11 +636,18 @@ test("reading on goes back to the page turned to, and the next episode starts at
   expect(app.count("id:reading >> label:/第2話。ページ 3 /")).toBe(1);
 });
 
-test("an episode is left for the next by a flick, or past the middle of the screen", async () => {
-  const { turnedTo } = await import("./src/components/EpisodeRow");
+test("a finger is followed by how it moves", async () => {
+  const { projected, restAfter, turnedTo, yielding } = await import("./src/ui/physics");
   expect([turnedTo(5, 5.4, 0), turnedTo(5, 5.6, 0), turnedTo(5, 4.4, -100)]).toEqual([5, 6, 4]);
   // The finger goes back: a flick up or to the left is to the next.
   expect([turnedTo(5, 5.1, -900), turnedTo(5, 4.9, 900), turnedTo(5, 5.4, 900)]).toEqual([6, 4, 4]);
+  // As far as a scroll view of iOS coasts: about half of what a second would take it.
+  expect(Math.round(projected(1000))).toBe(499);
+  // Always a little further, and never as far as the finger.
+  expect(yielding(0)).toBe(0);
+  expect(yielding(1) > yielding(0.5) && yielding(1) < 0.5).toBe(true);
+  // The harder it stops, the sooner it is known to have.
+  expect([restAfter(0), restAfter(200), restAfter(2000)]).toEqual([320, 240, 120]);
 });
 
 test("a finger that rests on the way makes a stack of the episodes, which stays until one is pressed", async () => {

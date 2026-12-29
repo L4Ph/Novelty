@@ -1,6 +1,7 @@
 import {
   Clipboard,
   computed,
+  createMotion,
   effect,
   List,
   safeAreaInsets,
@@ -177,6 +178,12 @@ export function DetailPage(props: {
 }) {
   const insets = safeAreaInsets();
   const storyExpanded = signal(false);
+  /** The title comes in alone, while the page below is still seen: nothing shows through the rest. */
+  const rest = createMotion({
+    enter: { keyframes: [{ opacity: 0 }, { opacity: 1 }] },
+    delay: 120,
+    duration: motion.instant,
+  });
 
   const refresh = computed(async () => {
     const src = props.source;
@@ -335,7 +342,10 @@ export function DetailPage(props: {
   const isShort = () => novel()?.novelType === 2;
   const totalEpisodes = () => novel()?.generalAllNo ?? 0;
   const episodes = () => detail()?.episodes ?? [];
-  const hasMoreEpisodes = () => !isShort() && episodes().length < totalEpisodes();
+  const hasMoreEpisodes = () =>
+    !isShort() &&
+    episodes().length < totalEpisodes() &&
+    !(episodes().length === 0 && refreshPending());
   /** Where the user stopped; unset when nothing is read. */
   const place = computed(() => {
     nav.routes(); // Coming back from the reader, the place is another.
@@ -604,14 +614,16 @@ export function DetailPage(props: {
                   >
                     {title()}
                   </Txt>
-                  {byline()}
+                  <View style={{ opacity: rest.opacity }}>{byline()}</View>
                 </View>
               </View>
-              {notices()}
-              {body()}
+              <View style={{ opacity: rest.opacity }}>
+                {notices()}
+                {body()}
+              </View>
               {initialLoading() ? <Loading /> : null}
               {ready() && !isShort() ? (
-                <View style={styles.contents()}>
+                <View style={[styles.contents(), { opacity: rest.opacity }]}>
                   <Txt role="header" accessibilityLevel={2} weight={600} style={flex1}>
                     目次
                   </Txt>
@@ -639,19 +651,21 @@ export function DetailPage(props: {
           }
         >
           {(e: () => data.EpisodeMeta) => (
-            <EpisodeRow
-              episode={e()}
-              sharedKey={episodeKey(props, e().index)}
-              passed={e().index < (place()?.episode ?? 1)}
-              next={isNext(e())}
-              onDownload={() => {
-                void downloadOne(e());
-              }}
-              onRemove={() => {
-                void removeOne(e());
-              }}
-              onRead={() => read(e().index)}
-            />
+            <View style={{ opacity: rest.opacity }}>
+              <EpisodeRow
+                episode={e()}
+                sharedKey={episodeKey(props, e().index)}
+                passed={e().index < (place()?.episode ?? 1)}
+                next={isNext(e())}
+                onDownload={() => {
+                  void downloadOne(e());
+                }}
+                onRemove={() => {
+                  void removeOne(e());
+                }}
+                onRead={() => read(e().index)}
+              />
+            </View>
           )}
         </List>
       </If>
