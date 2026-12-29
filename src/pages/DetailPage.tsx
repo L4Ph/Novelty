@@ -466,13 +466,7 @@ export function DetailPage(props: {
           onPress={readOn}
         />
         <View style={styles.actions}>
-          <BarAction
-            label={d?.inLibrary === true ? "追加済み" : "ライブラリに追加"}
-            icon={d?.inLibrary === true ? "heartFill" : "heart"}
-            onPress={() => {
-              void toggleLibrary();
-            }}
-          />
+          {/* The one of more use is at the right, as in a dialog. */}
           <BarAction
             label={saving() ? "保存を停止" : "すべて保存"}
             icon={saving() ? "x" : "downloadSimple"}
@@ -485,6 +479,13 @@ export function DetailPage(props: {
               } else {
                 void saveAll();
               }
+            }}
+          />
+          <BarAction
+            label={d?.inLibrary === true ? "追加済み" : "ライブラリに追加"}
+            icon={d?.inLibrary === true ? "heartFill" : "heart"}
+            onPress={() => {
+              void toggleLibrary();
             }}
           />
         </View>
