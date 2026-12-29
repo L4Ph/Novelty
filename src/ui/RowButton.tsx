@@ -1,8 +1,7 @@
-import { type JSX, type StyleProp, type ViewStyle } from "nsh";
-import { Button as BaseButton } from "nsh/base";
-import { focusRing, pressed } from "./theme";
+import { View, type JSX, type StyleProp, type ViewStyle } from "nsh";
+import { focusRing, pressed, touchTarget } from "./theme";
 
-/** A full-width row to press. */
+/** A full-width row to press. Android calls it a press wherever the finger leaves the row, so a swipe along it is told apart here. */
 export function RowButton(props: {
   onPress: () => void;
   children?: JSX.Element;
@@ -11,11 +10,19 @@ export function RowButton(props: {
   disabled?: boolean;
   link?: boolean;
 }) {
+  let from: { x: number; y: number } | null = null;
   return (
-    <BaseButton
-      onPress={props.onPress}
+    <View
+      onTouchStart={(e) => {
+        from = { x: e.pageX, y: e.pageY };
+      }}
+      onPress={({ clickCount, pagePosition: to }) => {
+        const swiped = from && Math.hypot(to.x - from.x, to.y - from.y) > touchTarget / 2;
+        // A key or a screen reader presses without a finger: 0 clicks.
+        if (clickCount === 0 || !swiped) props.onPress();
+      }}
       disabled={props.disabled === true}
-      role={props.link === true ? "link" : undefined}
+      role={props.link === true ? "link" : "button"}
       accessibilityLabel={props.accessibilityLabel}
       style={props.style}
       activeStyle={pressed()}
@@ -23,6 +30,6 @@ export function RowButton(props: {
       disabledStyle={{ opacity: 0.4 }}
     >
       {props.children}
-    </BaseButton>
+    </View>
   );
 }
