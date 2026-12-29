@@ -9,8 +9,6 @@ export function AppPage(props: {
   title: string;
   children?: JSX.Element;
   headerVisible?: boolean;
-  /** The header lies over the page instead of pushing it down. */
-  headerOver?: boolean;
   headerRight?: JSX.Element;
   headerTitle?: JSX.Element;
   statusBarHidden?: boolean;
@@ -40,7 +38,6 @@ export function AppPage(props: {
       }
       headerRight={props.headerRight}
       headerVisible={props.headerVisible}
-      headerTransparent={props.headerOver}
       headerStyle={{
         backgroundColor: color.bg(),
         color: color.fg(),

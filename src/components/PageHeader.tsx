@@ -16,7 +16,7 @@ const styles = {
   tab: { ...row, minHeight: 56, paddingHorizontal: space.page } as ViewStyle,
 };
 
-/** Header slot shown on desktops and the web (mobile uses the system header). */
+/** The header of desktops and the web, and of the reader (mobile uses the system header elsewhere). */
 export function PageHeader(props: { title: string; headerRight?: JSX.Element }) {
   return (
     <View style={styles.bar()}>

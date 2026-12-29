@@ -1,7 +1,56 @@
-//! Where each work was left, for reading on while the app is open.
+//! An episode's text, and where each work was left, for reading on while the app is open.
 
+import * as data from "../data";
 import type { Novel } from "../data";
+import { invalidateDownloads } from "./revisions";
 import type { WorkId } from "./nav";
+
+export interface EpisodeText {
+  episode: number;
+  novel: data.Novel | null;
+  episodes: data.EpisodeMeta[];
+  content: string;
+  error: data.AppError | null;
+  /** Why the text is an older one. */
+  fallback: string | null;
+}
+
+/** The text of an episode, saved or asked for, with the part of the table of contents it is in. */
+export async function loadEpisode(
+  { source, workId }: WorkId,
+  episode: number,
+  settings: data.Settings,
+): Promise<EpisodeText> {
+  let d = await data.novelDetail(source, workId);
+  if (!settings.isOfflineMode && d.novel && !d.episodes.some((e) => e.index === episode)) {
+    try {
+      await data.saveToc(
+        source,
+        workId,
+        await data.fetchTocPage(source, workId, data.tocPageOf(episode), d.novel),
+      );
+      d = await data.novelDetail(source, workId);
+      invalidateDownloads();
+    } catch (e) {
+      console.log("toc failed", e); // The number alone still finds most bodies.
+    }
+  }
+  const text = { episode, novel: d.novel, episodes: d.episodes };
+  const meta = d.episodes.find((e) => e.index === episode) ?? { index: episode };
+  try {
+    const { hybrid, fallback } = await data.loadEpisodeContent(
+      source,
+      workId,
+      meta,
+      d.novel,
+      settings,
+    );
+    return { ...text, content: hybrid, error: null, fallback: fallback ?? null };
+  } catch (e) {
+    const error = data.toAppError(e, "本文を読み込めませんでした");
+    return { ...text, content: "", error, fallback: null };
+  }
+}
 
 const left: Record<string, { episode: number; read: number } | undefined> = {};
 

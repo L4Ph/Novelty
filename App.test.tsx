@@ -86,6 +86,9 @@ const start = (
     },
   });
 
+/** The text of the episode being read; its neighbors are beside the screen. */
+const TEXT = "id:reading >> label:/本文$/";
+
 /** The names of src/store/nav.ts on screen. */
 const names = (app: App): string[] => {
   const out: string[] = [];
@@ -130,7 +133,7 @@ const take = async (app: App, step: Step) => {
       return app.press(`id:${row.replace(/\d+$/, `${step.episode}`)} >> role:button >> nth=0`);
     }
     case "turn":
-      return app.drag("label:/本文$/", { x: -80, y: 0 });
+      return app.drag(TEXT, { x: -80, y: 0 });
     case "settle":
       return app.wait(700); // The app does it by itself, once the reader has come in.
     case "downloads":
@@ -223,7 +226,7 @@ const SCREENS: Record<string, string[]> = {
   more: tab("もっと"),
   detail: [WORK],
   "detail menu": [WORK, `hold:id:episode:${WORKS[0]}:1`],
-  reader: [WORK, "text:/から読む$/", "label:/本文$/"],
+  reader: [WORK, "text:/から読む$/", TEXT],
   search: ["検索 >> nth=0"],
   downloads: tab("もっと", "text:保存した作品"),
   "reading settings": tab("もっと", "text:閲覧設定"),
@@ -263,8 +266,8 @@ const SLOPPED = new Set([36, 42]);
 /** Words the screens gave up: one thing has one word (未読, 既読, 保存, バックアップ, 復元, 話, 履歴). */
 const RETIRED =
   /残り|読了|最新まで|ダウンロード|エクスポート|インポート|エピソード|閲覧履歴|失敗しました/;
-/** All that is small and yet stands at the left: whose works are shown, and a name to press. */
-const AT_LEFT = new Set(["すべて", "なろう", "カクヨム", "作者"]);
+/** All that is small and yet stands at the left: whose works are shown, a name to press, and the way back. */
+const AT_LEFT = new Set(["すべて", "なろう", "カクヨム", "作者", "戻る"]);
 
 const rolesOf = (node: AccessibilityNode): Set<string> =>
   new Set([
@@ -481,6 +484,7 @@ test("a search opens over the tab, its results take the list's place, and back i
 
 test("reading goes on past the part of the table of contents that is saved", async () => {
   const asked: string[] = [];
+  const read: unknown[] = [];
   const page = ({ url }: { url: string }) => {
     asked.push(url.replace("https://ncode.syosetu.com/n1/", ""));
     return { body: '<div class="p-novel__text">本文</div>' };
@@ -495,15 +499,22 @@ test("reading goes on past the part of the table of contents that is saved", asy
         JSON.stringify({ content: episode === 100 ? '{"txt":"本文","rb":[]}' : null }),
       "Db.setToc": async () => null,
       "Db.saveEpisode": async () => null,
+      "Db.addHistory": async (_source, _workId, episode) => void read.push(episode),
     },
     1600,
     { "https://ncode.syosetu.com/n1/*": page },
     {},
   );
   await readOn(app);
-  await app.drag("label:/本文$/", { x: -80, y: 0 });
-  expect(asked).toEqual(["?p=2", "101/"]);
-  await app.drag("label:/本文$/", { x: -80, y: 0 }); // The last there is.
+  await app.wait(400);
+  expect(asked).toEqual(["?p=2", "101/"]); // The next one is there before the finger is.
+  expect(read).toEqual([100]);
+  await app.drag(TEXT, { x: -80, y: 0 });
+  await app.wait(700);
+  expect(read).toEqual([100, 101]);
+  await app.drag(TEXT, { x: -80, y: 0 }); // The last there is.
+  await app.wait(700);
+  expect(app.count("id:reading >> label:第101話。本文")).toBe(1);
   expect(asked.length).toBe(2);
 });
 
@@ -522,12 +533,12 @@ for (const vertical of [true, false]) {
     await app.wait(700);
     const screen = vertical ? 390 : 800;
     const drawn = () => {
-      const at = app.layout("label:/本文$/") ?? { x: 0, y: 0, width: 0, height: 0 };
+      const at = app.layout(TEXT) ?? { x: 0, y: 0, width: 0, height: 0 };
       return vertical ? [at.x, at.x + at.width] : [at.y, at.y + at.height];
     };
     // Columns start at the right, rows at the top.
     expect(drawn()).toEqual(vertical ? [-3 * screen, screen] : [0, 4 * screen]);
-    await app.scroll("label:/本文$/", vertical ? -1300 : 2600); // Past what was drawn at first.
+    await app.scroll(TEXT, vertical ? -1300 : 2600); // Past what was drawn at first.
     const [from, to] = drawn();
     expect({ size: to - from, before: from <= 0, after: to >= screen }).toEqual({
       size: 4 * screen,
@@ -557,16 +568,53 @@ test("reading on goes back to the page turned to, and the next episode starts at
     null,
     { isVertical: true, isPageFlip: true, isOfflineMode: true },
   );
-  const turn = (x: number, y: number) => app.drag("label:/ページ/", { x, y });
+  const turn = (x: number, y: number) => app.drag("id:reading >> label:/ページ/", { x, y });
   await readOn(app);
-  await turn(80, 0);
-  await turn(80, 0);
+  await app.scroll("id:reading >> label:/ページ/", -780); // Pages are turned to the right.
   expect(app.count("label:/第2話。ページ 3 /")).toBe(1);
   await app.back();
   await app.press("text:/から読む$/");
   expect(app.count("label:/第2話。ページ 3 /")).toBe(1);
   await turn(0, -80);
-  expect(app.count("label:/第3話。ページ 1 /")).toBe(1);
+  expect(app.count("id:reading >> label:/第3話。ページ 1 /")).toBe(1);
+  await app.wait(700);
+  await turn(0, 80);
+  await app.wait(700);
+  expect(app.count("id:reading >> label:/第2話。ページ 3 /")).toBe(1);
+});
+
+test("an episode is left for the next by a flick, or past the middle of the screen", async () => {
+  const { turnedTo } = await import("./src/components/EpisodeRow");
+  expect([turnedTo(5, 5.4, 0), turnedTo(5, 5.6, 0), turnedTo(5, 4.4, -100)]).toEqual([5, 6, 4]);
+  // The finger goes back: a flick up or to the left is to the next.
+  expect([turnedTo(5, 5.1, -900), turnedTo(5, 4.9, 900), turnedTo(5, 5.4, 900)]).toEqual([6, 4, 4]);
+});
+
+test("a finger that rests on the way sees the episodes side by side, and one that lifts reads", async () => {
+  const work = { ...novel(0), generalAllNo: 9 };
+  const app = await start(
+    { "Db.novel": async () => JSON.stringify({ ...detail("narou", "n1"), novel: work }) },
+    800,
+  );
+  await readOn(app);
+  await app.wait(700);
+  const lift = async () => {
+    await app.drop();
+    await app.wait(1500);
+    // It fills the screen again.
+    expect(app.layout("id:reading")).toMatchObject({ x: 0, y: 0, width: 390, height: 800 });
+    expect(app.count("続き")).toBe(0);
+  };
+  await app.dragAndHold(TEXT, { x: -80 });
+  expect(app.count("続き")).toBe(0);
+  await app.wait(1000);
+  expect(app.texts()).toEqual(["第1話", "第2話", "続き", "第3話", "第4話", "第2話"]);
+  await lift();
+  expect(app.count("id:reading >> label:/^第2話/")).toBe(1);
+  await app.dragAndHold(TEXT, { x: -250 });
+  await app.wait(1000);
+  await lift();
+  expect(app.count("id:reading >> label:/^第3話/")).toBe(1);
 });
 
 test("a table of contents is asked for from its first gap", async () => {
