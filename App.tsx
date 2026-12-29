@@ -3,7 +3,7 @@ import { NavStack } from "nsh/base";
 import { Window } from "nsh/desktop";
 import { setLocale } from "nsh/i18n";
 import "./assets/fonts/NotoSansJP.ttf";
-import * as data from "./src/data";
+import { Db } from "novelty-native";
 import { AboutPage } from "./src/pages/AboutPage";
 import { AppearanceSettingsPage, ReaderSettingsPage } from "./src/pages/SettingsPages";
 import { AuthorPage } from "./src/pages/AuthorPage";
@@ -17,6 +17,7 @@ import { RecoveryPage } from "./src/pages/RecoveryPage";
 import { StoragePage } from "./src/pages/StoragePage";
 import { BlockingDialog, DialogHost } from "./src/ui/Dialog";
 import { Loading } from "./src/ui/Loading";
+import { TAB_BAR } from "./src/ui/TabBar";
 import { ToastViewport } from "./src/ui/Toast";
 import { Txt } from "./src/ui/Txt";
 import { center, flex1, screen, space } from "./src/ui/theme";
@@ -49,11 +50,11 @@ function Splash() {
 function App() {
   const boot = computed(async () => {
     try {
-      await data.openDatabase();
+      await Db.open();
       await bootstrap();
       return { error: null as string | null };
     } catch (e) {
-      const report = data.migrationError() ?? (e instanceof Error ? e.message : String(e));
+      const report = Db.migrationError() ?? (e instanceof Error ? e.message : String(e));
       return { error: report };
     }
   });
@@ -84,7 +85,6 @@ function App() {
                     workId={route.workId}
                     title={route.title}
                     place={route.place}
-                    novel={route.novel}
                   />
                 );
               case "reader":
@@ -120,7 +120,7 @@ function App() {
       </If>
       <DialogHost />
       <BlockingDialog label={blockingLabel()} />
-      <ToastViewport entries={toastEntries()} />
+      <ToastViewport entries={toastEntries()} above={nav.routes().length === 1 ? TAB_BAR : 0} />
     </View>
   );
 }

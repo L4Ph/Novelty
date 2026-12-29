@@ -156,7 +156,10 @@ export function GalleryPage() {
             <RadioRows label="1つ選ぶ" value={choice()} onChange={choice.set} options={choices} />
           </ListGroup>
           <ListGroup title="行">
-            <HoldMenu trigger={<ListItem title="長押しで開く" icon={BookOpen} onPress={none} />}>
+            <HoldMenu
+              title="行の名前"
+              trigger={<ListItem title="長押しで開く" icon={BookOpen} onPress={none} />}
+            >
               <MenuItem label="保存" icon={DownloadSimple} onSelect={none} />
               <MenuItem label="削除" icon={Trash} destructive onSelect={none} />
             </HoldMenu>

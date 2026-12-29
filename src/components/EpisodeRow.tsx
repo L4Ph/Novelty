@@ -244,6 +244,7 @@ export function EpisodeRow(props: {
     target = episode;
     ahead.set(episode);
     if (episode !== props.episode) props.onTurn(episode);
+    else props.onLook([episode]); // The stack may have gone so far that it was let go.
     const to = (episode - scale.shift) / scale.rate;
     if (!reduceMotion()) {
       void moved.spring(to, PRESSED);

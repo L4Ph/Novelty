@@ -1,4 +1,5 @@
 import { announce, Clipboard, Scroll, View, type ViewStyle } from "nsh";
+import { Db } from "novelty-native";
 import * as data from "../data";
 import { Button } from "../ui/Button";
 import { showAlert, showError } from "../ui/Dialog";
@@ -27,7 +28,7 @@ export function RecoveryPage(props: { report: string; onRetry: () => void }) {
   const exportDirect = async () => {
     setBlocking("バックアップを作っています…");
     try {
-      const saved = await data.backupExportDirect(backupName());
+      const saved = await Db.backupExportDirect(backupName());
       setBlocking(null);
       if (saved === null || saved === undefined) {
         toast("バックアップをキャンセルしました");
@@ -42,7 +43,7 @@ export function RecoveryPage(props: { report: string; onRetry: () => void }) {
   };
 
   const copyReportPath = () => {
-    const path = data.errorReportPath();
+    const path = Db.errorReportPath();
     if (!path) {
       toast("エラーレポートが見つかりませんでした", "error");
       return;

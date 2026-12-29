@@ -1,5 +1,6 @@
 import { computed, List, safeAreaInsets, View } from "nsh";
 import { MagnifyingGlass, WarningCircle } from "nsh-icon-phosphor";
+import { Shelf } from "novelty-native";
 import * as data from "../data";
 import { AppPage } from "../components/AppPage";
 import { NovelTile } from "../components/NovelTile";
@@ -8,23 +9,16 @@ import { EmptyState } from "../ui/EmptyState";
 import { Loading } from "../ui/Loading";
 import { Txt } from "../ui/Txt";
 import { flex1, middle, space } from "../ui/theme";
-import { libraryRevision, settings } from "../store";
+import { createMarks, settings } from "../store";
 
 export function AuthorPage(props: { userId: number }) {
   const insets = safeAreaInsets();
   const result = computed(async () => {
-    libraryRevision();
-    if (settings().isOfflineMode) {
-      throw new data.OfflineError();
-    }
-    return await data.fetchAuthorNovels(props.userId);
+    if (settings().isOfflineMode) throw new Error("オフライン");
+    return await Shelf.author(props.userId);
   });
 
-  const libKeys = computed(async () => {
-    libraryRevision();
-    const all = await data.library();
-    return new Set(all.map((n) => `${n.source}:${n.workId}`));
-  });
+  const inLibrary = createMarks();
 
   const title = () => {
     const list = result();
@@ -72,11 +66,7 @@ export function AuthorPage(props: { userId: number }) {
             }
           >
             {(n: () => data.Novel) => (
-              <NovelTile
-                novel={n()}
-                place="author"
-                inLibrary={libKeys()?.has(`${n().source}:${n().workId}`) ?? false}
-              />
+              <NovelTile novel={n()} place="author" inLibrary={inLibrary(n())} />
             )}
           </List>
         </If>

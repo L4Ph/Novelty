@@ -16,15 +16,7 @@ export interface WorkId {
 
 export type Route =
   | { name: "home" }
-  /** `novel` is what the list it was opened from knows. */
-  | {
-      name: "detail";
-      source: Source;
-      workId: string;
-      title: string;
-      place: Place;
-      novel?: Novel;
-    }
+  | { name: "detail"; source: Source; workId: string; title: string; place: Place }
   /** `place` is unset when the episode was opened from its row. */
   | { name: "reader"; source: Source; workId: string; episode: number; place?: Place }
   | { name: "author"; userId: number }
@@ -47,23 +39,22 @@ export const episodeKey = (work: WorkId, episode: number): string =>
 
 type TitledWork = WorkId & { title?: string | null };
 
-const detailRoute = (work: TitledWork, place: Place, novel?: Novel): Route => ({
+const detailRoute = (work: TitledWork, place: Place): Route => ({
   name: "detail",
   source: work.source,
   workId: work.workId,
   title: work.title ?? "タイトルなし",
   place,
-  novel,
 });
 
 /** Opens a work's page from its title at `place`. */
-export const openWork = (work: TitledWork, place: Place, novel?: Novel): void =>
-  nav.push(detailRoute(work, place, novel));
+export const openWork = (work: TitledWork, place: Place): void =>
+  nav.push(detailRoute(work, place));
 
 /** Opens the episode the user stopped at, or the work's page when there is none. */
 export function resumeWork(novel: Novel, place: Place): void {
   if (!novel.lastEpisodeId) {
-    openWork(novel, place, novel);
+    openWork(novel, place);
     return;
   }
   const reader: Route = {
@@ -80,11 +71,7 @@ export function resumeWork(novel: Novel, place: Place): void {
     const routes = nav.routes();
     const at = routes.indexOf(reader);
     if (at > 0) {
-      nav.setRoutes([
-        ...routes.slice(0, at),
-        detailRoute(novel, place, novel),
-        ...routes.slice(at),
-      ]);
+      nav.setRoutes([...routes.slice(0, at), detailRoute(novel, place), ...routes.slice(at)]);
     }
   }, 600);
 }

@@ -1431,12 +1431,16 @@ dependencies = [
 name = "novelty-native"
 version = "0.1.0"
 dependencies = [
+ "futures-util",
  "novelty-content",
  "novelty-db",
  "novelty-parsers",
+ "novelty-shelf",
  "novelty-sites",
  "novelty-tategaki",
  "nsh-core",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -1455,6 +1459,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "novelty-shelf"
+version = "0.1.0"
+dependencies = [
+ "futures-util",
+ "novelty-content",
+ "novelty-db",
+ "novelty-parsers",
+ "novelty-sites",
+ "nsh-core",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "novelty-sites"
 version = "0.1.0"
 dependencies = [
@@ -1467,8 +1485,6 @@ name = "novelty-tategaki"
 version = "0.1.0"
 dependencies = [
  "novelty-content",
- "serde",
- "serde_json",
 ]
 
 [[package]]

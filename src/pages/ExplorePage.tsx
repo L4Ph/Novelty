@@ -1,4 +1,5 @@
 import {
+  batch,
   computed,
   createAnimatedValue,
   reduceMotion,
@@ -20,7 +21,7 @@ import { EmptyState } from "../ui/EmptyState";
 import { Tabs } from "../ui/Tabs";
 import { PRESSED, THROWN, turnedTo, yielding } from "../ui/physics";
 import { flex1, screen } from "../ui/theme";
-import { libraryRevision, settings } from "../store";
+import { createMarks, settings } from "../store";
 
 const styles = {
   window: { ...flex1, overflow: "hidden" } as ViewStyle,
@@ -35,35 +36,15 @@ export function ExplorePage(props: { active: boolean; onOpenLibrary: () => void 
   const filterOpen = signal(false);
   const search = createSearch(() => props.active);
 
-  const cache = new Map<string, { novels: data.Novel[]; hasMore: boolean; nextPage: number }>();
-
   /** The rankings of the site, side by side. */
   const rankings = computed(() => {
-    const [src, ongoing, genre] = [source(), onlyOngoing(), genreId()];
-    return data.RANKING_TYPES[src].map(({ id, label }) => {
-      const key = `${src}|${id}|${ongoing ? 1 : 0}|${genre}`;
-      const load = async (pages: number) => {
-        const out: data.Novel[] = [];
-        let hasMore = true;
-        let nextPage = 1;
-        for (let i = 0; i < pages && hasMore; i += 1) {
-          const cacheKey = `${key}|${i}|${nextPage}`;
-          let page = cache.get(cacheKey);
-          if (!page) {
-            page = await data.fetchRankingPage(src, id, nextPage, {
-              showOnlyOngoing: ongoing,
-              genreId: genre === "" ? null : genre,
-            });
-            cache.set(cacheKey, page);
-          }
-          out.push(...page.novels);
-          hasMore = page.hasMore;
-          nextPage = page.nextPage;
-        }
-        return { novels: data.uniqueWorks(out), hasMore };
-      };
-      return { id, label, key, load };
-    });
+    const [src, onlyRunning, genre] = [source(), onlyOngoing(), genreId()];
+    return data.RANKING_TYPES[src].map(({ id, label, path }) => ({
+      id,
+      label,
+      key: `${src}|${id}|${onlyRunning ? 1 : 0}|${genre}`,
+      input: { source: src, path, onlyOngoing: onlyRunning, genreId: genre === "" ? null : genre },
+    }));
   });
   /** How much is asked for of each ranking that came into view; the others are not fetched. */
   const asked = signal<Record<string, number>>({});
@@ -95,28 +76,52 @@ export function ExplorePage(props: { active: boolean; onOpenLibrary: () => void 
     if (fresh.length === 0) return;
     asked.update((old) => ({ ...old, ...Object.fromEntries(fresh.map(({ key }) => [key, 1])) }));
   };
-  /** Brings a ranking in, from where the finger left it if one did. What passes by is not fetched. */
-  const goTo = (i: number, how: Parameters<typeof moved.spring>[1] | null) => {
+  /** Two rankings that stand in each other's place, while one further off comes in. */
+  const swapped = signal<[number, number] | null>(null);
+  const slotOf = (i: number) => {
+    const [a, b] = swapped() ?? [i, i];
+    if (i === a) return b;
+    return i === b ? a : i;
+  };
+  /** How far the line under the tabs is behind the rankings: it goes all the way. */
+  const behind = createAnimatedValue(0);
+  /** Brings a ranking in, from where the finger left it if one did. */
+  const goTo = async (i: number, how: Parameters<typeof moved.spring>[1] | null) => {
     look(current(), i);
     current.set(i);
     if (how === null || reduceMotion()) moved.set(-i * width());
-    else void moved.spring(-i * width(), how);
+    else if (!(await moved.spring(-i * width(), how)).finished) return;
+    swapped.set(null);
   };
-  const begin = (e: PanEvent) => look(current() - Math.sign(e.translation.x || e.velocity.x));
+  /** To the ranking of a tab. One further off comes in from beside this one: nothing blank passes by. */
+  const press = (i: number) => {
+    const from = current();
+    const beside = i - Math.sign(i - from);
+    if (Math.abs(i - from) > 1 && !reduceMotion()) {
+      batch(() => {
+        swapped.set([from, beside]);
+        moved.set(-beside * width());
+        behind.set((from - beside) * width());
+      });
+      void behind.spring(0, PRESSED);
+    } else {
+      swapped.set(null);
+    }
+    void goTo(i, PRESSED);
+  };
+  const begin = (e: PanEvent) => {
+    swapped.set(null);
+    look(current() - Math.sign(e.translation.x || e.velocity.x));
+  };
   const end = (e: PanEvent) => {
     const velocity = e.velocity.x;
     const to = e.cancelled
       ? current()
       : turnedTo(current(), -(e.value?.x ?? 0) / width(), velocity);
-    goTo(Math.max(0, Math.min(rankings().length - 1, to)), { ...THROWN, velocity });
+    void goTo(Math.max(0, Math.min(rankings().length - 1, to)), { ...THROWN, velocity });
   };
 
-  const libSet = computed(async () => {
-    libraryRevision();
-    const all = await data.library();
-    return new Set(all.map((n) => `${n.source}:${n.workId}`));
-  });
-
+  const inLibrary = createMarks();
   const genres = computed(() => data.GENRES[source()]);
 
   const switchSource = (value: string) => {
@@ -126,7 +131,7 @@ export function ExplorePage(props: { active: boolean; onOpenLibrary: () => void 
     source.set(next);
     onlyOngoing.set(false);
     genreId.set("");
-    goTo(0, null);
+    void goTo(0, null);
   };
 
   return (
@@ -170,13 +175,8 @@ export function ExplorePage(props: { active: boolean; onOpenLibrary: () => void 
             label="ランキング種別"
             value={rankings()[current()].id}
             options={rankings().map(({ id, label }) => ({ value: id, label }))}
-            onChange={(id) =>
-              goTo(
-                rankings().findIndex((ranking) => ranking.id === id),
-                PRESSED,
-              )
-            }
-            pages={{ along: along(), width: width() }}
+            onChange={(id) => press(rankings().findIndex((ranking) => ranking.id === id))}
+            pages={{ along: along().add(behind), width: width() }}
           />
           <FilterPanel
             open={filterOpen()}
@@ -194,7 +194,7 @@ export function ExplorePage(props: { active: boolean; onOpenLibrary: () => void 
             onLayout={({ bounds }) => {
               if (bounds.size.width === width()) return;
               width.set(bounds.size.width);
-              goTo(current(), null);
+              void goTo(current(), null);
             }}
             pan={{ x: moved }}
             onPanStart={begin}
@@ -209,7 +209,7 @@ export function ExplorePage(props: { active: boolean; onOpenLibrary: () => void 
                       translate: [
                         along()
                           .mul(-1)
-                          .add(i() * width()),
+                          .add(slotOf(i()) * width()),
                         0,
                       ],
                       pointerEvents: i() === current() ? "auto" : "none",
@@ -221,7 +221,7 @@ export function ExplorePage(props: { active: boolean; onOpenLibrary: () => void 
                   <If when={i() === current() || asked()[ranking().key] !== undefined}>
                     <RankingList
                       pages={asked()[ranking().key] ?? 1}
-                      load={ranking().load}
+                      input={ranking().input}
                       onLoadMore={() =>
                         asked.update((old) => ({
                           ...old,
@@ -229,7 +229,7 @@ export function ExplorePage(props: { active: boolean; onOpenLibrary: () => void 
                         }))
                       }
                       current={i() === current()}
-                      inLibrary={(n) => libSet()?.has(`${n.source}:${n.workId}`) ?? false}
+                      inLibrary={inLibrary}
                     />
                   </If>
                 </View>

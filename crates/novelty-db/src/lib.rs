@@ -217,6 +217,24 @@ pub async fn open_default() -> Result<(), String> {
     Ok(())
 }
 
+/// Opens an empty database in memory, for tests of what is built on this one.
+/// # Errors
+/// Returns an error message when the operation fails.
+#[doc(hidden)]
+pub async fn open_in_memory() -> Result<(), String> {
+    let pool = SqlitePoolOptions::new()
+        .max_connections(1)
+        .connect("sqlite::memory:")
+        .await
+        .map_err(|e| e.to_string())?;
+    sqlx::raw_sql(SCHEMA)
+        .execute(&pool)
+        .await
+        .map_err(|e| e.to_string())?;
+    pool_slot().lock().map_err(|e| e.to_string())?.replace(pool);
+    Ok(())
+}
+
 /// Closes the open pool (used when swapping the database file).
 pub(crate) async fn close_pool() {
     let old = pool_slot()
@@ -360,10 +378,6 @@ mod db_tests {
 
         let history: Value = serde_json::from_str(&queries::history().await.unwrap()).unwrap();
         assert_eq!(history[0]["workId"], "n1234ab");
-
-        let search: Value =
-            serde_json::from_str(&queries::library_search("T").await.unwrap()).unwrap();
-        assert_eq!(search.as_array().unwrap().len(), 1);
 
         let downloads: Value =
             serde_json::from_str(&queries::download_summaries(1).await.unwrap()).unwrap();

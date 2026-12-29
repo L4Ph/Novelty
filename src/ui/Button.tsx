@@ -89,16 +89,19 @@ export function IconButton(props: {
   /** What it stands for is in effect. */
   on?: boolean;
   expanded?: boolean;
+  disabled?: boolean;
 }) {
   return (
     <BaseButton
       onPress={props.onPress}
+      disabled={props.disabled === true}
       accessibilityLabel={props.label}
       selected={props.on === true}
       expanded={props.expanded}
       style={styles.icon(props.on === true)}
       activeStyle={pressed()}
       focusVisibleStyle={focusRing()}
+      disabledStyle={styles.disabled}
     >
       <Icon
         icon={props.icon}

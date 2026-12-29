@@ -60,25 +60,6 @@ from novels n where n.source = :source::text and n.work_id = :work_id::text
 pub mod novel_row {}
 
 #[reylo::sql("
-select n.source as source, n.work_id as work_id, n.title as title, n.writer as writer,
-  n.user_id as user_id, n.story as story, n.novel_type as novel_type, n.\"end\" as \"end\",
-  n.genre_id as genre_id, n.isr15 as isr15, n.isbl as isbl, n.isgl as isgl,
-  n.iszankoku as iszankoku, n.istensei as istensei, n.istenni as istenni,
-  n.keyword as keyword, n.global_point as global_point, n.fav as fav,
-  n.review_count as review_count, n.rate_count as rate_count, n.all_point as all_point,
-  n.point_count as point_count, n.daily_point as daily_point, n.weekly_point as weekly_point,
-  n.monthly_point as monthly_point, n.quarter_point as quarter_point, n.yearly_point as yearly_point,
-  n.general_all_no as general_all_no, n.novel_updated_at as novel_updated_at,
-  n.cached_at as cached_at, n.is_private as is_private,
-  l.added_at as added_at
-from library_entries l
-join novels n on n.source = l.source and n.work_id = l.work_id
-where (n.title like :pattern::text escape '\\' or n.writer like :pattern::text escape '\\' or n.story like :pattern::text escape '\\')
-order by l.added_at desc
-")]
-pub mod search_rows {}
-
-#[reylo::sql("
 select l.episode_id as episode_id, l.subtitle as subtitle, l.url as url,
   l.published_at as published_at, l.revised_at as revised_at,
   cast(case when c.content is not null and c.content not in ('[]', '{\"txt\":\"\",\"rb\":[]}') then 1 else 0 end as integer) as downloaded
@@ -192,14 +173,6 @@ pub mod get_episode_row {}
 
 #[reylo::sql(
     "
-select url as url from episode_list_entries
-where source = :source::text and work_id = :work_id::text and episode_id = :episode_id::integer
-"
-)]
-pub mod episode_url_row {}
-
-#[reylo::sql(
-    "
 insert or ignore into library_entries (source, work_id, added_at)
 values (:source::text, :work_id::text, :added_at::integer)
 "
@@ -235,29 +208,6 @@ pub mod add_history_stmt {}
     "delete from reading_history where source = :source::text and work_id = :work_id::text"
 )]
 pub mod delete_history_stmt {}
-
-#[reylo::sql(
-    "delete from episode_contents where source = :source::text and work_id = :work_id::text"
-)]
-pub mod delete_novel_contents {}
-
-#[reylo::sql(
-    "delete from episode_list_entries where source = :source::text and work_id = :work_id::text"
-)]
-pub mod delete_novel_toc {}
-
-#[reylo::sql(
-    "delete from reading_history where source = :source::text and work_id = :work_id::text"
-)]
-pub mod delete_novel_history {}
-
-#[reylo::sql(
-    "delete from library_entries where source = :source::text and work_id = :work_id::text"
-)]
-pub mod delete_novel_library {}
-
-#[reylo::sql("delete from novels where source = :source::text and work_id = :work_id::text")]
-pub mod delete_novel_row {}
 
 #[reylo::sql(
     "
@@ -297,27 +247,6 @@ fn err(e: impl std::fmt::Display) -> String {
 pub async fn library() -> Result<String, String> {
     let pool = get_pool()?;
     let rows = library_rows::Query.run(&pool).await.map_err(err)?;
-    let out: Vec<Value> = rows.iter().map(row_to_value).collect();
-    Ok(Value::Array(out).to_string())
-}
-
-/// # Errors
-/// Returns an error message when the operation fails.
-pub async fn library_search(query: &str) -> Result<String, String> {
-    let trimmed = query.trim();
-    if trimmed.is_empty() {
-        return Ok("[]".to_owned());
-    }
-    let escaped = trimmed
-        .replace('\\', "\\\\")
-        .replace('%', "\\%")
-        .replace('_', "\\_");
-    let pattern = format!("%{escaped}%");
-    let pool = get_pool()?;
-    let rows = search_rows::Query { pattern: &pattern }
-        .run(&pool)
-        .await
-        .map_err(err)?;
     let out: Vec<Value> = rows.iter().map(row_to_value).collect();
     Ok(Value::Array(out).to_string())
 }
@@ -542,20 +471,6 @@ pub async fn get_episode(source: &str, work_id: &str, episode_id: i64) -> Result
     })
 }
 
-pub async fn episode_url(source: &str, work_id: &str, episode_id: i64) -> Option<String> {
-    let pool = get_pool().ok()?;
-    episode_url_row::Query {
-        source,
-        work_id,
-        episode_id,
-    }
-    .run(&pool)
-    .await
-    .ok()
-    .flatten()
-    .and_then(|row| row.url)
-}
-
 /// # Errors
 /// Returns an error message when the operation fails.
 pub async fn add_library(source: &str, work_id: &str) -> Result<(), String> {
@@ -608,59 +523,11 @@ pub async fn add_history(source: &str, work_id: &str, episode_id: i64) -> Result
     Ok(())
 }
 
-pub async fn last_read_episode(source: &str, work_id: &str) -> Option<i64> {
-    let pool = get_pool().ok()?;
-    last_read_row::Query { source, work_id }
-        .run(&pool)
-        .await
-        .ok()
-        .flatten()
-        .and_then(|row| row.last_episode_id)
-}
-
 /// # Errors
 /// Returns an error message when the operation fails.
 pub async fn delete_history(source: &str, work_id: &str) -> Result<(), String> {
     let pool = get_pool()?;
     delete_history_stmt::Query { source, work_id }
-        .run(&pool)
-        .await
-        .map_err(err)?;
-    Ok(())
-}
-
-/// # Errors
-/// Returns an error message when the operation fails.
-pub async fn delete_novel(source: &str, work_id: &str) -> Result<(), String> {
-    let pool = get_pool()?;
-    delete_novel_contents::Query { source, work_id }
-        .run(&pool)
-        .await
-        .map_err(err)?;
-    delete_novel_toc::Query { source, work_id }
-        .run(&pool)
-        .await
-        .map_err(err)?;
-    delete_novel_history::Query { source, work_id }
-        .run(&pool)
-        .await
-        .map_err(err)?;
-    delete_novel_library::Query { source, work_id }
-        .run(&pool)
-        .await
-        .map_err(err)?;
-    delete_novel_row::Query { source, work_id }
-        .run(&pool)
-        .await
-        .map_err(err)?;
-    Ok(())
-}
-
-/// # Errors
-/// Returns an error message when the operation fails.
-pub async fn delete_downloaded(source: &str, work_id: &str) -> Result<(), String> {
-    let pool = get_pool()?;
-    clear_downloaded_novel::Query { source, work_id }
         .run(&pool)
         .await
         .map_err(err)?;

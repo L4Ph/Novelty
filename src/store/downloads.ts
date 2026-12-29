@@ -1,8 +1,10 @@
 //! Download progress tracking.
 
 import { signal } from "nsh";
+import { Shelf } from "novelty-native";
 import * as data from "../data";
-import { invalidateDownloads } from "./revisions";
+import type { WorkId } from "./nav";
+import { written } from "./revisions";
 
 export interface DownloadState {
   source: data.Source;
@@ -46,90 +48,60 @@ function clearDownloadState(source: data.Source, workId: string): void {
   });
 }
 
-/** Downloads a whole novel, tracking progress for the UI. Clears on success. */
-export async function downloadNovel(
-  novel: data.Novel,
-  episodes: data.EpisodeMeta[],
-): Promise<{ needsLibraryAddition: boolean; failures: number }> {
-  const total = novel.generalAllNo ?? episodes.length;
-  const title = novel.title ?? novel.workId;
+/** Saves every episode of a work, telling how far it is. Gives how many the site did not give; null once stopped. */
+export async function downloadNovel(novel: data.Novel): Promise<number | null> {
+  const { source, workId } = novel;
   let stopped = false;
-  const base = {
-    source: novel.source,
-    workId: novel.workId,
-    title,
-    total,
+  let state: DownloadState = {
+    source,
+    workId,
+    title: novel.title ?? workId,
+    current: 0,
+    total: novel.generalAllNo ?? 1,
+    isDownloading: true,
     stop: () => {
       stopped = true;
-      clearDownloadState(novel.source, novel.workId);
+      clearDownloadState(source, workId);
     },
   };
-  const update = (current: number, isDownloading: boolean, error?: string) => {
+  const update = (change: Partial<DownloadState>) => {
     if (stopped) return; // The state may be of a download started since.
-    setDownloadState({ ...base, current, isDownloading, error });
+    state = { ...state, ...change };
+    setDownloadState(state);
   };
-  update(0, true);
+  update({});
+  let failures = 0;
   try {
-    const result = await data.downloadNovel(
-      novel.source,
-      novel.workId,
-      novel,
-      episodes,
-      update,
-      () => stopped,
-    );
-    if (stopped) {
-      invalidateDownloads();
-      return { needsLibraryAddition: false, failures: 0 };
+    await Shelf.contents(source, workId, state.total);
+    for (let episode = 1; episode <= state.total && !stopped; episode += 1) {
+      if (await Shelf.save(source, workId, episode)) update({ current: state.current + 1 });
+      else failures += 1;
     }
-    if (result.failures > 0) {
-      setDownloadState({
-        ...base,
-        current: total - result.failures,
-        isDownloading: false,
-        error: `${result.failures}話を保存できませんでした`,
-      });
-    } else {
-      clearDownloadState(novel.source, novel.workId);
-    }
-    invalidateDownloads();
-    return result;
   } catch (e) {
-    if (stopped) return { needsLibraryAddition: false, failures: 0 };
-    setDownloadState({
-      ...base,
-      current: downloadState(novel.source, novel.workId)?.current ?? 0,
-      isDownloading: false,
-      error: data.toAppError(e, "保存できませんでした").message,
-    });
-    invalidateDownloads();
+    if (stopped) return null;
+    update({ isDownloading: false, error: data.toAppError(e, "保存できませんでした").message });
     throw e;
+  } finally {
+    written("saved", novel);
   }
+  if (stopped) return null;
+  if (failures > 0) {
+    update({ isDownloading: false, error: `${failures}話を保存できませんでした` });
+  } else {
+    clearDownloadState(source, workId);
+  }
+  return failures;
 }
 
-/** Downloads one episode. */
-export async function downloadEpisode(
-  source: data.Source,
-  workId: string,
-  episode: data.EpisodeMeta,
-  novel: data.Novel | null,
-): Promise<boolean> {
-  const ok = await data.downloadSingleEpisode(source, workId, episode, novel);
-  invalidateDownloads();
-  return ok;
+/** Saves one episode; false when the site does not give it. */
+export async function downloadEpisode(work: WorkId, episode: number): Promise<boolean> {
+  const saved = await Shelf.save(work.source, work.workId, episode);
+  written("saved", work);
+  return saved;
 }
 
-/** Deletes one downloaded episode body. */
-export async function deleteEpisodeBody(
-  source: data.Source,
-  workId: string,
-  episodeId: number,
-): Promise<void> {
-  await data.deleteEpisodeContent(source, workId, episodeId);
-  invalidateDownloads();
-}
-
-/** Clears a failed download entry. */
-export function dismissFailedDownload(source: data.Source, workId: string): void {
-  clearDownloadState(source, workId);
+/** Deletes the saved text of an episode. */
+export async function deleteEpisodeBody(work: WorkId, episode: number): Promise<void> {
+  await Shelf.forget(work.source, work.workId, episode);
+  written("saved", work);
 }

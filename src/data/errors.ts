@@ -1,25 +1,4 @@
-//! Error types and normalization into user-facing AppError values.
-
-export class OfflineError extends Error {
-  constructor() {
-    super("オフライン");
-    this.name = "OfflineException";
-  }
-}
-
-export class NotFoundError extends Error {
-  constructor() {
-    super("作品が見つかりませんでした");
-    this.name = "NovelNotFoundException";
-  }
-}
-
-export class RetrievalError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = "RetrievalException";
-  }
-}
+//! What the user is told of an error. Those of Rust are told apart by their words.
 
 /** A normalized error the UI can show without leaking raw exception text. */
 export interface AppError {
@@ -42,32 +21,22 @@ function rawDetail(e: unknown): string | undefined {
 /** Converts any thrown value into a Japanese summary plus technical detail. */
 export function toAppError(e: unknown, fallbackTitle = "エラーが発生しました"): AppError {
   const detail = rawDetail(e);
-  const name = e instanceof Error ? e.name : "";
   const text = detail ?? "";
-  if (
-    e instanceof OfflineError ||
-    name === "OfflineException" ||
-    text.includes("オフライン") ||
-    text.includes("offline")
-  ) {
+  if (text.includes("オフライン") || text.includes("offline")) {
     return {
       title: "オフラインです",
       message: "通信できないため取得できませんでした。保存済みの内容は閲覧できます。",
       detail,
     };
   }
-  if (
-    e instanceof NotFoundError ||
-    name === "NovelNotFoundException" ||
-    text.includes("見つかりません")
-  ) {
+  if (text.includes("見つかりません")) {
     return {
       title: "見つかりませんでした",
       message: "作品またはデータが見つかりませんでした。",
       detail,
     };
   }
-  if (e instanceof RetrievalError || name === "RetrievalException" || text.includes("HTTP ")) {
+  if (text.includes("取得できませんでした") || text.includes("HTTP ")) {
     return {
       title: "取得できませんでした",
       message: "サーバーからデータを取得できませんでした。時間をおいて再度お試しください。",

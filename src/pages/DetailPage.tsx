@@ -4,10 +4,12 @@ import {
   createMotion,
   effect,
   List,
+  reduceMotion,
   safeAreaInsets,
   signal,
   untracked,
   View,
+  type ListRef,
   type ViewStyle,
 } from "nsh";
 import {
@@ -20,6 +22,7 @@ import {
   WarningCircle,
   X,
 } from "nsh-icon-phosphor";
+import { Shelf } from "novelty-native";
 import * as data from "../data";
 import { AppPage } from "../components/AppPage";
 import { ReadButton } from "../components/ReadButton";
@@ -35,35 +38,40 @@ import { Notice } from "../ui/Rows";
 import { Txt } from "../ui/Txt";
 import { color, divider, flex1, motion, row, space, iconSize, tint } from "../ui/theme";
 import {
-  addNovelToLibrary,
+  addToLibrary,
   deleteEpisodeBody,
   downloadEpisode,
   downloadNovel,
   downloadState,
-  downloadsRevision,
   episodeKey,
-  historyRevision,
-  invalidateDownloads,
-  invalidateLibrary,
-  libraryRevision,
+  follow,
+  leaveAt,
+  leftHalfway,
   nav,
   nextPlace,
-  removeNovelFromLibrary,
+  removeFromLibrary,
   settings,
   titleKey,
   toast,
+  written,
   type Place,
 } from "../store";
 
+/** So many rows down, the place read to is not in sight from the top of the contents. */
+const FAR = 10;
+
 const styles = {
-  episodeRow: (): ViewStyle => ({ ...divider(), backgroundColor: color.bg() }),
+  episodeRow: (): ViewStyle => ({ ...row, ...divider(), backgroundColor: color.bg() }),
   episode: {
     ...row,
+    ...flex1,
     alignItems: "baseline",
     gap: space.md,
     paddingHorizontal: space.page,
     paddingVertical: space.md,
   } as ViewStyle,
+  /** Its icon stands where the text of other rows ends. */
+  save: { paddingRight: space.sm } as ViewStyle,
   actions: (): ViewStyle => ({ ...row, ...divider() }),
   action: {
     ...row,
@@ -88,9 +96,12 @@ const styles = {
     ...row,
     ...divider(),
     alignItems: "baseline",
+    gap: space.md,
     paddingHorizontal: space.page,
     paddingBottom: space.md,
   }),
+  /** Its text ends where the rows do, and the room to press makes the line no taller. */
+  toPlace: { marginVertical: -space.md, marginRight: -space.sm } as ViewStyle,
   more: { alignItems: "center", padding: space.lg } as ViewStyle,
 };
 
@@ -100,23 +111,29 @@ function EpisodeRow(props: {
   /** Before the one to read on from. */
   passed: boolean;
   next: boolean;
+  /** Its text is on its way to be saved. */
+  saving: boolean;
+  /** It cannot be saved now. */
+  offline: boolean;
   onDownload: () => void;
   onRemove: () => void;
   onRead: () => void;
 }) {
   const saved = () => props.episode.isDownloaded === true;
+  const title = () => data.episodeTitle(props.episode.index, props.episode.subtitle);
   return (
     <HoldMenu
+      title={title()}
       trigger={
         <View testID={props.sharedKey} sharedBounds={props.sharedKey} style={styles.episodeRow()}>
           <RowButton
             onPress={props.onRead}
-            accessibilityLabel={`${data.episodeTitle(props.episode.index, props.episode.subtitle)}${props.next ? "、続き" : ""}${saved() ? "、保存済み" : ""}`}
+            accessibilityLabel={`${title()}${props.next ? "、続き" : ""}${saved() ? "、保存済み" : ""}`}
             style={styles.episode}
           >
             <>
               <Txt weight={500} lines={2} tone={props.passed ? "muted" : "default"} style={flex1}>
-                {data.episodeTitle(props.episode.index, props.episode.subtitle)}
+                {title()}
               </Txt>
               {props.next ? (
                 <Txt kind="small" weight={600}>
@@ -130,6 +147,16 @@ function EpisodeRow(props: {
               ) : null}
             </>
           </RowButton>
+          {saved() ? null : (
+            <View style={styles.save}>
+              <IconButton
+                icon={DownloadSimple}
+                label={`${title()}を保存`}
+                disabled={props.saving || props.offline}
+                onPress={props.onDownload}
+              />
+            </View>
+          )}
         </View>
       }
     >
@@ -173,11 +200,10 @@ export function DetailPage(props: {
   workId: string;
   title: string;
   place: Place;
-  /** What is known before anything is read. */
-  novel?: data.Novel;
 }) {
   const insets = safeAreaInsets();
   const storyExpanded = signal(false);
+  const offline = () => settings().isOfflineMode;
   /** The title comes in alone, while the page below is still seen: nothing shows through the rest. */
   const rest = createMotion({
     enter: { keyframes: [{ opacity: 0 }, { opacity: 1 }] },
@@ -186,57 +212,60 @@ export function DetailPage(props: {
   });
 
   const refresh = computed(async () => {
-    const src = props.source;
-    const wid = props.workId;
-    const offline = untracked(() => settings().isOfflineMode);
-    if (offline) return null;
+    const work = { source: props.source, workId: props.workId };
+    if (untracked(offline)) return null;
     try {
-      const known = props.novel;
-      const asked = data.fetchNovelInfo(src, wid);
-      // The contents wait for it only when nothing tells a short story yet.
-      const contents = known
-        ? data.fetchTocPage(src, wid, 1, known)
-        : asked.then((info) => data.fetchTocPage(src, wid, 1, info));
-      contents.catch(() => undefined); // It is waited for below, unless the work itself failed.
-      await data.saveNovelInfo(await asked);
-      const toc = await contents;
-      if (toc.length) await data.saveToc(src, wid, toc);
-      invalidateLibrary();
+      await Shelf.refresh(work.source, work.workId);
       return null;
     } catch (e) {
-      if (e instanceof data.NotFoundError) {
-        await data.markPrivate(src, wid);
-        invalidateLibrary();
-        return null;
-      }
-      const cached = await data.novelDetail(src, wid);
-      return {
-        error: data.toAppError(e, "最新の作品情報を取得できませんでした"),
-        hasCache: cached.novel !== null,
-      };
+      return data.toAppError(e, "最新の作品情報を取得できませんでした");
+    } finally {
+      written("library", "history", work);
     }
   });
 
+  /** The reader covers this page: what is written meanwhile is asked for once, on the way back. */
+  const covered = computed(() => nav.routes().at(-1)?.name === "reader");
+  let known: data.Work | undefined;
   const detail = computed(async () => {
-    libraryRevision();
-    downloadsRevision();
-    historyRevision(); // Where the user stopped.
-    return await data.novelDetail(props.source, props.workId);
+    if (covered() && known) return known;
+    follow(props);
+    known = await Shelf.work(props.source, props.workId);
+    return known;
   });
 
   const loadMoreEpisodes = async () => {
-    const offline = untrackedOffline();
-    const d = detail();
-    const total = d?.novel?.generalAllNo ?? 0;
-    if (offline || !d || d.episodes.length >= total) return;
-    const next = data.tocPageOf(data.firstMissing(d.episodes));
+    if (untracked(offline)) return;
     try {
-      const episodes = await data.fetchTocPage(props.source, props.workId, next, d.novel);
-      if (episodes.length) await data.saveToc(props.source, props.workId, episodes);
-      invalidateDownloads();
+      await Shelf.more(props.source, props.workId);
+      written(props);
     } catch (e) {
       await showError(data.toAppError(e, "目次の続きを取得できませんでした"));
     }
+  };
+
+  let list: ListRef | undefined;
+  /** The contents up to the place read to are on their way. */
+  const arriving = signal(false);
+  const rowOf = (episode: number) => episodes().findIndex((e) => e.index === episode);
+  /** From the head of the contents to where the user stopped, however far that is. */
+  const goToPlace = async () => {
+    const episode = place()?.episode ?? 1;
+    if (rowOf(episode) < 0) {
+      arriving.set(true);
+      try {
+        await Shelf.contents(props.source, props.workId, episode);
+        known = await Shelf.work(props.source, props.workId);
+        detail.mutate(known);
+      } catch (e) {
+        await showError(data.toAppError(e, "目次の続きを取得できませんでした"));
+      } finally {
+        arriving.set(false);
+      }
+    }
+    const index = rowOf(episode);
+    if (index < 0) return;
+    list?.scrollToIndex({ index, viewPosition: 0.3, animated: !reduceMotion() });
   };
 
   const toggleLibrary = async () => {
@@ -245,7 +274,7 @@ export function DetailPage(props: {
     if (!d || !work) return;
     if (!d.inLibrary) {
       try {
-        await addNovelToLibrary(work);
+        await addToLibrary(work);
         toast("ライブラリに追加しました");
       } catch (e) {
         await showError(data.toAppError(e, "ライブラリに追加できませんでした"));
@@ -260,7 +289,7 @@ export function DetailPage(props: {
     });
     if (!ok) return;
     try {
-      await removeNovelFromLibrary(props.source, props.workId, false);
+      await removeFromLibrary(props, false);
       toast("ライブラリから削除しました");
     } catch (e) {
       await showError(data.toAppError(e, "ライブラリから削除できませんでした"));
@@ -270,40 +299,42 @@ export function DetailPage(props: {
   const downloadAll = async () => {
     const work = novel();
     if (!work) return;
-    if (untracked(() => settings().isOfflineMode)) {
+    if (untracked(offline)) {
       toast("オフラインモード中は保存できません", "error");
       return;
     }
     try {
-      const result = await downloadNovel(work, episodes());
-      invalidateDownloads();
-      if (result.failures > 0) {
+      const failures = await downloadNovel(work);
+      if (failures === null) return;
+      if (failures > 0) {
         await showError({
           title: "一部の話を保存できませんでした",
-          message: `${result.failures}話を保存できませんでした。`,
+          message: `${failures}話を保存できませんでした。`,
         });
       }
-      if (result.needsLibraryAddition) {
+      if (!(await Shelf.work(props.source, props.workId)).inLibrary) {
         const add = await confirmAction({
           title: "ライブラリに追加しますか？",
           description: `「${work.title ?? work.workId}」をライブラリに追加します。`,
           confirmLabel: "追加",
         });
-        if (add) await addNovelToLibrary(work);
+        if (add) await addToLibrary(work);
       }
     } catch (e) {
       await showError(data.toAppError(e, "保存できませんでした"));
     }
   };
 
-  const downloadOne = async (ep: data.EpisodeMeta) => {
-    if (untracked(() => settings().isOfflineMode)) {
+  /** The episodes that are being saved one by one. */
+  const savingOnes = signal<ReadonlySet<number>>(new Set());
+  const downloadOne = async (episode: number) => {
+    if (untracked(offline)) {
       toast("オフラインモード中は保存できません", "error");
       return;
     }
+    savingOnes.update((old) => new Set([...old, episode]));
     try {
-      const ok = await downloadEpisode(props.source, props.workId, ep, novel());
-      if (!ok) {
+      if (!(await downloadEpisode(props, episode))) {
         await showError({
           title: "この話を保存できませんでした",
           message: "時間をおいて再度お試しください。",
@@ -311,16 +342,18 @@ export function DetailPage(props: {
       }
     } catch (e) {
       await showError(data.toAppError(e, "保存できませんでした"));
+    } finally {
+      savingOnes.update((old) => new Set([...old].filter((it) => it !== episode)));
     }
   };
 
-  const removeOne = async (ep: data.EpisodeMeta) => {
-    if (untracked(() => settings().isOfflineMode)) {
+  const removeOne = async (episode: number) => {
+    if (untracked(offline)) {
       toast("オフラインモード中は削除できません", "error");
       return;
     }
     try {
-      await deleteEpisodeBody(props.source, props.workId, ep.index);
+      await deleteEpisodeBody(props, episode);
     } catch (e) {
       await showError(data.toAppError(e, "削除できませんでした"));
     }
@@ -337,15 +370,13 @@ export function DetailPage(props: {
       });
   };
 
-  const novel = () => detail()?.novel ?? props.novel ?? null;
+  const novel = () => detail()?.novel ?? null;
   const title = () => novel()?.title ?? props.title;
   const isShort = () => novel()?.novelType === 2;
   const totalEpisodes = () => novel()?.generalAllNo ?? 0;
   const episodes = () => detail()?.episodes ?? [];
-  const hasMoreEpisodes = () =>
-    !isShort() &&
-    episodes().length < totalEpisodes() &&
-    !(episodes().length === 0 && refreshPending());
+  /** The first episode the contents lack; the start of them comes by itself. */
+  const missing = () => (episodes().length === 0 && refreshPending() ? null : detail()?.missing);
   /** Where the user stopped; unset when nothing is read. */
   const place = computed(() => {
     nav.routes(); // Coming back from the reader, the place is another.
@@ -356,11 +387,15 @@ export function DetailPage(props: {
     const d = detail();
     return d?.novel ? data.unreadCount(d.novel, d.lastReadEpisode) : 0;
   };
+  /** The place read to is out of sight from the head of the contents. */
+  const placeIsFar = () => {
+    const index = rowOf(place()?.episode ?? 1);
+    return place() !== null && (index < 0 || index >= FAR);
+  };
   const isNext = (e: data.EpisodeMeta) => e.index === place()?.episode;
   const scrolled = signal(0);
   const progress = () => downloadState(props.source, props.workId);
   const saving = () => progress()?.isDownloading === true;
-  const offline = () => settings().isOfflineMode;
   const refreshPending = () => refresh() === undefined && refresh.loading();
   const refreshError = () => refresh() ?? null;
   const detailError = () =>
@@ -386,9 +421,9 @@ export function DetailPage(props: {
         {refreshError() ? (
           <Notice
             text={
-              refresh()?.hasCache === true
+              novel() !== null
                 ? "最新の作品情報を取得できませんでした。保存済みの情報を表示しています。"
-                : (refresh()?.error.message ?? "")
+                : (refreshError()?.message ?? "")
             }
             retry={() => refresh.refetch()}
           />
@@ -428,23 +463,29 @@ export function DetailPage(props: {
     );
   };
 
-  /** The episode the button opens. */
+  /** The episode the button opens is at hand before it is pressed. */
   const first = computed(() => {
-    if (isShort()) return { index: 1 };
-    const index = place()?.episode ?? 1;
-    return episodes().find((e) => e.index === index);
+    if (novel() === null || refreshPending() || refreshError() || offline()) return null;
+    return place()?.episode ?? 1;
   });
   effect(() => {
     const episode = first();
-    if (!episode || refreshPending() || offline()) return;
-    untracked(() => {
-      data
-        .fetchAhead(props.source, props.workId, episode, novel())
-        .catch((e: unknown) => console.log("not fetched ahead", e));
-    });
+    if (episode !== null) void Shelf.ahead(props.source, props.workId, episode);
   });
 
-  const readOn = () => read(isShort() ? 1 : (place()?.episode ?? 1), props.place);
+  /** A short story that was read is read again from its start; one left on the way is read on. */
+  const again = computed(() => {
+    nav.routes();
+    return isShort() && place() !== null && !leftHalfway(props);
+  });
+  const readLabel = () => {
+    if (again()) return "もう一度読む";
+    return place() ? "続きから読む" : "はじめから読む";
+  };
+  const readOn = () => {
+    if (again()) leaveAt(props, 1, 0);
+    read(isShort() ? 1 : (place()?.episode ?? 1), props.place);
+  };
   const nextTitle = () => {
     const index = place()?.episode ?? 1;
     return data.episodeTitle(index, episodes().find((e) => e.index === index)?.subtitle);
@@ -457,7 +498,7 @@ export function DetailPage(props: {
     return (
       <View>
         <ReadButton
-          label={place() ? "続きから読む" : "はじめから読む"}
+          label={readLabel()}
           episode={isShort() ? undefined : nextTitle()}
           onPress={readOn}
         />
@@ -582,10 +623,8 @@ export function DetailPage(props: {
       <If when={detailError() === null && !ready() && !initialLoading()}>
         <EmptyState
           icon={WarningCircle}
-          title={refreshError()?.error.title ?? "作品が見つかりませんでした"}
-          description={
-            refreshError()?.error.message ?? "作品が削除されたか、URL が正しくありません。"
-          }
+          title={refreshError()?.title ?? "作品が見つかりませんでした"}
+          description={refreshError()?.message ?? "作品が削除されたか、URL が正しくありません。"}
           action={
             refreshError() ? (
               <Button label="再試行" variant="outline" onPress={() => refresh.refetch()} />
@@ -598,6 +637,9 @@ export function DetailPage(props: {
           each={isShort() ? [] : episodes()}
           keyExtractor={(e: data.EpisodeMeta) => `${e.index}`}
           estimatedItemSize={64}
+          ref={(it: ListRef) => {
+            list = it;
+          }}
           style={flex1}
           contentStyle={{ paddingBottom: insets().bottom + space.xl }}
           onScroll={(e) => scrolled.set(e.offset.y)}
@@ -632,15 +674,26 @@ export function DetailPage(props: {
                       {`未読${unread()}話`}
                     </Txt>
                   ) : null}
+                  {placeIsFar() ? (
+                    <Button
+                      label={arriving() ? "読み込み中…" : "続きへ"}
+                      variant="text"
+                      disabled={arriving()}
+                      style={styles.toPlace}
+                      onPress={() => {
+                        void goToPlace();
+                      }}
+                    />
+                  ) : null}
                 </View>
               ) : null}
             </View>
           }
           footer={
-            hasMoreEpisodes() ? (
+            missing() ? (
               <View style={styles.more}>
                 <Button
-                  label={`${data.firstMissing(episodes())}話以降を表示`}
+                  label={`${missing()}話以降を表示`}
                   variant="outline"
                   onPress={() => {
                     void loadMoreEpisodes();
@@ -657,11 +710,13 @@ export function DetailPage(props: {
                 sharedKey={episodeKey(props, e().index)}
                 passed={e().index < (place()?.episode ?? 1)}
                 next={isNext(e())}
+                saving={savingOnes().has(e().index)}
+                offline={offline()}
                 onDownload={() => {
-                  void downloadOne(e());
+                  void downloadOne(e().index);
                 }}
                 onRemove={() => {
-                  void removeOne(e());
+                  void removeOne(e().index);
                 }}
                 onRead={() => read(e().index)}
               />
@@ -671,8 +726,4 @@ export function DetailPage(props: {
       </If>
     </AppPage>
   );
-}
-
-function untrackedOffline(): boolean {
-  return untracked(() => settings().isOfflineMode);
 }

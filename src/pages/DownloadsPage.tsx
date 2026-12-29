@@ -1,5 +1,6 @@
 import { computed, List, safeAreaInsets, signal, View, type ViewStyle } from "nsh";
 import { DownloadSimple, WarningCircle } from "nsh-icon-phosphor";
+import { Shelf } from "novelty-native";
 import * as data from "../data";
 import { AppPage } from "../components/AppPage";
 import { NovelTile } from "../components/NovelTile";
@@ -14,8 +15,8 @@ import { divider, flex1, middle, screen, space } from "../ui/theme";
 import {
   activeDownloads,
   downloadKey,
-  downloadsRevision,
   failedDownloads,
+  follow,
   openWork,
   titleKey,
   type DownloadState,
@@ -33,12 +34,12 @@ const styles = {
 type Row =
   | { kind: "active"; d: DownloadState }
   | { kind: "failed"; d: DownloadState }
-  | { kind: "partial"; s: data.DownloadSummary };
+  | { kind: "partial"; s: data.SavedWork };
 
 function DownloadRow(props: { item: () => Row }) {
   const current = () => props.item();
   const state = () => (current() as { kind: "active" | "failed"; d: DownloadState }).d;
-  const summary = () => (current() as { kind: "partial"; s: data.DownloadSummary }).s;
+  const summary = () => (current() as { kind: "partial"; s: data.SavedWork }).s;
   return (
     <View>
       <If when={current().kind === "partial"}>
@@ -104,12 +105,12 @@ export function DownloadsPage() {
   const tab = signal<"some" | "all">("some");
 
   const partial = computed(async () => {
-    downloadsRevision();
-    return await data.downloadSummaries(1);
+    follow("saved");
+    return await Shelf.saved(false);
   });
   const completed = computed(async () => {
-    downloadsRevision();
-    return await data.downloadSummaries(2);
+    follow("saved");
+    return await Shelf.saved(true);
   });
   const active = computed(() => activeDownloads());
   const failed = computed(() => failedDownloads());
@@ -205,12 +206,12 @@ export function DownloadsPage() {
           <If when={(completed()?.length ?? 0) > 0}>
             <List
               each={completed() ?? []}
-              keyExtractor={(s: data.DownloadSummary) => `${s.source}:${s.workId}`}
+              keyExtractor={(s: data.SavedWork) => `${s.source}:${s.workId}`}
               estimatedItemSize={92}
               style={flex1}
               contentStyle={{ paddingBottom: insets().bottom + space.xl }}
             >
-              {(s: () => data.DownloadSummary) => <NovelTile novel={s().novel} place="downloads" />}
+              {(s: () => data.SavedWork) => <NovelTile novel={s().novel} place="downloads" />}
             </List>
           </If>
         </If>

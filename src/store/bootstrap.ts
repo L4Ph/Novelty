@@ -1,12 +1,10 @@
 //! App bootstrap after the database opens.
 
-import { invalidateDownloads, invalidateHistory, invalidateLibrary } from "./revisions";
+import { written } from "./revisions";
 import { reloadSettings } from "./settings";
 
-/** Reloads settings and invalidates domain data after the database opens. */
+/** Reloads the settings, and shows what is in the database now. */
 export async function bootstrap(): Promise<void> {
   await reloadSettings();
-  invalidateLibrary();
-  invalidateHistory();
-  invalidateDownloads();
+  written("library", "history", "saved");
 }

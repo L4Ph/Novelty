@@ -1,16 +1,16 @@
 //! How text is broken into columns and rows, and where the characters stand in them.
 
 use novelty_content::Element;
+use novelty_tategaki::layout::Op;
 use novelty_tategaki::{Token, layout_horizontal, layout_vertical, parse_text};
-use serde_json::Value;
 
 /// What each line of a layout draws, a line being `pitch` along `axis`.
-fn lines_of(ops: &Value, axis: &str, pitch: f64) -> Vec<String> {
-    let mut lines: Vec<(f64, String)> = Vec::new();
-    for op in ops.as_array().unwrap() {
+fn lines_of(ops: &[Op], axis: fn(&Op) -> f32, pitch: f32) -> Vec<String> {
+    let mut lines: Vec<(f32, String)> = Vec::new();
+    for op in ops {
         // A character stands inside its own line, whatever moves it there.
-        let line = (op[axis].as_f64().unwrap() / pitch).floor();
-        let text = op["text"].as_str().unwrap();
+        let line = (axis(op) / pitch).floor();
+        let text = op.text.as_str();
         match lines.last_mut() {
             Some((at, run)) if (*at - line).abs() < 0.5 => run.push_str(text),
             _ => lines.push((line, text.to_owned())),
@@ -36,15 +36,11 @@ fn lines_break_where_they_may_and_keep_every_character() {
         .collect();
     for count in 3_u8..40 {
         let length = f32::from(count).mul_add(10.0, 5.0);
-        let down = serde_json::to_value(layout_vertical(
-            &elements, 10.0, 1.5, 400.0, length, true, false,
-        ))
-        .unwrap();
-        let across =
-            serde_json::to_value(layout_horizontal(&elements, 10.0, 1.5, length, true)).unwrap();
+        let down = layout_vertical(&elements, 10.0, 1.5, 400.0, length, true, false);
+        let across = layout_horizontal(&elements, 10.0, 1.5, length, true);
         for (lines, whole) in [
-            (lines_of(&down["pages"][0], "x", 15.0), &columns),
-            (lines_of(&across["pages"][0], "y", 15.0), &upright),
+            (lines_of(&down.pages[0], |op| op.x, 15.0), &columns),
+            (lines_of(&across.pages[0], |op| op.y, 15.0), &upright),
         ] {
             assert_eq!(&lines.concat(), whole, "length {count}");
             for line in lines.iter().filter(|_| count > 3) {
@@ -59,27 +55,15 @@ fn lines_break_where_they_may_and_keep_every_character() {
 }
 
 /// Where each character of `text` starts along a line of the vertical layout.
-fn tops(elements: &[Element]) -> Vec<(String, f64)> {
-    let layout = serde_json::to_value(layout_vertical(
-        elements, 10.0, 1.5, 400.0, 400.0, true, false,
-    ))
-    .unwrap();
-    layout["pages"][0]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|op| {
-            (
-                op["text"].as_str().unwrap().to_string(),
-                op["y"].as_f64().unwrap(),
-            )
-        })
-        .collect()
+fn tops(elements: &[Element]) -> Vec<(String, f32)> {
+    let layout = layout_vertical(elements, 10.0, 1.5, 400.0, 400.0, true, false);
+    let ops = layout.pages[0].iter();
+    ops.map(|op| (op.text.clone(), op.y)).collect()
 }
 
 #[test]
 fn punctuation_takes_one_em_with_the_space_after_it() {
-    let at: Vec<f64> = tops(&[Element::Text("あ、い。」う".into())])
+    let at: Vec<f32> = tops(&[Element::Text("あ、い。」う".into())])
         .iter()
         .map(|(_, y)| *y)
         .collect();
@@ -100,14 +84,10 @@ fn blank_lines_stay_and_the_last_ones_go() {
         Element::NewLine,
         Element::NewLine,
     ];
-    let down = serde_json::to_value(layout_vertical(
-        &elements, 10.0, 1.5, 400.0, 400.0, true, false,
-    ))
-    .unwrap();
-    let across =
-        serde_json::to_value(layout_horizontal(&elements, 10.0, 1.5, 400.0, true)).unwrap();
-    assert_eq!(down["contentWidth"], 60.0);
-    assert_eq!(across["contentHeight"], 60.0);
+    let down = layout_vertical(&elements, 10.0, 1.5, 400.0, 400.0, true, false);
+    let across = layout_horizontal(&elements, 10.0, 1.5, 400.0, true);
+    assert_eq!(down.content_width, 60.0);
+    assert_eq!(across.content_height, 60.0);
 }
 
 #[test]
@@ -122,42 +102,28 @@ fn ruby_keeps_the_lines_even_and_its_neighbour_free() {
         Element::NewLine,
         Element::Text("字".into()),
     ];
-    let down = serde_json::to_value(layout_vertical(
-        &elements, 10.0, 1.5, 400.0, 400.0, true, false,
-    ))
-    .unwrap();
-    assert_eq!(down["contentWidth"], 30.0);
-    let small: Vec<f64> = down["pages"][0]
-        .as_array()
-        .unwrap()
+    let down = layout_vertical(&elements, 10.0, 1.5, 400.0, 400.0, true, false);
+    assert_eq!(down.content_width, 30.0);
+    let small: Vec<f32> = down.pages[0]
         .iter()
-        .filter(|op| op["size"] == 5.0)
-        .map(|op| op["y"].as_f64().unwrap())
+        .filter(|op| op.size < 10.0)
+        .map(|op| op.y)
         .collect();
     assert_eq!(small.len(), 6);
     assert!(small.windows(2).all(|w| w[1] - w[0] >= 5.0), "{small:?}");
 
     // In a row it stands above its base, clear of the line before.
-    let across =
-        serde_json::to_value(layout_horizontal(&elements, 10.0, 1.5, 400.0, true)).unwrap();
-    let ops = across["pages"][0].as_array().unwrap();
-    assert_eq!(ops[0]["text"], "瞼");
-    assert_eq!(ops[1]["y"].as_f64().unwrap() + 5.0, ops[0]["y"]);
+    let across = layout_horizontal(&elements, 10.0, 1.5, 400.0, true);
+    let ops = &across.pages[0];
+    assert_eq!(ops[0].text, "瞼");
+    assert_eq!(ops[1].y + 5.0, ops[0].y);
 }
 
 #[test]
 fn every_page_starts_at_the_same_place() {
     let elements = [Element::Text("字".repeat(41 * 10))];
-    let layout = serde_json::to_value(layout_vertical(
-        &elements, 10.0, 1.5, 154.0, 100.0, true, true,
-    ))
-    .unwrap();
-    let first: Vec<f64> = layout["pages"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|page| page[0]["x"].as_f64().unwrap())
-        .collect();
+    let layout = layout_vertical(&elements, 10.0, 1.5, 154.0, 100.0, true, true);
+    let first: Vec<f32> = layout.pages.iter().map(|page| page[0].x).collect();
     assert_eq!(first.len(), 5);
     assert!(
         first.iter().all(|x| (x - first[0]).abs() < 0.01),

@@ -1,23 +1,27 @@
-//! Revision counters that invalidate cached reads across domain stores.
+//! What was written, for what shows it to ask Rust for it again.
 
-import { signal } from "nsh";
+import { batch, signal, type Signal } from "nsh";
+import type { WorkId } from "./nav";
 
-const libraryRev = signal(0);
-const historyRev = signal(0);
-const downloadsRev = signal(0);
+type Topic = "library" | "history" | "saved" | WorkId;
 
-export const libraryRevision = (): number => libraryRev();
-export const historyRevision = (): number => historyRev();
-export const downloadsRevision = (): number => downloadsRev();
+const counts = new Map<string, Signal<number>>();
 
-export function invalidateLibrary(): void {
-  libraryRev.update((v) => v + 1);
-}
+const countOf = (topic: Topic): Signal<number> => {
+  const name = typeof topic === "string" ? topic : `${topic.source}:${topic.workId}`;
+  const known = counts.get(name);
+  if (known) return known;
+  const count = signal(0);
+  counts.set(name, count);
+  return count;
+};
 
-export function invalidateHistory(): void {
-  historyRev.update((v) => v + 1);
-}
+/** Reads again whatever calls it, once one of these is written. */
+export const follow = (...topics: Topic[]): void => {
+  for (const topic of topics) countOf(topic)();
+};
 
-export function invalidateDownloads(): void {
-  downloadsRev.update((v) => v + 1);
-}
+export const written = (...topics: Topic[]): void =>
+  batch(() => {
+    for (const topic of topics) countOf(topic).update((count) => count + 1);
+  });

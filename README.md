@@ -55,6 +55,7 @@ Never commit `key.properties` or the keystore.
 - `crates/novelty-content`: Hybrid JSON and inline content model
 - `crates/novelty-parsers`: narou/kakuyomu body HTML parsers
 - `crates/novelty-sites`: narou/kakuyomu API and page parsers
+- `crates/novelty-shelf`: the works, episodes and lists at hand, from memory, the database or the sites
 - `crates/novelty-tategaki`: vertical/horizontal reader layout engine
 - `crates/novelty-db`: SQLite schema, migrations, queries and backups
 - `crates/novelty-platform`: platform file pick/save glue

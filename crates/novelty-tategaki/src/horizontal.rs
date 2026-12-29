@@ -154,8 +154,6 @@ pub fn layout_horizontal(
     }
     let content_height = lines.len().max(1) as f32 * pitch;
     Layout {
-        width,
-        height: content_height,
         content_width: width,
         content_height,
         pages: vec![ops],

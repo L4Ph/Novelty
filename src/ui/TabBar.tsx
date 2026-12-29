@@ -2,7 +2,10 @@ import type { ViewStyle } from "nsh";
 import { Tab, Tabs } from "nsh/base";
 import { Icon } from "nsh-icon";
 import { Txt } from "./Txt";
-import { center, color, flex1, focusRing, pressed, row, space, iconSize, tint } from "./theme";
+import { center, color, flex1, focusRing, pressed, row, iconSize, tint } from "./theme";
+
+/** How tall the bar is, over the safe area. */
+export const TAB_BAR = 64;
 
 const styles = {
   bar: (bottom: number): ViewStyle => ({
@@ -12,7 +15,7 @@ const styles = {
     backgroundColor: color.bg(),
     paddingBottom: bottom,
   }),
-  tab: { ...center, ...flex1, gap: 2, paddingVertical: space.sm } as ViewStyle,
+  tab: { ...center, ...flex1, gap: 2, minHeight: TAB_BAR } as ViewStyle,
 };
 
 /** The app's sections, the chosen one filled, along the bottom of the screen. The system's bar has no color of its own to set. */

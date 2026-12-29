@@ -1,5 +1,6 @@
 import { computed, List, View, type ViewStyle } from "nsh";
 import { Compass, WarningCircle } from "nsh-icon-phosphor";
+import { Shelf, type RankingInput } from "novelty-native";
 import * as data from "../data";
 import { Button } from "../ui/Button";
 import { EmptyState } from "../ui/EmptyState";
@@ -16,7 +17,7 @@ const styles = {
 export function RankingList(props: {
   /** How much of it is asked for. */
   pages: number;
-  load: (pages: number) => Promise<{ novels: data.Novel[]; hasMore: boolean }>;
+  input: RankingInput;
   onLoadMore: () => void;
   /** Of the rankings side by side, the one the user looks at. */
   current: boolean;
@@ -24,7 +25,7 @@ export function RankingList(props: {
 }) {
   // By itself: the number of another ranking must not ask for this one again.
   const pages = computed(() => props.pages);
-  const ranking = computed(async () => props.load(pages()));
+  const ranking = computed(async () => Shelf.ranking(props.input, pages()));
   const error = () =>
     ranking.error() ? data.toAppError(ranking.error(), "ランキングを取得できませんでした") : null;
 

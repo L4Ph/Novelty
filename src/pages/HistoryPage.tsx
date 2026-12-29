@@ -1,5 +1,6 @@
 import { computed, List, View, type ViewStyle } from "nsh";
 import { ClockCounterClockwise, Trash, WarningCircle } from "nsh-icon-phosphor";
+import { Shelf } from "novelty-native";
 import * as data from "../data";
 import { NovelTile } from "../components/NovelTile";
 import { TabHeader } from "../components/PageHeader";
@@ -9,7 +10,7 @@ import { EmptyState } from "../ui/EmptyState";
 import { Loading } from "../ui/Loading";
 import { SectionHeader } from "../ui/Rows";
 import { flex1, middle, screen, space } from "../ui/theme";
-import { deleteHistoryEntry, historyRevision, resumeWork } from "../store";
+import { follow, removeFromHistory, resumeWork } from "../store";
 
 type ItemRow = { kind: "item"; novel: data.Novel; first: boolean; last: boolean };
 type Row = { kind: "header"; label: string } | ItemRow;
@@ -25,7 +26,7 @@ async function confirmDelete(novel: data.Novel) {
   });
   if (!ok) return;
   try {
-    await deleteHistoryEntry(novel.source, novel.workId);
+    await removeFromHistory(novel);
   } catch (e) {
     await showError(data.toAppError(e, "履歴を削除できませんでした"));
   }
@@ -64,8 +65,8 @@ function HistoryRow(props: { item: () => Row }) {
 
 export function HistoryPage() {
   const rows = computed(async () => {
-    historyRevision();
-    const items = await data.history();
+    follow("history");
+    const items = await Shelf.history();
     const now = new Date();
     const map = new Map<string, { label: string; items: data.Novel[]; newest: number }>();
     for (const item of items) {

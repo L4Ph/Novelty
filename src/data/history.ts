@@ -1,23 +1,4 @@
-//! Reading history repository.
-
-import { Db } from "novelty-native";
-import type { Novel } from "./types";
-
-export async function history(): Promise<Novel[]> {
-  return JSON.parse(await Db.history()) as Novel[];
-}
-
-export async function deleteHistory(source: string, workId: string): Promise<void> {
-  await Db.deleteHistory(source, workId);
-}
-
-export async function recordHistory(
-  source: string,
-  workId: string,
-  episodeId: number,
-): Promise<void> {
-  await Db.addHistory(source, workId, episodeId);
-}
+//! When a work was read, in words.
 
 export function historyDateLabel(viewedAt: number, now: Date): string {
   const viewed = new Date(viewedAt);

@@ -1,5 +1,6 @@
 import { computed, List, signal, View } from "nsh";
 import { Books, MagnifyingGlass, SlidersHorizontal, WarningCircle } from "nsh-icon-phosphor";
+import { Shelf } from "novelty-native";
 import * as data from "../data";
 import { FilterPanel } from "../components/FilterPanel";
 import { NovelTile, type Count } from "../components/NovelTile";
@@ -11,7 +12,7 @@ import { EmptyState } from "../ui/EmptyState";
 import { Loading } from "../ui/Loading";
 import { HoldMenu, MenuItem } from "../ui/Menu";
 import { divider, flex1, screen, space } from "../ui/theme";
-import { historyRevision, libraryRevision, removeNovelFromLibrary, toast } from "../store";
+import { follow, removeFromLibrary, toast } from "../store";
 
 async function confirmRemove(novel: data.Novel, deleteDownloads: boolean) {
   const title = novel.title ?? novel.workId;
@@ -25,7 +26,7 @@ async function confirmRemove(novel: data.Novel, deleteDownloads: boolean) {
   });
   if (!ok) return;
   try {
-    await removeNovelFromLibrary(novel.source, novel.workId, deleteDownloads);
+    await removeFromLibrary(novel, deleteDownloads);
     toast("ライブラリから削除しました");
   } catch (e) {
     await showError(data.toAppError(e, "ライブラリから削除できませんでした"));
@@ -39,6 +40,7 @@ function LibraryRow(props: { novel: data.Novel }) {
   };
   return (
     <HoldMenu
+      title={props.novel.title ?? props.novel.workId}
       trigger={
         <NovelTile
           novel={props.novel}
@@ -73,12 +75,11 @@ export function LibraryPage(props: { active: boolean; onOpenExplore?: () => void
   const search = createSearch(() => props.active);
 
   const result = computed(async () => {
-    libraryRevision();
-    historyRevision();
+    follow("library", "history");
     const src = sourceFilter();
     const ongoing = onlyOngoing();
     const genre = genreId();
-    const all = await data.library();
+    const all = await Shelf.library();
     const filtered = all.filter((n) => {
       if (src !== "" && n.source !== src) return false;
       if (ongoing && n.end !== 1) return false;

@@ -5,15 +5,16 @@ import { motion, popup, space } from "./theme";
 import { dismissToast, setToastPaused, type ToastEntry } from "../store/toasts";
 
 const styles = {
-  root: {
+  /** Out of the way of the tabs, where there are some. */
+  root: (above: number): ViewStyle => ({
     pointerEvents: "box-none",
     left: 0,
     right: 0,
     bottom: 0,
     alignItems: "center",
     paddingHorizontal: space.page,
-    paddingBottom: "calc(env(safe-area-inset-bottom) + 16px)",
-  } as ViewStyle,
+    paddingBottom: `calc(env(safe-area-inset-bottom) + ${space.lg + above}px)`,
+  }),
   stack: { width: "100%", maxWidth: 480 } as ViewStyle,
   toast: (here: boolean): ViewStyle => ({
     ...popup(),
@@ -28,9 +29,13 @@ const styles = {
 };
 
 /** Renders the app's toast stack over everything else. */
-export function ToastViewport(props: { entries: ToastEntry[] }) {
+export function ToastViewport(props: {
+  entries: ToastEntry[];
+  /** What stands at the bottom of the screen, over the safe area. */
+  above: number;
+}) {
   return (
-    <Overlay style={styles.root}>
+    <Overlay style={styles.root(props.above)}>
       <ToastStack
         placement="bottomCenter"
         style={styles.stack}

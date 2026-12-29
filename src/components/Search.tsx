@@ -1,6 +1,7 @@
 import { announce, computed, List, Scroll, signal, View, type ViewStyle } from "nsh";
 import { BackHandler } from "nsh/mobile";
 import { MagnifyingGlass, SlidersHorizontal, WarningCircle, X } from "nsh-icon-phosphor";
+import { Shelf } from "novelty-native";
 import * as data from "../data";
 import { Button, IconButton } from "../ui/Button";
 import { CheckRow } from "../ui/CheckRow";
@@ -12,7 +13,7 @@ import { Sheet } from "../ui/Sheet";
 import { Tabs } from "../ui/Tabs";
 import { Txt } from "../ui/Txt";
 import { divider, flex1, middle, row, space, touchTarget } from "../ui/theme";
-import { libraryRevision, nav, settings, type Place } from "../store";
+import { createMarks, nav, settings, type Place } from "../store";
 import { NovelTile } from "./NovelTile";
 
 const styles = {
@@ -87,8 +88,7 @@ export function createSearch(active: () => boolean) {
     const current = generation;
     loading.set(true);
     error.set(null);
-    data
-      .searchNovels(query, nextPage)
+    Shelf.search(query, nextPage)
       .then((res) => {
         if (generation !== current) return;
         items.set(reset ? res.novels : [...items(), ...res.novels]);
@@ -307,11 +307,7 @@ export function SearchForm(props: { search: Search }) {
 export function SearchResults(props: { search: Search; place: Place }) {
   const { word, items, allCount, loading, error, run, close, formOpen } = props.search;
   const works = computed(() => data.uniqueWorks(items()));
-  const libKeys = computed(async () => {
-    libraryRevision();
-    const all = await data.library();
-    return new Set(all.map((n) => `${n.source}:${n.workId}`));
-  });
+  const inLibrary = createMarks();
   return (
     <View style={flex1}>
       <View style={styles.bar()}>
@@ -371,11 +367,7 @@ export function SearchResults(props: { search: Search; place: Place }) {
           }
         >
           {(n: () => data.Novel) => (
-            <NovelTile
-              novel={n()}
-              place={props.place}
-              inLibrary={libKeys()?.has(`${n().source}:${n().workId}`) ?? false}
-            />
+            <NovelTile novel={n()} place={props.place} inLibrary={inLibrary(n())} />
           )}
         </List>
       </If>

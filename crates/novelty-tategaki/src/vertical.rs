@@ -3,7 +3,7 @@
 use crate::RUBY_SCALE;
 use crate::class::{Cls, class_of_char};
 use crate::glyph::{char_box, char_extent, glyph_map};
-use crate::layout::{Layout, Op, Turned};
+use crate::layout::{Layout, Op};
 use crate::line::{Kind, Measured, Placed, break_lines, class_ends, place_ruby};
 use crate::parser::{Token, tokens_from_elements};
 use novelty_content::Element;
@@ -84,11 +84,7 @@ pub(crate) fn text_op(text: &str, x: f32, y: f32, size: f32) -> Op {
 
 fn rotated_op(text: &str, x: f32, y: f32, size: f32, scale: f32) -> Op {
     Op {
-        turned: Some(Turned {
-            rotate: true,
-            scale,
-            box_width: size * scale,
-        }),
+        turned: Some(scale),
         ..text_op(text, x, y, size)
     }
 }
@@ -181,8 +177,6 @@ pub fn layout_vertical(
     if !page_flip {
         let content_width = total(&columns);
         return Layout {
-            width,
-            height,
             content_width,
             content_height: height,
             pages: vec![draw(&columns, content_width, pitch, em)],
@@ -203,8 +197,6 @@ pub fn layout_vertical(
         rest = after;
     }
     Layout {
-        width,
-        height,
         content_width: width,
         content_height: height,
         pages,

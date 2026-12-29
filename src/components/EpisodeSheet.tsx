@@ -1,5 +1,4 @@
 import {
-  Canvas,
   computed,
   reduceMotion,
   safeAreaInsets,
@@ -7,22 +6,21 @@ import {
   Scroll,
   untracked,
   View,
-  type CanvasRenderingContext2D,
   type JSX,
   type ScrollRef,
   type Signal,
   type ViewStyle,
 } from "nsh";
 import { BookOpen, WarningCircle } from "nsh-icon-phosphor";
-import { Typesetter } from "novelty-native";
+import { EpisodeText, Shelf, type TextSetting } from "novelty-native";
 import GenEiKoburi from "../../assets/fonts/GenEiKoburiMin6-R.ttf";
-import * as data from "../data";
+import type { AppError } from "../data";
 import { Button } from "../ui/Button";
 import { EmptyState } from "../ui/EmptyState";
 import { Loading } from "../ui/Loading";
 import { Txt } from "../ui/Txt";
 import { color, flex1, middle, popup, radius, row, screen as page, space } from "../ui/theme";
-import { nav, settings, type EpisodeText } from "../store";
+import { nav, settings, type WorkId } from "../store";
 
 const styles = {
   paper: (top: number): ViewStyle => ({
@@ -44,26 +42,27 @@ const styles = {
   onPaper: { pointerEvents: "none", position: "absolute", alignItems: "center" } as ViewStyle,
 };
 
-interface TextOp {
-  text: string;
-  x: number;
-  y: number;
-  size: number;
-  rotate?: boolean;
-  scale?: number;
-  boxWidth?: number;
-}
-
-interface Extent {
-  contentWidth: number;
-  contentHeight: number;
-  pages: number;
-}
-
 export interface Size {
   width: number;
   height: number;
 }
+
+/** An episode on its way, at hand, or not to be had. */
+export type Sheet = "coming" | { empty: boolean; outdated: boolean } | { error: AppError };
+
+/** How text is set in a room, a margin in from its edges. */
+export const settingIn = ({ width, height }: Size): TextSetting => {
+  const { fontSize, lineHeight, isVertical, isRubyEnabled, isPageFlip } = settings();
+  return {
+    fontSize,
+    lineHeight,
+    width: Math.max(1, width - 32),
+    height: isVertical ? Math.max(1, height - 32) : 0,
+    vertical: isVertical,
+    ruby: isRubyEnabled,
+    paged: isVertical && isPageFlip,
+  };
+};
 
 /** What a sheet can be asked to do from around it. */
 export interface SheetControl {
@@ -73,10 +72,10 @@ export interface SheetControl {
 /** One episode on its paper: columns to the left, rows down, or pages. */
 export function EpisodeSheet(props: {
   title: string;
-  /** Its text, once it is there. */
-  text: EpisodeText | undefined;
-  /** It is on its way. */
-  coming: boolean;
+  work: WorkId;
+  episode: number;
+  /** Unset while it is not asked for. */
+  sheet: Sheet | undefined;
   onRetry: () => void;
   /** How much of it is read, 0 to 1. */
   read: Signal<number>;
@@ -102,25 +101,20 @@ export function EpisodeSheet(props: {
   const paged = () => settings().isVertical && settings().isPageFlip;
   let scroll: ScrollRef | undefined;
 
-  const content = () => props.text?.content ?? "";
-  const error = () => props.text?.error ?? null;
-  const fallback = () => props.text?.fallback ?? null;
+  const opened = () => {
+    const { sheet } = props;
+    return typeof sheet === "object" && !("error" in sheet) ? sheet : null;
+  };
+  const error = () => {
+    const { sheet } = props;
+    return typeof sheet === "object" && "error" in sheet ? sheet.error : null;
+  };
+  const written = () => opened()?.empty === false;
 
-  const setting = computed(() => {
-    const st = settings();
-    return [
-      st.fontSize,
-      st.lineHeight,
-      Math.max(1, width() - 32),
-      st.isVertical ? Math.max(1, height() - 32) : 0,
-      st.isVertical,
-      st.isRubyEnabled,
-      st.isVertical && st.isPageFlip,
-    ] as const;
-  });
-  const extent = computed((): Extent | null =>
-    content() && width() > 0 && height() > 0
-      ? (JSON.parse(Typesetter.extent(content(), ...setting())) as Extent)
+  const setting = computed(() => settingIn(props.room()));
+  const extent = computed(() =>
+    written() && width() > 0 && height() > 0
+      ? Shelf.extent(props.work.source, props.work.workId, props.episode, setting())
       : null,
   );
   const pages = () => Math.max(1, extent()?.pages ?? 1);
@@ -129,10 +123,7 @@ export function EpisodeSheet(props: {
   const screen = () => (vertical() ? width() : height());
   const textLength = () => {
     if (paged()) return pages() * screen();
-    return Math.max(
-      screen(),
-      (vertical() ? (extent()?.contentWidth ?? 0) : (extent()?.contentHeight ?? 0)) + 32,
-    );
+    return Math.max(screen(), (vertical() ? (extent()?.width ?? 0) : (extent()?.height ?? 0)) + 32);
   };
   const room = () => textLength() - screen();
   const scrolledTo = (offset: number) => {
@@ -148,56 +139,10 @@ export function EpisodeSheet(props: {
     },
   });
 
-  const drawOps = (cx: CanvasRenderingContext2D, ops: TextOp[], ox: number, oy: number) => {
-    let size = 0;
-    for (const op of ops) {
-      if (op.size !== size) {
-        size = op.size;
-        cx.font = `${size}px ${GenEiKoburi}`;
-      }
-      if (op.rotate) {
-        const scale = op.scale ?? 1;
-        const box = op.boxWidth ?? op.size * scale;
-        cx.save();
-        cx.translate(ox + op.x + box, oy + op.y);
-        cx.rotate(Math.PI / 2);
-        cx.scale(scale, scale);
-        cx.fillText(op.text, 0, 0);
-        cx.restore();
-      } else {
-        cx.fillText(op.text, ox + op.x, oy + op.y);
-      }
-    }
-  };
-
   /** Where the canvas starts: it has the screen before and two after, as a whole episode is too much to draw. */
   const canvasStart = computed(
     () => Math.max(0, Math.floor((props.read() * room()) / Math.max(1, screen())) - 1) * screen(),
   );
-  /** What stands on the canvas: a whole episode is thousands of characters. */
-  const seen = computed((): TextOp[][] => {
-    const whole = extent();
-    if (!whole) return [];
-    const start = canvasStart();
-    let from = start - 16;
-    if (paged()) from = Math.round(start / Math.max(1, screen()));
-    else if (vertical()) from = whole.contentWidth + 16 - start - 4 * screen();
-    const to = from + 4 * (paged() ? 1 : screen());
-    return JSON.parse(Typesetter.between(content(), ...setting(), from, to)) as TextOp[][];
-  });
-  const draw = (cx: CanvasRenderingContext2D, size: Size) => {
-    cx.fillStyle = color.fg();
-    cx.textAlign = "left";
-    cx.textBaseline = "top";
-    if (paged()) {
-      seen().forEach((ops, i) => drawOps(cx, ops, size.width - (i + 1) * screen() + 16, 16));
-      return;
-    }
-    const x = vertical() ? canvasStart() + size.width - (extent()?.contentWidth ?? 0) - 16 : 16;
-    const y = vertical() ? 16 : 16 - canvasStart();
-    drawOps(cx, seen()[0] ?? [], x, y);
-  };
-
   const label = () =>
     paged() ? `${props.title}。ページ ${pageAt() + 1} / ${pages()}` : `${props.title}。本文`;
 
@@ -209,7 +154,7 @@ export function EpisodeSheet(props: {
         overflow: "hidden",
       }}
     >
-      <Canvas
+      <View
         style={{
           position: "absolute",
           top: vertical() ? 0 : canvasStart(),
@@ -222,14 +167,24 @@ export function EpisodeSheet(props: {
         accessibilityActions={props.actions}
         onAccessibilityAction={(e) => props.onAction(e.actionName)}
         onPress={(e) => props.onTap(e.pagePosition.x - insets().left, width())}
-        draw={draw}
-      />
+      >
+        <EpisodeText
+          source={props.work.source}
+          workId={props.work.workId}
+          episode={props.episode}
+          setting={setting()}
+          start={canvasStart()}
+          screen={screen()}
+          font={GenEiKoburi}
+          color={color.fg()}
+        />
+      </View>
     </View>
   );
 
   return (
     <View style={flex1}>
-      <If when={props.coming && props.text === undefined}>
+      <If when={props.sheet === "coming"}>
         <View style={middle}>
           <Loading label="本文を読み込み中…" />
         </View>
@@ -247,7 +202,7 @@ export function EpisodeSheet(props: {
           }
         />
       </If>
-      <If when={props.text !== undefined && error() === null && content() === ""}>
+      <If when={opened()?.empty === true}>
         <EmptyState
           icon={BookOpen}
           title="本文がありません"
@@ -255,7 +210,7 @@ export function EpisodeSheet(props: {
           action={<Button label="戻る" variant="outline" onPress={() => nav.pop()} />}
         />
       </If>
-      <If when={error() === null && content() !== ""}>
+      <If when={written()}>
         <View style={styles.paper(props.top)}>
           <If when={sr()}>
             <Scroll style={flex1}>
@@ -263,7 +218,7 @@ export function EpisodeSheet(props: {
                 <Txt role="header" accessibilityLevel={1} kind="title">
                   {props.title}
                 </Txt>
-                <Txt>{data.accessibleText(content())}</Txt>
+                <Txt>{Shelf.spoken(props.work.source, props.work.workId, props.episode)}</Txt>
               </View>
             </Scroll>
             {props.footer()}
@@ -302,7 +257,7 @@ export function EpisodeSheet(props: {
               </If>
             </View>
           </If>
-          <If when={fallback() !== null}>
+          <If when={opened()?.outdated === true}>
             <View
               style={{
                 ...styles.onPaper,
@@ -318,7 +273,7 @@ export function EpisodeSheet(props: {
                 kind="small"
                 style={styles.pill()}
               >
-                {fallback()}
+                最新の本文を取得できませんでした。保存済みの本文を表示しています。
               </Txt>
             </View>
           </If>

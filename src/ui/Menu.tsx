@@ -20,6 +20,8 @@ const styles = {
     padding: space.xs,
     paddingBottom: "calc(4px + env(safe-area-inset-bottom))",
   }),
+  /** On the line of the items' own text. */
+  title: { paddingHorizontal: space.lg, paddingVertical: space.md } as ViewStyle,
   item: {
     ...row,
     gap: space.md,
@@ -29,14 +31,17 @@ const styles = {
   } as ViewStyle,
 };
 
-/** A row whose menu a held finger opens. */
-export function HoldMenu(props: { trigger: JSX.Element; children?: JSX.Element }) {
+/** A row whose menu a held finger opens, under the name of what was held. */
+export function HoldMenu(props: { title: string; trigger: JSX.Element; children?: JSX.Element }) {
   return (
     <ContextMenu
       popupStyle={styles.popup()}
       backdropStyle={{ backgroundColor: scrim }}
       trigger={props.trigger}
     >
+      <Txt kind="small" tone="muted" lines={2} style={styles.title}>
+        {props.title}
+      </Txt>
       {props.children}
     </ContextMenu>
   );

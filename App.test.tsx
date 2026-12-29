@@ -54,8 +54,11 @@ const summary = (i: number) => ({
 
 type Network = NonNullable<Parameters<typeof open>[1]>["network"];
 
+/** `Shelf` and `Db` as the screens see them; what is unset is that of the app. */
+type Native = Record<string, ((...args: unknown[]) => Promise<unknown>) | object | undefined>;
+
 const start = (
-  db: Record<string, (...args: unknown[]) => Promise<unknown>> = {},
+  native: Native = {},
   height = 1600,
   network: Network = null,
   settings: Partial<Settings> = { isOfflineMode: true },
@@ -68,21 +71,34 @@ const start = (
     network,
     storage: { settings: JSON.stringify(settings) },
     modules: {
-      "novelty-native": {
-        "Db.open": async () => null,
-        "Db.migrationError": null,
-        "Db.library": async () => JSON.stringify([novel(0), novel(1)]),
-        "Db.history": async () => JSON.stringify([novel(0)]),
-        "Db.novel": async (source, workId) =>
-          JSON.stringify(detail(String(source), String(workId))),
-        "Db.getEpisode": async () => JSON.stringify({ content: '{"txt":"本文","rb":[]}' }),
-        "Db.downloads": async (status) =>
-          JSON.stringify(status === 1 ? [summary(0)] : [summary(1)]),
-        "Db.stats": async () =>
-          JSON.stringify({ novels: 2, library: 2, history: 1, contents: 5, contentBytes: 100 }),
-        "Db.addHistory": async () => null,
-        ...db,
-      },
+      "novelty-native": Object.fromEntries(
+        Object.entries({
+          "Db.open": async () => null,
+          "Db.migrationError": null,
+          "Db.stats": async () => ({
+            novels: 2,
+            library: 2,
+            history: 1,
+            contents: 5,
+            contentBytes: 100,
+          }),
+          "Shelf.library": async () => [novel(0), novel(1)],
+          "Shelf.history": async () => [novel(0)],
+          "Shelf.saved": async (all: unknown) => [summary(all ? 1 : 0)],
+          "Shelf.work": async (source: unknown, workId: unknown) =>
+            detail(String(source), String(workId)),
+          "Shelf.refresh": async () => null,
+          "Shelf.ahead": async () => null,
+          "Shelf.open": async (_source: unknown, _workId: unknown, episode: unknown) => ({
+            episode,
+            empty: false,
+            outdated: false,
+          }),
+          "Shelf.extent": { width: 100, height: 100, pages: 1 },
+          "Shelf.read": async () => null,
+          ...native,
+        }).filter(([, stand]) => stand !== undefined),
+      ),
     },
   });
 
@@ -170,10 +186,10 @@ test("a work read again moves to the top of the history, as what it now is", asy
     viewedAt: Date.now() - ago,
   });
   const app = await start({
-    "Db.library": async () => "[]",
-    "Db.history": async () =>
-      JSON.stringify(again ? [read(1, 2, 0), read(0, 3, 1)] : [read(0, 3, 1), read(1, 1, 2)]),
-    "Db.addHistory": async () => {
+    "Shelf.library": async () => [],
+    "Shelf.history": async () =>
+      again ? [read(1, 2, 0), read(0, 3, 1)] : [read(0, 3, 1), read(1, 1, 2)],
+    "Shelf.read": async () => {
       again = true;
     },
   });
@@ -193,11 +209,10 @@ test("a work added with the library scrolled below keeps its page in front", asy
   const rows = Array.from({ length: 12 }, (_, i) => ({ ...novel(0), workId: `n${i + 10}` }));
   const app = await start(
     {
-      "Db.library": async () => JSON.stringify(added ? [novel(1), ...rows] : rows),
-      "Db.history": async () => JSON.stringify([novel(1)]),
-      "Db.novel": async () => JSON.stringify({ ...detail("kakuyomu", "k2"), inLibrary: added }),
-      "Db.upsertNovel": async () => null,
-      "Db.addLibrary": async () => {
+      "Shelf.library": async () => (added ? [novel(1), ...rows] : rows),
+      "Shelf.history": async () => [novel(1)],
+      "Shelf.work": async () => ({ ...detail("kakuyomu", "k2"), inLibrary: added }),
+      "Shelf.add": async () => {
         added = true;
       },
     },
@@ -336,16 +351,11 @@ test("every episode at hand is listed, and one that numbers itself is numbered o
   const novels = { ...detail("narou", "n1"), novel: { ...novel(0), generalAllNo: 101 } };
   const episodes = Array.from({ length: 101 }, (_, n) => ({ index: n + 1, subtitle: "旅" }));
   const app = await start(
-    { "Db.novel": async () => JSON.stringify({ ...novels, episodes }) },
+    { "Shelf.work": async () => ({ ...novels, episodes }) },
     9000, // Tall enough to draw them all.
   );
   await app.press(WORK);
   expect(names(app)).toContain("episode:narou:n1:101");
-});
-
-test("Narou is asked for the keywords wherever a work is read", async () => {
-  const { NAROU_OF } = await import("./src/data/novels");
-  expect(NAROU_OF.split("-")).toContain("k");
 });
 
 test("a work that two pages of a site's list share is shown once", async () => {
@@ -452,7 +462,7 @@ test("a ranking is swiped to, fetched when it comes into view, and left where it
 
 test("deleting is asked for first, and leaving the question deletes nothing", async () => {
   const deleted: unknown[] = [];
-  const app = await start({ "Db.deleteHistory": async (...work) => void deleted.push(work) });
+  const app = await start({ "Shelf.unread": async (...work) => void deleted.push(work) });
   await app.press("role:tab[履歴]");
   await app.press("履歴から削除 >> nth=0");
   await app.press("role:button[キャンセル]");
@@ -484,104 +494,94 @@ test("a search opens over the tab, its results take the list's place, and back i
 
 test("a work opened from a list shows what the list knows, and has the episode to read at hand", async () => {
   const asked: string[] = [];
-  const saved: unknown[] = [];
-  const toc =
-    '<div class="p-eplist__sublist"><a href="/n0/1/" class="p-eplist__subtitle">始まり</a><div class="p-eplist__update">2026/01/01 00:00</div></div>';
-  let tocSaved = false;
+  let answered = false;
   let answer = () => {};
+  const work = { ...novel(0), lastEpisodeId: null, story: "あらすじの文" };
   const app = await start(
     {
-      "Db.novel": async () =>
-        JSON.stringify({
-          novel: null,
-          episodes: tocSaved ? [{ index: 1, subtitle: "始まり" }] : [],
-          inLibrary: false,
+      "Shelf.work": async () => ({
+        novel: work,
+        episodes: answered ? [{ index: 1, subtitle: "始まり" }] : [],
+        inLibrary: false,
+      }),
+      "Shelf.refresh": () =>
+        new Promise((resolve) => {
+          answer = () => {
+            answered = true;
+            resolve(null);
+          };
         }),
-      "Db.upsertNovel": async () => null,
-      "Db.setToc": async () => {
-        tocSaved = true;
+      "Shelf.ahead": async (_source, _workId, episode) => void asked.push(`ahead ${episode}`),
+      "Shelf.open": async (_source, _workId, episode) => {
+        asked.push(`open ${episode}`);
+        return { episode, empty: false, outdated: false };
       },
-      "Db.getEpisode": async () => JSON.stringify({ content: null }),
-      "Db.saveEpisode": async (_source, _workId, episode) => void saved.push(episode),
     },
     1600,
-    {
-      [API]: ({ url }: { url: string }) => {
-        const work = { ncode: "N0", title: "作", story: "あらすじの文", general_all_no: 3 };
-        if (/order=/.exec(url)) return { body: JSON.stringify([{ allcount: 1 }, work]) };
-        return new Promise((resolve) => {
-          answer = () => resolve({ body: JSON.stringify([{ allcount: 1 }, work]) });
-        });
-      },
-      "https://ncode.syosetu.com/n0/*": ({ url }: { url: string }) => {
-        asked.push(url.replace("https://ncode.syosetu.com/n0/", ""));
-        return { body: url.endsWith("/n0/") ? toc : '<div class="p-novel__text">本文</div>' };
-      },
-    },
+    null,
     {},
   );
-  await app.press("role:tab[見つける]");
-  await app.press("id:title:explore:narou:n0");
+  await app.press(WORK);
   await app.wait(400);
   expect(app.texts()).toContain("あらすじの文"); // The site has not answered yet.
+  expect(asked).toEqual([]);
   answer();
   await app.wait(400);
-  expect({ asked, saved }).toEqual({ asked: ["", "1/"], saved: [] }); // Looked at, not read.
+  expect(app.texts()).toContain("第1話　始まり");
+  expect(asked).toEqual(["ahead 1"]);
   await app.press("text:/から読む$/");
-  await app.wait(400);
+  await app.wait(700);
   expect(app.count(TEXT)).toBe(1);
-  expect(asked.filter((page) => page === "1/").length).toBe(1);
-  expect(saved).toContain(1);
+  expect(asked).toEqual(["ahead 1", "open 1", "open 2"]);
 });
 
-test("reading goes on past the part of the table of contents that is saved", async () => {
-  const asked: string[] = [];
+test("reading goes on past the part of the table of contents that is at hand", async () => {
+  const opened: unknown[] = [];
   const read: unknown[] = [];
-  const page = ({ url }: { url: string }) => {
-    asked.push(url.replace("https://ncode.syosetu.com/n1/", ""));
-    return { body: '<div class="p-novel__text">本文</div>' };
-  };
-  const episodes = Array.from({ length: 100 }, (_, n) => ({ index: n + 1, subtitle: "旅" }));
   const work = { ...novel(0), generalAllNo: 101, lastEpisodeId: 100 };
-  const app = await start(
-    {
-      "Db.history": async () => JSON.stringify([work]),
-      "Db.novel": async () => JSON.stringify({ novel: work, episodes, inLibrary: true }),
-      "Db.getEpisode": async (_source, _workId, episode) =>
-        JSON.stringify({ content: episode === 100 ? '{"txt":"本文","rb":[]}' : null }),
-      "Db.setToc": async () => null,
-      "Db.saveEpisode": async () => null,
-      "Db.addHistory": async (_source, _workId, episode) => void read.push(episode),
+  const app = await start({
+    "Shelf.history": async () => [work],
+    // The contents of the last one come with its text.
+    "Shelf.work": async () => ({
+      novel: work,
+      episodes: Array.from({ length: opened.includes(101) ? 101 : 100 }, (_, n) => ({
+        index: n + 1,
+        subtitle: "旅",
+      })),
+      inLibrary: true,
+    }),
+    "Shelf.open": async (_source, _workId, episode) => {
+      opened.push(episode);
+      return { episode, empty: false, outdated: false };
     },
-    1600,
-    { "https://ncode.syosetu.com/n1/*": page },
-    {},
-  );
+    "Shelf.read": async (_source, _workId, episode) => void read.push(episode),
+  });
   await readOn(app);
   await app.wait(400);
-  expect(asked).toEqual(["?p=2", "101/"]); // The next one is there before the finger is.
-  expect(read).toEqual([100]);
+  expect({ opened, read }).toEqual({ opened: [100, 101], read: [100] }); // Ahead of the finger.
   await app.drag(TEXT, { x: -80, y: 0 });
   await app.wait(700);
   expect(read).toEqual([100, 101]);
   await app.drag(TEXT, { x: -80, y: 0 }); // The last there is.
   await app.wait(700);
-  expect(app.count("id:reading >> label:第101話。本文")).toBe(1);
-  // The work's page below asks for its own.
-  expect(asked.filter((page) => page === "?p=2" || page === "101/").length).toBe(2);
+  expect(app.count("id:reading >> label:第101話　旅。本文")).toBe(1);
+  expect(opened).toEqual([100, 101]);
+});
+
+/** An episode of the site, set and drawn by the app itself. */
+const drawnByTheApp = (lines: number) => ({
+  native: { "Shelf.open": undefined, "Shelf.extent": undefined },
+  network: {
+    "https://ncode.syosetu.com/n1/*": {
+      body: `<div class="p-novel__text">${`<p>${"長い話".repeat(30)}</p>`.repeat(lines)}</div>`,
+    },
+  },
 });
 
 for (const vertical of [true, false]) {
   test(`an episode is drawn around the place read, ${vertical ? "columns" : "rows"}`, async () => {
-    const txt = `${"長い話".repeat(30)}\\n`.repeat(100);
-    const app = await start(
-      {
-        "Db.getEpisode": async () => JSON.stringify({ content: `{"txt":"${txt}","rb":[]}` }),
-      },
-      800,
-      null,
-      { isVertical: vertical, isOfflineMode: true },
-    );
+    const { native, network } = drawnByTheApp(100);
+    const app = await start(native, 800, network, { isVertical: vertical });
     await readOn(app);
     await app.wait(700);
     const screen = vertical ? 390 : 800;
@@ -612,15 +612,8 @@ for (const vertical of [true, false]) {
 }
 
 test("reading on goes back to the page turned to, and the next episode starts at its first", async () => {
-  const txt = `${"長い話".repeat(30)}\\n`.repeat(40);
-  const app = await start(
-    {
-      "Db.getEpisode": async () => JSON.stringify({ content: `{"txt":"${txt}","rb":[]}` }),
-    },
-    800,
-    null,
-    { isVertical: true, isPageFlip: true, isOfflineMode: true },
-  );
+  const { native, network } = drawnByTheApp(40);
+  const app = await start(native, 800, network, { isVertical: true, isPageFlip: true });
   const turn = (x: number, y: number) => app.drag("id:reading >> label:/ページ/", { x, y });
   await readOn(app);
   await app.scroll("id:reading >> label:/ページ/", -780); // Pages are turned to the right.
@@ -656,12 +649,12 @@ test("a finger that rests on the way makes a stack of the episodes, which stays 
   const read: unknown[] = [];
   const app = await start(
     {
-      "Db.novel": async () => JSON.stringify({ ...detail("narou", "n1"), novel: work }),
-      "Db.getEpisode": async (_source, _workId, episode) => {
+      "Shelf.work": async () => ({ ...detail("narou", "n1"), novel: work }),
+      "Shelf.open": async (_source, _workId, episode) => {
         loaded.push(episode);
-        return JSON.stringify({ content: '{"txt":"本文","rb":[]}' });
+        return { episode, empty: false, outdated: false };
       },
-      "Db.addHistory": async (_source, _workId, episode) => void read.push(episode),
+      "Shelf.read": async (_source, _workId, episode) => void read.push(episode),
     },
     800,
   );
@@ -697,11 +690,89 @@ test("a finger that rests on the way makes a stack of the episodes, which stays 
   expect(read).toEqual([2, 4]); // Not those looked at.
 });
 
-test("a table of contents is asked for from its first gap", async () => {
-  const { firstMissing, tocPageOf } = await import("./src/data/novels");
-  const saved = (...indexes: number[]) => firstMissing(indexes.map((index) => ({ index })));
-  expect([saved(), saved(1, 2), saved(1, 2, 201)]).toEqual([1, 3, 3]);
-  expect([1, 100, 101].map(tocPageOf)).toEqual([1, 1, 2]);
+test("the place read to is one press away, however much of the contents is at hand", async () => {
+  const asked: unknown[] = [];
+  let all = 100;
+  const app = await start(
+    {
+      "Shelf.work": async () => ({
+        novel: { ...novel(0), generalAllNo: 300 },
+        episodes: Array.from({ length: all }, (_, n) => ({ index: n + 1, subtitle: "旅" })),
+        missing: all + 1,
+        inLibrary: true,
+        lastReadEpisode: 150,
+      }),
+      "Shelf.contents": async (_source, _workId, upTo) => {
+        asked.push(upTo);
+        all = 200;
+      },
+    },
+    800,
+  );
+  await app.press(WORK);
+  await app.press("続きへ");
+  await app.wait(1500);
+  expect(asked).toEqual([150]);
+  const row = app.layout(`id:episode:${WORKS[0]}:150`);
+  expect(row !== null && row.y > 0 && row.y < 800).toBe(true);
+});
+
+test("one episode is saved by the button of its row, which goes once it is", async () => {
+  const saved: unknown[] = [];
+  const app = await start(
+    {
+      "Shelf.work": async () => ({
+        ...detail("narou", "n1"),
+        episodes: [1, 2, 3].map((index) => ({
+          index,
+          subtitle: `第${index}話`,
+          isDownloaded: saved.includes(index),
+        })),
+      }),
+      "Shelf.save": async (_source, _workId, episode) => {
+        saved.push(episode);
+        return true;
+      },
+    },
+    1600,
+    null,
+    {},
+  );
+  await app.press(WORK);
+  await app.press("第3話を保存");
+  expect(saved).toEqual([3]);
+  expect(app.count("第3話を保存")).toBe(0);
+  expect(app.count("第1話を保存")).toBe(1);
+});
+
+test("a menu is under the name of what was held", async () => {
+  const app = await start();
+  const named = (name: string) => app.texts().filter((text) => text === name).length;
+  const before = named("作品1");
+  await app.longPress(WORK);
+  expect(named("作品1")).toBe(before + 1);
+});
+
+test("a short story that was read is read again", async () => {
+  const short = { ...novel(0), novelType: 2, generalAllNo: 1, lastEpisodeId: 1 };
+  const work = { novel: short, episodes: [{ index: 1 }], inLibrary: true };
+  const read = await start({ "Shelf.work": async () => ({ ...work, lastReadEpisode: 1 }) });
+  await read.press(WORK);
+  expect(read.texts()).toContain("もう一度読む");
+  const fresh = await start({ "Shelf.work": async () => work });
+  await fresh.press(WORK);
+  expect(fresh.texts()).toContain("はじめから読む");
+});
+
+test("a message stands over the tabs, and where there are none at the bottom", async () => {
+  const app = await start({ "Shelf.remove": async () => null });
+  await app.longPress(WORK);
+  await app.press("role:menuitem[ライブラリから削除]");
+  await app.press("role:button[削除]");
+  await app.wait(400);
+  const message = app.layout("text:ライブラリから削除しました");
+  const tabs = app.layout("role:tab[ライブラリ]");
+  expect((message?.y ?? 0) + (message?.height ?? 0)).toBeLessThan(tabs?.y ?? 0);
 });
 
 test("a setting is kept in the app's storage, not in the database", async () => {
@@ -713,43 +784,35 @@ test("a setting is kept in the app's storage, not in the database", async () => 
 });
 
 test("saving every episode can be stopped, and goes on from there", async () => {
-  // The one the page would ask for ahead is there already.
-  const saved: number[] = [3];
-  const asked: string[] = [];
+  const asked: unknown[] = [];
   let answer = () => {};
-  const page = async ({ url }: { url: string }) => {
-    const path = url.replace("https://ncode.syosetu.com/n1/", "");
-    if (path === "") return { body: "" }; // The table of contents.
-    asked.push(path);
-    await new Promise<void>((resolve) => {
-      answer = resolve;
-    });
-    return { body: '<div class="p-novel__text">本文</div>' };
-  };
   const app = await start(
     {
-      "Db.novel": async () => JSON.stringify({ ...detail("narou", "n1"), lastReadEpisode: 3 }),
-      "Db.getEpisode": async (_source, _workId, episode) =>
-        JSON.stringify({
-          content: saved.includes(Number(episode)) ? '{"txt":"本文","rb":[]}' : null,
-        }),
-      "Db.saveEpisode": async (_source, _workId, episode) => {
-        saved.push(Number(episode));
+      "Shelf.contents": async () => null,
+      "Shelf.save": (_source, _workId, episode) => {
+        asked.push(episode);
+        return new Promise((resolve) => {
+          answer = () => resolve(true);
+        });
       },
     },
     1600,
-    { "https://ncode.syosetu.com/n1/*": page },
+    null,
     {},
   );
-  await app.press(`id:title:library:${WORKS[0]}`);
+  await app.press(WORK);
   await app.press("すべて保存");
-  expect(asked).toEqual(["1/"]);
+  expect(asked).toEqual([1]);
+  answer();
+  await app.wait(100);
+  expect(asked).toEqual([1, 2]);
+  expect(app.texts()).toContain("3話中1話");
   await app.press("保存を停止");
   answer();
   await app.wait(100);
-  expect({ asked, saved }).toEqual({ asked: ["1/"], saved: [3, 1] });
+  expect(asked).toEqual([1, 2]);
   await app.press("すべて保存");
-  expect(asked).toEqual(["1/", "2/"]);
+  expect(asked).toEqual([1, 2, 1]);
 });
 
 test("the license of each part of the app can be read", async () => {
