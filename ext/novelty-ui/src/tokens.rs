@@ -14,13 +14,14 @@ use std::f32::consts::GOLDEN_RATIO;
 use crate::icon::IconName;
 use nsh_core::element::StyleRefinement;
 
+/// √φ, from a size to the one halfway to the next.
+const HALF: f32 = 1.272_019_6;
+
 /// Every size is 8 × φⁿ, rounded: 5, 8, 13, 21, 34, 55, and for text those halfway between. Two that
 /// follow each other add up to the next, so the corner around another, which is that one's and the
 /// gap between them, is one of these sizes too: of all ratios, only the golden one does that.
 /// `halves` are counted from 5, two to each size.
 const fn step(halves: u32) -> f32 {
-    /// √φ
-    const HALF: f32 = 1.272_019_6;
     let mut size = 8.0 / (HALF * HALF);
     let mut i = 0;
     while i < halves {
@@ -87,6 +88,24 @@ pub const SMALL: (f32, f32) = (step(4), step(6));
 pub const BODY: (f32, f32) = (step(5), whole(step(5) * GOLDEN_RATIO));
 pub const TITLE: (f32, f32) = (step(6), step(7));
 pub const HEADLINE: (f32, f32) = (step(7), step(8));
+
+/// A page as a card among others.
+#[derive(Clone, Copy, Debug, PartialEq, JsObject)]
+pub struct Card {
+    /// How large it is, of the page: half a step smaller. What is on it is set half a step larger, and
+    /// looks as large as elsewhere.
+    pub scale: f32,
+    /// The height of its head, which looks like a `ROW`.
+    pub head: f32,
+    /// Its corner and the margin of its head, which look like `RADIUS.menu` and `SPACE.lg`.
+    pub edge: f32,
+}
+
+pub const CARD: Card = Card {
+    scale: 1.0 / HALF,
+    head: step(11),
+    edge: step(7),
+};
 
 /// How long a change takes, in ms.
 #[derive(Clone, Copy, Debug, PartialEq, JsObject)]
@@ -220,8 +239,11 @@ impl Tokens {
         SPACE
     }
 
-    /// The corners of a page that floats.
-    pub const FLOATING: f32 = RADIUS.menu;
+    /// A page as a card among others.
+    #[must_use]
+    pub const fn card() -> Card {
+        CARD
+    }
 
     /// How long a change takes, in ms.
     #[must_use]
@@ -247,7 +269,7 @@ impl Tokens {
 
 #[cfg(test)]
 mod tests {
-    use super::{BODY, HEADLINE, RADIUS, ROW, SMALL, SPACE, TITLE};
+    use super::{BODY, CARD, HEADLINE, RADIUS, ROW, SMALL, SPACE, TITLE};
 
     /// Whole numbers, for clippy lets no two floats be compared.
     #[expect(clippy::cast_possible_truncation, reason = "they are whole already")]
@@ -264,6 +286,17 @@ mod tests {
         assert!(corners.iter().all(|corner| sizes.contains(corner)));
         let text = [SMALL, BODY, TITLE, HEADLINE].map(|text| whole(text.into()));
         assert_eq!(text, [[13, 21], [16, 26], [21, 27], [27, 34]]);
+    }
+
+    #[test]
+    fn a_card_looks_like_what_is_elsewhere() {
+        let seen = |size: f32| (size * CARD.scale).round();
+        assert_eq!(
+            whole([seen(CARD.head), seen(CARD.edge), seen(CARD.edge)]),
+            whole([ROW, RADIUS.menu, SPACE.lg])
+        );
+        // Its name is a `Title` that looks like `Body`, and a note a `Body` that looks like `Small`.
+        assert_eq!(whole([seen(TITLE.0), seen(BODY.0)]), [17, 13]);
     }
 
     #[test]

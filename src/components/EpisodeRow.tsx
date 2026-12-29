@@ -15,38 +15,50 @@ import {
 } from "nsh";
 import { BackHandler, Haptics } from "nsh/mobile";
 import {
+  CARD,
   color,
-  divider,
   flex1,
-  popup,
   PRESSED,
   projected,
   restAfter,
   ROW,
-  row,
   RowButton,
   space,
   THROWN,
   turnedTo,
-  Txt,
   yielding,
 } from "novelty-ui";
+import { EpisodeCard } from "./EpisodeCard";
 
 /** Where a finger slows down for this long, in ms, the text of the episodes is asked for. */
 const LOOK = 150;
-/**
- * The stack, by how many episodes away one is: where its middle is, of the screen from the screen's
- * middle, and how large it is. The next one lies over the end of this one, those before under its
- * start, their names in sight.
- */
+/** The stack, by how many episodes away one is. */
 const AWAY = [-3, -2, -1, 0, 1, 2, 3];
-const STACK = {
-  x: [-0.22, -0.19, -0.13, 0.05, 0.51, 0.97, 1.43],
-  y: [-0.152, -0.08, -0.002, 0.08, 0.38, 0.68, 0.98],
-  size: [0.565, 0.61, 0.655, 0.7, 0.7, 0.7, 0.7],
+/** From one card to the next, of the screen: what a finger has to go for each. */
+const APART = { x: CARD.scale ** 3, y: CARD.scale ** 5 };
+/**
+ * Where the cards lie on a screen, from its top left. The next one lies over the end of this one. Those
+ * before lie under its start, each a little in from the one over it: of them, the names are in sight.
+ * `down` is how much longer a card is than the screen it was.
+ */
+export const stackOn = (
+  axis: "x" | "y",
+  { x: width, y: height }: { x: number; y: number },
+  down: number,
+) => {
+  const behind = [1, 2, 3].map((n) => CARD.scale - (2 * n * space.md) / Math.max(1, width));
+  const seen = axis === "y" ? behind.map((size) => size * CARD.head) : [ROW, space.lg, space.sm];
+  const first = axis === "y" ? height * APART.y : width * (1 - CARD.scale);
+  const apart = APART[axis] * (axis === "y" ? height : width);
+  const starts = AWAY.map((away) =>
+    away < 0 ? first - seen.slice(0, -away).reduce((sum, it) => sum + it) : first + away * apart,
+  );
+  const sizes = AWAY.map((away) => behind[-away - 1] ?? CARD.scale);
+  const across = sizes.map((size) =>
+    axis === "y" ? (width * (1 - size)) / 2 : (height - (height + down) * size) / 2,
+  );
+  return { starts, sizes, across };
 };
-/** From one episode to the next, of the screen: what a finger has to go for each. */
-const APART = { x: 0.46, y: 0.3 };
 /** No throw goes on past so many. */
 const FAR = 8;
 
@@ -61,11 +73,6 @@ const styles = {
     overflow: "hidden",
     backgroundColor: small ? color.pressed() : color.bg(),
   }),
-  sheet: (small: boolean): ViewStyle => ({
-    ...fill,
-    backgroundColor: color.bg(),
-    ...(small ? { ...popup(), overflow: "hidden" } : {}),
-  }),
   /** Where one episode's paper ends and the next one's starts. */
   edge: (axis: "x" | "y"): ViewStyle => ({
     position: "absolute",
@@ -73,20 +80,6 @@ const styles = {
     left: axis === "x" ? -1 : 0,
     ...(axis === "y" ? { right: 0, height: 1 } : { bottom: 0, width: 1 }),
     backgroundColor: color.border(),
-  }),
-  name: (): ViewStyle => ({
-    ...row,
-    ...divider(),
-    pointerEvents: "none",
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    paddingTop: "env(safe-area-inset-top)",
-    minHeight: ROW,
-    gap: space.md,
-    paddingHorizontal: space.lg,
-    backgroundColor: color.bg(),
   }),
 };
 
@@ -103,6 +96,8 @@ export function EpisodeRow(props: {
   axis: "x" | "y";
   /** Nothing moves: only the one being read is there. */
   still: boolean;
+  /** What the papers leave empty at their top. */
+  top: number;
   titleOf: (episode: number) => string;
   /** A finger moved to it. */
   onTurn: (episode: number) => void;
@@ -169,16 +164,20 @@ export function EpisodeRow(props: {
       ],
     });
   });
+  /** A paper leaves room at its top, which is the head's in the stack, and a margin over its text. */
+  const down = () => CARD.head - space.sm - props.top;
+  const laid = computed(() => stackOn(props.axis, size(), down()));
   const place = (episode: number): ViewStyle => {
     const away = kept().mul(-1).add(episode);
-    const inStack = away.interpolate({ inputRange: AWAY, outputRange: STACK[props.axis] });
+    const inStack = (outputRange: number[]) => away.interpolate({ inputRange: AWAY, outputRange });
     // A little more than the screen: the edge between two is out of sight while nothing moves.
     const inRow = away.mul(span() + 2);
-    const along = inStack.mul(span()).sub(inRow).mul(small).add(inRow);
-    const size = away.interpolate({ inputRange: AWAY, outputRange: STACK.size });
+    const along = inStack(laid().starts).sub(inRow).mul(small).add(inRow);
+    const across = inStack(laid().across).mul(small);
     return {
-      translate: props.axis === "x" ? [along, 0] : [0, along],
-      scale: size.sub(1).mul(small).add(1),
+      transformOrigin: "0 0",
+      translate: props.axis === "x" ? [along, across] : [across, along],
+      scale: inStack(laid().sizes).sub(1).mul(small).add(1),
     };
   };
 
@@ -364,41 +363,20 @@ export function EpisodeRow(props: {
       </If>
       <Each of={shown()}>
         {(episode: () => number) => (
-          <View
-            testID={episode() === props.episode ? "reading" : undefined}
-            style={[styles.sheet(stacked()), place(episode())]}
-            accessibilityElementsHidden={!stacked() && episode() !== props.episode}
-            importantForAccessibility={
-              stacked() || episode() === props.episode ? "auto" : "no-hide-descendants"
-            }
+          <EpisodeCard
+            title={props.titleOf(episode())}
+            note={episode() === leftAt() ? "続き" : undefined}
+            reading={episode() === props.episode}
+            isCard={stacked()}
+            small={small}
+            down={down()}
+            seen={props.axis === "x" && episode() < last() ? APART.x / CARD.scale : 1}
+            place={place(episode())}
+            edge={styles.edge(props.axis)}
+            onOpen={() => void open(episode())}
           >
             {props.children(episode())}
-            <View style={styles.edge(props.axis)} />
-            <If when={stacked()}>
-              <View
-                style={[styles.name(), { opacity: small }]}
-                accessibilityElementsHidden
-                importantForAccessibility="no-hide-descendants"
-              >
-                <If when={episode() === leftAt()}>
-                  <Txt kind="small" tone="muted">
-                    続き
-                  </Txt>
-                </If>
-                <Txt kind="title" lines={1} style={flex1}>
-                  {props.titleOf(episode())}
-                </Txt>
-              </View>
-              <View style={fill}>
-                <RowButton
-                  quiet
-                  label={props.titleOf(episode())}
-                  onPress={() => void open(episode())}
-                  style={flex1}
-                />
-              </View>
-            </If>
-          </View>
+          </EpisodeCard>
         )}
       </Each>
     </View>

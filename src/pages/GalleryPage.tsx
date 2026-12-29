@@ -2,6 +2,7 @@ import { colorScheme, Scroll, setColorScheme, signal, untracked, View, type View
 import {
   BarAction,
   Button,
+  CardHead,
   CheckRow,
   confirmAction,
   EmptyState,
@@ -116,6 +117,7 @@ export function GalleryPage() {
           <TitleBar title="ページの題" onBack={none}>
             <IconButton icon="copy" label="コピー" onPress={none} />
           </TitleBar>
+          <CardHead title="札の題" note="続き" />
           <SiteTabs
             label="見出しになる切り替え"
             value={choice()}

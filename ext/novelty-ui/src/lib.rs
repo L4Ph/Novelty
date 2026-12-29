@@ -5,6 +5,7 @@
 //! from one place to another. It knows nothing of the app that uses it.
 
 mod button;
+mod card;
 mod dialog;
 mod field;
 mod icon;
@@ -54,6 +55,7 @@ fn native(registry: &mut Registry) {
     registry.register::<tabs::SiteTabs>();
     registry.register::<tabs::TitleBar>();
     registry.register::<tabs::TabHeader>();
+    registry.register::<card::CardHead>();
     registry.register::<panel::Sheet>();
     registry.register::<panel::HoldMenu>();
     registry.register::<panel::MenuItem>();

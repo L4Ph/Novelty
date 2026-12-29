@@ -7,6 +7,7 @@ export { projected, restAfter, ROW, turnedTo, yielding } from "novelty-ui/native
 
 export const space = native.space();
 export const duration = native.duration();
+export const CARD = native.card();
 /** After a press, which has no speed to go on with: nothing swings past. */
 export const PRESSED = native.pressedSpring();
 /** After a throw: one that stops dead feels broken. */
@@ -40,12 +41,13 @@ export const divider = (): ViewStyle => ({
   borderBottomWidth: 1,
   borderBottomColor: color.border(),
 });
-/** A page that floats. */
-export const popup = (): ViewStyle => ({
+/** A page as a card, its `CardHead` over its top. */
+export const card = (): ViewStyle => ({
   backgroundColor: color.bg(),
   borderWidth: 1,
   borderColor: color.border(),
-  borderRadius: native.FLOATING,
+  borderRadius: CARD.edge,
   borderCurve: "continuous",
   boxShadow: shadow,
+  overflow: "hidden",
 });

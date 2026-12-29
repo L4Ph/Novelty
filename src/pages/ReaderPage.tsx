@@ -264,6 +264,7 @@ export function ReaderPage(props: {
           last={lastEpisode()}
           axis={settings().isVertical ? "y" : "x"}
           still={sr()}
+          top={tops().least}
           titleOf={titleOf}
           onTurn={turnTo}
           onLook={(indexes) => want(...indexes)}

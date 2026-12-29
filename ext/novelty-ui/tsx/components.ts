@@ -56,6 +56,7 @@ export const {
   BarAction,
   BlockingDialog,
   Button,
+  CardHead,
   CheckRow,
   DialogHost,
   Disclosure,
