@@ -25,6 +25,7 @@ import {
   PRESSED,
   projected,
   restAfter,
+  ROW,
   row,
   RowButton,
   space,
@@ -54,9 +55,6 @@ const FAR = 8;
 
 /** Where the give of an end is worked out, in episodes past it. */
 const PAST = [0.1, 0.25, 0.5, 1];
-
-/** How tall the name of an episode stands on it. */
-const NAME = 64;
 
 const fill = { position: "absolute", top: 0, right: 0, bottom: 0, left: 0 } as const;
 
@@ -88,9 +86,9 @@ const styles = {
     ...(below ? { bottom: 0 } : { top: 0, paddingTop: "env(safe-area-inset-top)" }),
     left: 0,
     right: 0,
-    minHeight: NAME,
+    minHeight: ROW,
     gap: space.md,
-    paddingHorizontal: space.page,
+    paddingHorizontal: space.lg,
     backgroundColor: color.bg(),
   }),
 };
@@ -194,7 +192,7 @@ export function EpisodeRow(props: {
   const nameStyle = (episode: number): ViewStyle => {
     const below = props.axis === "y" && !stacked() && episode < middle();
     const value = episode === middle() ? small : named;
-    const away = below ? NAME : -NAME - insets().top;
+    const away = below ? ROW : -ROW - insets().top;
     return {
       ...styles.name(below),
       opacity: value.interpolate({ inputRange: [0, 0.01], outputRange: [0, 1] }),

@@ -1,14 +1,14 @@
 import { View, type ViewStyle } from "nsh";
-import { Button, Disclosure, divider, row, SelectField, space, SwitchRow } from "novelty-ui";
+import { Button, Disclosure, ListGroup, row, SelectField, space, SwitchRow } from "novelty-ui";
 
 const styles = {
-  panel: (): ViewStyle => ({ ...divider(), paddingBottom: space.lg }),
-  genre: { paddingHorizontal: space.page, paddingVertical: space.md } satisfies ViewStyle,
+  genre: { paddingHorizontal: space.lg } satisfies ViewStyle,
   actions: {
     ...row,
     justifyContent: "flex-end",
     gap: space.sm,
-    paddingHorizontal: space.page,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.md,
   } satisfies ViewStyle,
 };
 
@@ -23,12 +23,14 @@ export function FilterPanel(props: {
 }) {
   return (
     <Disclosure open={props.open}>
-      <View style={styles.panel()}>
-        <SwitchRow
-          title="連載中のみ"
-          checked={props.onlyOngoing}
-          onChange={({ checked }) => props.onChange(checked, props.genreId)}
-        />
+      <View>
+        <ListGroup>
+          <SwitchRow
+            title="連載中のみ"
+            checked={props.onlyOngoing}
+            onChange={({ checked }) => props.onChange(checked, props.genreId)}
+          />
+        </ListGroup>
         <View style={styles.genre}>
           <SelectField
             label="ジャンル"
@@ -42,7 +44,7 @@ export function FilterPanel(props: {
         </View>
         <View style={styles.actions}>
           <Button label="リセット" variant="text" onPress={() => props.onChange(false, "")} />
-          <Button label="閉じる" variant="outline" onPress={props.onClose} />
+          <Button label="閉じる" variant="secondary" onPress={props.onClose} />
         </View>
       </View>
     </Disclosure>

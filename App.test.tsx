@@ -280,7 +280,7 @@ test("a work added with the library scrolled below keeps its page in front", asy
   await app.press("role:tab[履歴]");
   await app.press(`id:title:history:${WORKS[1]}`);
   await app.press("ライブラリに追加");
-  await app.press("ライブラリに追加済み"); // Rejects when another page is drawn over this one.
+  await app.press("追加済み"); // Rejects when another page is drawn over this one.
 });
 
 const tab = (name: string, ...then: string[]) => [`role:tab[${name}]`, ...then];
@@ -518,14 +518,16 @@ test("a ranking is swiped to, fetched when it comes into view, and left where it
   expect(asked.length).toBe(3); // All of it is at hand.
 });
 
-test("the line under the rankings is as wide as the tab it lies on", async () => {
+test("the names on the ink of the rankings lie on those of the tabs", async () => {
   const app = await start({}, 800, narou([]), {});
   await app.press("role:tab[見つける]");
   await app.wait(400);
-  const [line, tab] = ["id:tabs:line", "role:tab[日間]"].map((it) => app.layout(it));
-  expect(line?.height).toBe(2);
-  expect([line?.x, line?.width]).toEqual([tab?.x, tab?.width]);
-  expect((line?.y ?? 0) + 2).toBe((tab?.y ?? 0) + (tab?.height ?? 0));
+  for (const name of ["日間", "四半期", "累計"]) {
+    const [inked, below] = ["id:tabs:ink", `role:tab[${name}]`].map((around) =>
+      app.layout(`${around} >> text:${name}`),
+    );
+    expect(inked).toEqual(below);
+  }
 });
 
 test("deleting is asked for first, and leaving the question deletes nothing", async () => {

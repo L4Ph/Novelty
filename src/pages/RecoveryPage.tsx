@@ -20,7 +20,7 @@ const styles = {
     paddingTop: "env(safe-area-inset-top)",
     paddingBottom: "env(safe-area-inset-bottom)",
   }),
-  body: { ...flex1, gap: space.md, padding: space.page } satisfies ViewStyle,
+  body: { ...flex1, gap: space.md, padding: space.lg } satisfies ViewStyle,
 };
 
 export function RecoveryPage(props: { report: string; onRetry: () => void }) {
@@ -74,12 +74,12 @@ export function RecoveryPage(props: { report: string; onRetry: () => void }) {
         <Button label="再試行" onPress={props.onRetry} />
         <Button
           label="バックアップを作る"
-          variant="outline"
+          variant="secondary"
           onPress={() => {
             void exportDirect();
           }}
         />
-        <Button label="エラーレポートのパスをコピー" variant="outline" onPress={copyReportPath} />
+        <Button label="エラーレポートのパスをコピー" variant="secondary" onPress={copyReportPath} />
       </View>
     </View>
   );

@@ -10,6 +10,7 @@
       "foreground": "#1B262C",
       "muted-foreground": "#5E6567",
       "border": "#D2D2CE",
+      "card": "#EFEEE8",
       "accent": "#E4E3DE",
       "destructive": "#934747"
     },
@@ -18,6 +19,7 @@
       "foreground": "#FAF8F2",
       "muted-foreground": "#B7B9B7",
       "border": "#434C50",
+      "card": "#263136",
       "accent": "#313B40",
       "destructive": "#E4A3A3"
     }

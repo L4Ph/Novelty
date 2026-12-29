@@ -2,13 +2,13 @@ import { computed, List, signal, View } from "nsh";
 import {
   Button,
   confirmAction,
-  divider,
   EmptyState,
   flex1,
   HoldMenu,
   IconButton,
   MenuItem,
   screen,
+  Separator,
   showError,
   SiteTabs,
   space,
@@ -105,38 +105,37 @@ export function LibraryPage(props: { active: boolean; onOpenExplore?: () => void
       </If>
       <If when={!search.shown()}>
         <View style={screen()}>
-          <View style={divider()}>
-            <SiteTabs
-              label="サイトで絞り込み"
-              value={sourceFilter()}
-              onChange={({ value }) => setSource(value)}
-              options={[
-                { value: "", label: "すべて" },
-                { value: "narou", label: "なろう" },
-                { value: "kakuyomu", label: "カクヨム" },
-              ]}
-            >
-              <IconButton
-                icon="magnifyingGlass"
-                label="検索"
-                onPress={() => search.ask(sourceFilter() === "kakuyomu" ? "kakuyomu" : "narou")}
-              />
-              <IconButton
-                icon="slidersHorizontal"
-                label="絞り込み"
-                // Lit while the list is narrowed, open or not.
-                on={filterOpen() || onlyOngoing() || genreId() !== ""}
-                expanded={filterOpen()}
-                onPress={() => filterOpen.set(!filterOpen())}
-              />
-            </SiteTabs>
-          </View>
+          <SiteTabs
+            label="サイトで絞り込み"
+            value={sourceFilter()}
+            onChange={({ value }) => setSource(value)}
+            options={[
+              { value: "", label: "すべて" },
+              { value: "narou", label: "なろう" },
+              { value: "kakuyomu", label: "カクヨム" },
+            ]}
+          >
+            <IconButton
+              icon="magnifyingGlass"
+              label="検索"
+              onPress={() => search.ask(sourceFilter() === "kakuyomu" ? "kakuyomu" : "narou")}
+            />
+            <IconButton
+              icon="slidersHorizontal"
+              label="絞り込み"
+              // Lit while the list is narrowed, open or not.
+              on={filterOpen() || onlyOngoing() || genreId() !== ""}
+              expanded={filterOpen()}
+              onPress={() => filterOpen.set(!filterOpen())}
+            />
+          </SiteTabs>
           <List
             each={shown()}
             keyExtractor={(n: data.Novel) => `${n.source}:${n.workId}`}
             estimatedItemSize={92}
+            separator={() => <Separator />}
             style={flex1}
-            contentStyle={{ paddingBottom: space.xxl }}
+            contentStyle={{ paddingBottom: space.xl }}
             header={
               <View>
                 <FilterPanel
@@ -165,7 +164,11 @@ export function LibraryPage(props: { active: boolean; onOpenExplore?: () => void
                     }
                     action={
                       libraryWorks().length === 0 && props.onOpenExplore ? (
-                        <Button label="見つける" variant="outline" onPress={props.onOpenExplore} />
+                        <Button
+                          label="見つける"
+                          variant="secondary"
+                          onPress={props.onOpenExplore}
+                        />
                       ) : undefined
                     }
                   />

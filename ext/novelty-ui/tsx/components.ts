@@ -76,6 +76,7 @@ export const {
   ReadButton,
   RowButton,
   SectionHeader,
+  Separator,
   Sheet,
   SliderRow,
   Stat,
@@ -86,12 +87,10 @@ export const {
   Txt,
 } = native as unknown as Parts;
 
-/** The line is the app's to move: `style` is how far along it is, and how wide. */
-export const TabLine = native.TabLine as (props: {
-  testID?: string;
-  width: number;
-  style: Pick<ViewStyle, "scale" | "translate">;
-}) => JSX.Element;
+/** What is the app's to move: `style` is how far along it is. */
+type Moved<P> = (props: Own<P> & Known & { style: Pick<ViewStyle, "translate"> }) => JSX.Element;
+export const TabEdge = native.TabEdge as unknown as Moved<native.TabEdgeProps>;
+export const TabInk = native.TabInk as unknown as Moved<native.TabInkProps>;
 
 /** `P`, where what is chosen is one of the `K` offered. */
 type Chosen<P, K extends keyof P, T extends string> = Omit<

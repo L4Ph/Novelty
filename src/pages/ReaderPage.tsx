@@ -12,7 +12,17 @@ import {
   type Signal,
   type ViewStyle,
 } from "nsh";
-import { Button, color, duration, flex1, IconButton, row, screen, space } from "novelty-ui";
+import {
+  Button,
+  color,
+  divider,
+  duration,
+  flex1,
+  IconButton,
+  row,
+  screen,
+  space,
+} from "novelty-ui";
 import * as data from "../data";
 import { AppPage } from "../components/AppPage";
 import { EpisodeRow } from "../components/EpisodeRow";
@@ -33,15 +43,10 @@ import {
 } from "../store";
 
 const styles = {
-  buttons: (): ViewStyle => ({
-    ...row,
-    gap: space.sm,
-    padding: space.md,
-    borderTopWidth: 1,
-    borderTopColor: color.border(),
-  }),
+  buttons: { ...row, gap: space.sm, padding: space.md } satisfies ViewStyle,
   /** Over the paper, and above the screen while it is not asked for. */
   bar: (shown: boolean, top: number): ViewStyle => ({
+    ...divider(),
     position: "absolute",
     top: 0,
     left: 0,
@@ -207,28 +212,28 @@ export function ReaderPage(props: {
     props.place === undefined ? episodeKey(props, episode()) : titleKey(props, props.place);
 
   const buttons = () => (
-    <View style={styles.buttons()}>
+    <View style={styles.buttons}>
       <Button
         label="前の話"
-        variant="outline"
+        variant="secondary"
         disabled={!canPrev()}
         onPress={() => move(-1)}
         style={flex1}
       />
       <Button
         label="次の話"
-        variant="outline"
+        variant="secondary"
         disabled={!canNext()}
         onPress={() => move(1)}
         style={flex1}
       />
       <Button
         label="設定"
-        variant="outline"
+        variant="secondary"
         onPress={() => nav.push({ name: "reader-settings" })}
         style={flex1}
       />
-      <Button label="閉じる" variant="outline" onPress={() => nav.pop()} style={flex1} />
+      <Button label="閉じる" variant="secondary" onPress={() => nav.pop()} style={flex1} />
     </View>
   );
 

@@ -40,7 +40,9 @@ describe("the rest is mixed of them, and can be read", () => {
   ][]) {
     test(mode, () => {
       const ink = (share: number) => mix(c.foreground, c.background, share);
-      expect([c["muted-foreground"], c.border, c.accent]).toEqual([ink(0.7), ink(0.18), ink(0.1)]);
+      expect([c["muted-foreground"], c.border, c.accent, c.card]).toEqual(
+        [0.7, 0.18, 0.1, 0.05].map(ink),
+      );
       const low = [c["muted-foreground"], c.foreground, c.destructive].filter(
         (text) => ratio(text, c.background) < 4.5 || ratio(text, c.accent) < 4.5,
       );

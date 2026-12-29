@@ -5,10 +5,10 @@ use nsh_core::prelude::*;
 
 use crate::button::icon_button;
 use crate::icon::{IconName, IconSize, glyph};
-use crate::row::row_text;
+use crate::row::{row_text, ruled};
 use crate::tokens::{
-    RADIUS, ROW, SPACE, bottom_popup, center, divider, muted, paper, pressed, ring, row, scrim,
-    target,
+    RADIUS, ROW, SPACE, bottom_popup, center, foot, inner_ring, muted, paper, pressed, rounded,
+    row, scrim, target,
 };
 use crate::txt::{Kind, Tone, name, words};
 
@@ -37,16 +37,26 @@ pub fn sheet_of(
             }
         })
         .grabber(true)
-        .grabber_style(|s| center(s).h(px(SPACE.xl)))
-        .grabber_content(view().w(px(36.0)).h(px(4.0)).rounded_full().bg(muted))
+        .grabber_style(|s| center(s).h(px(SPACE.lg)))
+        .grabber_content(
+            view()
+                .w(px(SPACE.xl))
+                .h(px(SPACE.xs))
+                .rounded_full()
+                .bg(muted),
+        )
         .grabber_accessibility_label(move || Some(format!("{}の高さ", title.get()).into()))
         .accessibility_label(move || Some(title.get()))
         .backdrop_style(scrim)
-        .popup_style(|s| bottom_popup(s).max_h(relative(0.9)))
+        .popup_style(|s| {
+            bottom_popup(s, RADIUS.sheet)
+                .mb(px(SPACE.sm))
+                .max_h(relative(0.9))
+        })
         .child(dynamic(move || {
             let close = on_close.clone();
             row(view())
-                .pl(px(SPACE.page))
+                .pl(px(SPACE.lg))
                 .pr(px(SPACE.sm))
                 .child(
                     words(title, Kind::Title, Tone::Default)
@@ -92,10 +102,12 @@ pub fn Sheet(props: SheetProps, cx: Scope<CloseEvent>) -> impl IntoElement {
         move || cx.emit(CloseEvent::Close),
     )
     .footer(props.footer.place(|slot| slot))
+    // It lies over the corners of the sheet.
     .footer_style(|s| {
-        s.px(px(SPACE.page))
+        rounded(s, RADIUS.sheet)
+            .px(px(SPACE.lg))
             .pt(px(SPACE.md))
-            .pb_safe_area_plus(px(SPACE.md))
+            .pb(foot)
             .bg(paper)
     })
     .child(props.children)
@@ -117,9 +129,9 @@ pub struct HoldMenuProps {
 pub fn HoldMenu(props: HoldMenuProps) -> impl IntoElement {
     nsh_base::context_menu()
         .popup_style(|s| {
-            bottom_popup(s)
-                .p(px(SPACE.xs))
-                .pb_safe_area_plus(px(SPACE.xs))
+            bottom_popup(s, RADIUS.menu)
+                .p(px(SPACE.sm))
+                .mb(move || safe_area().bottom.max(px(SPACE.sm)))
         })
         .backdrop_style(scrim)
         .trigger(props.trigger.place(|slot| slot))
@@ -127,8 +139,7 @@ pub fn HoldMenu(props: HoldMenuProps) -> impl IntoElement {
         .child(
             words(props.title, Kind::Small, Tone::Muted)
                 .number_of_lines(2)
-                .px(px(SPACE.lg))
-                .py(px(SPACE.md)),
+                .p(px(SPACE.md)),
         )
         .child(props.children)
 }
@@ -161,14 +172,13 @@ pub fn MenuItem(props: MenuItemProps, cx: Scope<MenuItemEvent>) -> impl IntoElem
             Tone::Default
         }
     };
-    row(nsh_base::menu_item())
+    rounded(row(nsh_base::menu_item()), RADIUS.control)
         .on_select(move || cx.emit(MenuItemEvent::Select))
         .destructive(destructive)
         .accessibility_label(move || Some(props.label.get()))
         .gap(px(SPACE.md))
         .min_h(px(target()))
-        .rounded(px(RADIUS.control))
-        .px(px(SPACE.lg))
+        .px(px(SPACE.md))
         .focus(pressed)
         .active(pressed)
         .child(dynamic(move || {
@@ -222,17 +232,18 @@ pub fn Questions(props: QuestionsProps) -> impl IntoElement {
             |item: &Question| item.title.clone(),
             move |item, _| {
                 let is_open = move || open.with(|open| open.contains(&item.get().title));
-                divider(nsh_base::accordion_item())
+                nsh_base::accordion_item()
+                    .child(ruled(view()))
                     .value(move || item.get().title)
                     .child(
                         nsh_base::accordion_header().level(3).child(
                             row(nsh_base::accordion_trigger())
                                 .gap(px(SPACE.sm))
                                 .min_h(px(ROW))
-                                .px(px(SPACE.page))
-                                .py(px(SPACE.md))
+                                .px(px(SPACE.md))
+                                .py(px(SPACE.sm))
                                 .active(pressed)
-                                .focus_visible(ring)
+                                .focus_visible(inner_ring)
                                 .child(row_text(move || item.get().title, || None))
                                 .child(
                                     view()
@@ -247,8 +258,8 @@ pub fn Questions(props: QuestionsProps) -> impl IntoElement {
                     )
                     .child(
                         nsh_base::accordion_panel()
-                            .px(px(SPACE.page))
-                            .pb(px(SPACE.lg))
+                            .px(px(SPACE.md))
+                            .pb(px(SPACE.md))
                             .child(words(move || item.get().text, Kind::Small, Tone::Muted)),
                     )
             },

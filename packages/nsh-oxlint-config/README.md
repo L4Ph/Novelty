@@ -25,6 +25,7 @@ The package also ships the `nsh` JS plugin at `nsh-oxlint-config/plugin`.
 | Theme colors come from semantic tokens; raw hex/rgb/hsl belongs in the theme source | `nsh/no-raw-color` |
 | No palette classes (`bg-blue-500`) or arbitrary color classes | `nsh/no-palette-class` |
 | Use spacing/type/radius scales, not arbitrary values (`p-[13px]`) | `nsh/no-arbitrary-class` |
+| Sizes in a style object come from the scale too; a plain number is 0, or 1 for a line | `nsh/no-raw-size` |
 | Features compose `src/ui`, they do not import `nsh/base` directly | `nsh/no-nsh-base-import` |
 | Never use text characters or emoji as icons in GUI targets | `nsh/no-text-icon` |
 | Do not write signals inside effects; derive state with `computed` | `nsh/no-signal-write-in-effect` |

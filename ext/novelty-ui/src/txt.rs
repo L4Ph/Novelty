@@ -3,7 +3,7 @@
 use nsh_core::element::StyleRefinement;
 use nsh_core::prelude::*;
 
-use crate::tokens::{SPACE, ink, muted, paper, popup, red, serif};
+use crate::tokens::{BODY, HEADLINE, SMALL, SPACE, TITLE, ink, muted, note, paper, red, serif};
 
 /// How large it is.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PropEnum)]
@@ -41,12 +41,11 @@ pub enum Weight {
 
 impl Kind {
     pub fn set(self, s: StyleRefinement) -> StyleRefinement {
-        let (size, line, weight) = match self {
-            Self::Small => (13.0, 20.0, Weight::Regular),
-            Self::Body => (16.0, 24.0, Weight::Regular),
-            Self::Title => (20.0, 28.0, Weight::Semibold),
-            Self::Headline => (24.0, 32.0, Weight::Semibold),
-            Self::Prose => (16.0, 29.0, Weight::Regular),
+        let ((size, line), weight) = match self {
+            Self::Small => (SMALL, Weight::Regular),
+            Self::Body | Self::Prose => (BODY, Weight::Regular),
+            Self::Title => (TITLE, Weight::Semibold),
+            Self::Headline => (HEADLINE, Weight::Semibold),
         };
         let s = weight.set(s.text_size(px(size)).line_height(px(line)));
         if self == Self::Prose {
@@ -147,8 +146,7 @@ pub struct PillProps {
 /// A few words that lie on the paper.
 #[component]
 pub fn Pill(props: PillProps) -> impl IntoElement {
-    popup(name(props.children, Kind::Small, Tone::Default))
-        .rounded_full()
+    note(name(props.children, Kind::Small, Tone::Default))
         .px(px(SPACE.md))
         .py(px(SPACE.xs))
 }

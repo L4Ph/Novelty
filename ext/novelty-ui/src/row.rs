@@ -8,7 +8,8 @@ use crate::button::{Variant, button};
 use crate::icon::{IconName, IconSize, glyph};
 use crate::press::tapped;
 use crate::tokens::{
-    DURATION, ROW, SPACE, center, divider, ink, line, muted, paper, pressed, ring, row, target,
+    DURATION, EDGE, ICON_MD, RADIUS, ROW, SPACE, center, ink, inner_ring, line, muted, paper,
+    pressed, ring, rounded, row, surface, target,
 };
 use crate::txt::{Kind, Tone, name, words};
 
@@ -16,8 +17,25 @@ fn bar(view: View) -> View {
     row(view)
         .gap(px(SPACE.md))
         .min_h(px(ROW))
-        .px(px(SPACE.page))
+        .px(px(SPACE.md))
         .py(px(SPACE.sm))
+}
+
+/// The line from the row above, under the text of both. It is over the row: that of the first of a
+/// `ListGroup` is cut off.
+fn rule(left: impl IntoReactive<Length>) -> View {
+    view()
+        .absolute()
+        .top(px(0.0))
+        .left(left)
+        .right(px(SPACE.md))
+        .h(px(1.0))
+        .bg(line)
+}
+
+/// A row of a `ListGroup`.
+pub fn ruled(view: View) -> View {
+    view.child(rule(px(SPACE.md)))
 }
 
 /// What a row of settings says, whatever stands at its right.
@@ -61,35 +79,43 @@ pub fn ListItem(props: ListItemProps, cx: Scope<ListItemEvent>) -> impl IntoElem
         icon: before,
         external,
     } = props;
-    divider(view()).child(
-        bar(tapped(view(), move || cx.emit(ListItemEvent::Press)))
-            .role(move || {
-                if external.get() {
-                    AccessibilityRole::Link
-                } else {
-                    AccessibilityRole::Button
-                }
-            })
-            .active(pressed)
-            .focus_visible(ring)
-            .child(dynamic(move || {
-                before
-                    .get()
-                    .map(|before| glyph(move || before, IconSize::Md, || Tone::Muted))
-            }))
-            .child(row_text(title, move || subtitle.get()))
-            .child(glyph(
-                move || {
+    view()
+        .child(
+            bar(tapped(view(), move || cx.emit(ListItemEvent::Press)))
+                .role(move || {
                     if external.get() {
-                        IconName::ArrowSquareOut
+                        AccessibilityRole::Link
                     } else {
-                        IconName::CaretRight
+                        AccessibilityRole::Button
                     }
-                },
-                IconSize::Sm,
-                || Tone::Muted,
-            )),
-    )
+                })
+                .active(pressed)
+                .focus_visible(inner_ring)
+                .child(dynamic(move || {
+                    before
+                        .get()
+                        .map(|before| glyph(move || before, IconSize::Md, || Tone::Muted))
+                }))
+                .child(row_text(title, move || subtitle.get()))
+                .child(glyph(
+                    move || {
+                        if external.get() {
+                            IconName::ArrowSquareOut
+                        } else {
+                            IconName::CaretRight
+                        }
+                    },
+                    IconSize::Sm,
+                    || Tone::Muted,
+                )),
+        )
+        .child(rule(move || {
+            Length::from(px(if before.with(Option::is_some) {
+                SPACE.md + ICON_MD + SPACE.md
+            } else {
+                SPACE.md
+            }))
+        }))
 }
 
 #[derive(Clone, Debug, PartialEq, Props)]
@@ -103,21 +129,16 @@ pub struct StatProps {
 /// A row that only tells.
 #[component]
 pub fn Stat(props: StatProps) -> impl IntoElement {
-    divider(bar(view()))
+    ruled(bar(view()))
         .child(row_text(props.label, || None))
         .child(words(props.value, Kind::Body, Tone::Muted))
 }
 
-fn heading(title: Prop<SharedString>) -> View {
-    view()
-        .px(px(SPACE.page))
-        .pt(px(SPACE.xl))
+fn heading(title: impl IntoReactive<SharedString>) -> Text {
+    name(title, Kind::Small, Tone::Muted)
+        .role(AccessibilityRole::Header)
+        .accessibility_level(2)
         .pb(px(SPACE.sm))
-        .child(
-            name(title, Kind::Small, Tone::Muted)
-                .role(AccessibilityRole::Header)
-                .accessibility_level(2),
-        )
 }
 
 #[derive(Clone, Debug, PartialEq, Props)]
@@ -126,24 +147,59 @@ pub struct SectionHeaderProps {
     pub title: Prop<SharedString>,
 }
 
-/// The title of the rows below it.
+/// The title of the rows below it, on the paper. The space under those above is its own.
 #[component]
 pub fn SectionHeader(props: SectionHeaderProps) -> impl IntoElement {
-    heading(props.title)
+    view()
+        .px(px(SPACE.lg))
+        .pt(px(SPACE.lg))
+        .child(heading(props.title))
+}
+
+/// Between the rows of a list, under their text.
+#[component]
+pub fn Separator() -> impl IntoElement {
+    view().h(px(1.0)).mx(px(SPACE.lg)).bg(line)
 }
 
 #[derive(Clone, Debug, PartialEq, Props)]
 pub struct ListGroupProps {
     /// Their title.
-    pub title: Prop<SharedString>,
+    pub title: Prop<Option<SharedString>>,
+    /// What is to be known of them, below.
+    pub note: Prop<Option<SharedString>>,
     /// The rows.
     pub children: Prop<Children>,
 }
 
-/// Rows that belong together, under their title.
+/// Rows of settings that belong together: on one surface, under their title.
 #[component]
 pub fn ListGroup(props: ListGroupProps) -> impl IntoElement {
-    view().child(heading(props.title)).child(props.children)
+    let ListGroupProps {
+        title,
+        note,
+        children,
+    } = props;
+    // What is above and below adds up to `SPACE.xl` between two of them.
+    view()
+        .px(px(SPACE.lg))
+        .pt(px(SPACE.md))
+        .pb(px(SPACE.lg))
+        .child(dynamic(move || {
+            title.get().map(|title| heading(title).px(px(SPACE.md)))
+        }))
+        .child(
+            surface(view())
+                .overflow_hidden()
+                .child(view().mt(px(-1.0)).child(children)),
+        )
+        .child(dynamic(move || {
+            note.get().map(|note| {
+                words(note, Kind::Small, Tone::Muted)
+                    .px(px(SPACE.md))
+                    .pt(px(SPACE.sm))
+            })
+        }))
 }
 
 #[derive(Clone, Debug, PartialEq, Props)]
@@ -161,7 +217,9 @@ pub enum NoticeEvent {
 /// Something the page has to tell first, and what can be done about it.
 #[component]
 pub fn Notice(props: NoticeProps, cx: Scope<NoticeEvent>) -> impl IntoElement {
-    divider(bar(view()))
+    surface(bar(view()))
+        .mx(px(SPACE.lg))
+        .mb(px(SPACE.md))
         .child(glyph(
             || IconName::WarningCircle,
             IconSize::Md,
@@ -208,14 +266,13 @@ pub fn CheckRow(props: CheckRowProps, cx: Scope<CheckEvent>) -> impl IntoElement
         .accessibility_label(move || Some(label.get()))
         .gap(px(SPACE.sm))
         .min_h(px(target()))
-        .active(|s| s.opacity(0.6))
+        .active(|s| pressed(rounded(s, RADIUS.control)))
         .focus_visible(ring)
         .indicator_style(move |s| {
-            center(s)
-                .w(px(24.0))
-                .h(px(24.0))
-                .rounded(px(6.0))
-                .border_2()
+            rounded(center(s), RADIUS.check)
+                .w(px(ICON_MD))
+                .h(px(ICON_MD))
+                .border(px(EDGE))
                 .border_color(move || if checked.get() { ink() } else { muted() })
                 .bg(move || {
                     if checked.get() {
@@ -241,6 +298,9 @@ pub struct SwitchRowProps {
     pub checked: Prop<bool>,
 }
 
+/// Where the thumb of a switch is while it is on: as far from the right as from the left when off.
+const ON: f32 = ROW - EDGE - EDGE - ICON_MD - SPACE.xs;
+
 /// A setting that is on or off. On is filled, off only drawn: off is never the stronger of the two.
 #[component]
 pub fn SwitchRow(props: SwitchRowProps, cx: Scope<CheckEvent>) -> impl IntoElement {
@@ -249,8 +309,7 @@ pub fn SwitchRow(props: SwitchRowProps, cx: Scope<CheckEvent>) -> impl IntoEleme
         subtitle,
         checked,
     } = props;
-    bar(divider(view()))
-        .py(px(SPACE.xs))
+    ruled(bar(view()))
         .child(row_text(title, move || subtitle.get()))
         .child(
             switch()
@@ -259,15 +318,15 @@ pub fn SwitchRow(props: SwitchRowProps, cx: Scope<CheckEvent>) -> impl IntoEleme
                 .accessibility_label(move || Some(title.get()))
                 .accessibility_hint(subtitle)
                 .min_h(px(target()))
-                .min_w(px(64.0))
+                .min_w(px(ROW))
                 .justify_center()
                 .items_end()
                 .focus_visible(ring)
                 .track_style(move |s| {
-                    s.w(px(52.0))
-                        .h(px(32.0))
+                    s.w(px(ROW))
+                        .h(px(SPACE.xl))
                         .rounded_full()
-                        .border_2()
+                        .border(px(EDGE))
                         .justify_center()
                         .border_color(move || if checked.get() { ink() } else { muted() })
                         .bg(move || {
@@ -279,11 +338,11 @@ pub fn SwitchRow(props: SwitchRowProps, cx: Scope<CheckEvent>) -> impl IntoEleme
                         })
                 })
                 .thumb_style(move |s| {
-                    s.w(px(20.0))
-                        .h(px(20.0))
+                    s.w(px(ICON_MD))
+                        .h(px(ICON_MD))
                         .rounded_full()
                         .bg(move || if checked.get() { paper() } else { muted() })
-                        .translate_x(move || px(if checked.get() { 24.0 } else { 4.0 }))
+                        .translate_x(move || px(if checked.get() { ON } else { SPACE.xs }))
                         .transition_transform()
                         .transition_colors()
                         .duration(move || if reduce_motion() { 0.0 } else { DURATION.fast })
@@ -328,8 +387,8 @@ pub fn SliderRow(props: SliderRowProps, cx: Scope<SliderRowEvent>) -> impl IntoE
         step,
         digits,
     } = props;
-    divider(view())
-        .px(px(SPACE.page))
+    ruled(view())
+        .px(px(SPACE.md))
         .pt(px(SPACE.md))
         .child(
             row(view())
@@ -354,10 +413,10 @@ pub fn SliderRow(props: SliderRowProps, cx: Scope<SliderRowEvent>) -> impl IntoE
                 .on_change_end(move |_: &SliderValue| cx.emit(SliderRowEvent::ChangeEnd))
                 .accessibility_label(move || Some(label.get()))
                 .min_h(px(target()))
-                .track_style(|s| s.h(px(32.0)).justify_center())
-                .indicator_style(|s| s.h(px(4.0)).rounded_full().bg(line))
+                .track_style(|s| s.h(px(SPACE.xl)).justify_center())
+                .indicator_style(|s| s.h(px(SPACE.xs)).rounded_full().bg(line))
                 .range_style(|s| s.rounded_full().bg(ink))
-                .thumb_style(|s| s.w(px(24.0)).h(px(24.0)).rounded_full().bg(ink)),
+                .thumb_style(|s| s.w(px(ICON_MD)).h(px(ICON_MD)).rounded_full().bg(ink)),
         )
 }
 
@@ -383,7 +442,7 @@ pub fn choices(
         .child(each(
             options,
             |option: &Choice| option.value.clone(),
-            move |option, _| {
+            move |option, i| {
                 let chosen = move || option.with(|option| option.value == value.get());
                 let on_choose = on_choose.clone();
                 row(radio())
@@ -391,11 +450,12 @@ pub fn choices(
                     .on_change(move |_: &bool| on_choose(option.get_untracked().value))
                     .accessibility_label(move || Some(option.get().title))
                     .gap(px(SPACE.md))
-                    .min_h(px(target()))
-                    .px(px(SPACE.page))
+                    .min_h(px(ROW))
+                    .px(px(SPACE.md))
                     .py(px(SPACE.sm))
                     .active(pressed)
-                    .focus_visible(ring)
+                    .focus_visible(inner_ring)
+                    .child(when(move || i.get() > 0, || rule(px(SPACE.md))))
                     .child(row_text(
                         move || option.get().title,
                         move || option.get().description,

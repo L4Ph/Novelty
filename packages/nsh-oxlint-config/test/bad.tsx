@@ -9,7 +9,7 @@ effect(() => {
 export function Bad() {
   return (
     <View
-      style={{ backgroundColor: "#ff0000" }}
+      style={{ backgroundColor: "#ff0000", paddingTop: 12 }}
       class="bg-blue-500 p-[13px]"
       onPress={() => undefined}
     >

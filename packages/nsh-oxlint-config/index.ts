@@ -54,6 +54,7 @@ const config: OxlintConfig = {
     "nsh/require-pressable-label": "error",
     "nsh/no-index-key": "error",
     "nsh/no-broad-disable": "error",
+    "nsh/no-raw-size": "error",
   },
   overrides: [
     {
@@ -65,6 +66,7 @@ const config: OxlintConfig = {
     {
       files: testFiles,
       rules: {
+        "nsh/no-raw-size": "off",
         "typescript/no-explicit-any": "off",
         "typescript/no-non-null-assertion": "off",
       },

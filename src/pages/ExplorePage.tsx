@@ -18,8 +18,9 @@ import {
   PRESSED,
   screen,
   SiteTabs,
+  TabEdge,
   type TabFrame,
-  TabLine,
+  TabInk,
   Tabs,
   THROWN,
   turnedTo,
@@ -91,7 +92,7 @@ export function ExplorePage(props: { active: boolean; onOpenLibrary: () => void 
     if (i === a) return b;
     return i === b ? a : i;
   };
-  /** How far the line under the tabs is behind the rankings: it goes all the way. */
+  /** How far the ink on the tabs is behind the rankings: it goes all the way. */
   const behind = createAnimatedValue(0);
   /** Brings a ranking in, from where the finger left it if one did. */
   const goTo = async (i: number, how: Parameters<typeof moved.spring>[1] | null) => {
@@ -131,22 +132,29 @@ export function ExplorePage(props: { active: boolean; onOpenLibrary: () => void 
 
   /** Where the tabs stand. */
   const tabs = signal<TabFrame[]>([]);
-  /** Lies on the first tab, and moves and stretches to the others with the rankings. */
-  const line = () => {
+  const options = () => rankings().map(({ id, label }) => ({ value: id, label }));
+  /** On the chosen tab: ink between two edges that move with the rankings, and names that do not. */
+  const ink = () => {
     const at = tabs();
-    if (at.length !== rankings().length) return <View />;
+    const last = at.at(-1);
+    if (at.length !== rankings().length || !last) return <View />;
+    const whole = last.x + last.width;
     const inputRange = at.map((_, i) => i * width());
     const follow = (outputRange: number[]) =>
       along().add(behind).interpolate({ inputRange, outputRange });
+    const start = follow(at.map((tab) => tab.x));
+    const end = follow(at.map((tab) => tab.x + tab.width - whole));
     return (
-      <TabLine
-        testID="tabs:line"
-        width={at[0].width}
-        style={{
-          translate: [follow(at.map((tab) => tab.x)), 0],
-          scale: [follow(at.map((tab) => tab.width / at[0].width)), 1],
-        }}
-      />
+      <TabEdge end width={whole} style={{ translate: [end, 0] }}>
+        <TabEdge width={whole} style={{ translate: [start.sub(end), 0] }}>
+          <TabInk
+            testID="tabs:ink"
+            options={options()}
+            frames={at}
+            style={{ translate: [start.mul(-1), 0] }}
+          />
+        </TabEdge>
+      </TabEdge>
     );
   };
 
@@ -173,7 +181,7 @@ export function ExplorePage(props: { active: boolean; onOpenLibrary: () => void 
           title="オフラインモード中は検索・ランキングを利用できません"
           description="ライブラリの保存済み作品は読めます。"
           action={
-            <Button label="ライブラリに戻る" variant="outline" onPress={props.onOpenLibrary} />
+            <Button label="ライブラリに戻る" variant="secondary" onPress={props.onOpenLibrary} />
           }
         />
       </If>
@@ -201,10 +209,10 @@ export function ExplorePage(props: { active: boolean; onOpenLibrary: () => void 
           <Tabs
             label="ランキング種別"
             value={rankings()[current()].id}
-            options={rankings().map(({ id, label }) => ({ value: id, label }))}
+            options={options()}
             onChange={({ value }) => press(rankings().findIndex(({ id }) => id === value))}
             onMeasure={({ frames }) => tabs.set(frames)}
-            line={line()}
+            ink={ink()}
           />
           <FilterPanel
             open={filterOpen()}

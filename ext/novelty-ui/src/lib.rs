@@ -38,6 +38,7 @@ fn native(registry: &mut Registry) {
     registry.register::<row::Stat>();
     registry.register::<row::SectionHeader>();
     registry.register::<row::ListGroup>();
+    registry.register::<row::Separator>();
     registry.register::<row::Notice>();
     registry.register::<row::CheckRow>();
     registry.register::<row::SwitchRow>();
@@ -47,7 +48,8 @@ fn native(registry: &mut Registry) {
     registry.register::<field::SelectField>();
     registry.register::<field::Frame>();
     registry.register::<tabs::Tabs>();
-    registry.register::<tabs::TabLine>();
+    registry.register::<tabs::TabInk>();
+    registry.register::<tabs::TabEdge>();
     registry.register::<tabs::TabBar>();
     registry.register::<tabs::SiteTabs>();
     registry.register::<tabs::TitleBar>();

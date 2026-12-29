@@ -2,7 +2,7 @@
 
 use nsh_core::{TouchEvent, TouchPhase, prelude::*};
 
-use crate::tokens::{faded, pressed, ring, target};
+use crate::tokens::{faded, inner_ring, pressed, target};
 
 #[derive(Clone, Debug, PartialEq, Props)]
 pub struct RowButtonProps {
@@ -64,7 +64,7 @@ pub fn RowButton(props: RowButtonProps, cx: Scope<RowButtonEvent>) -> impl IntoE
         .label(props.label)
         .disabled(props.disabled)
         .active(move |s| s.style_with(move |s| if props.quiet.get() { s } else { pressed(s) }))
-        .focus_visible(ring)
+        .focus_visible(inner_ring)
         .disabled_style(faded)
         .child(props.children)
 }

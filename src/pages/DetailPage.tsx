@@ -16,7 +16,6 @@ import {
   Button,
   color,
   confirmAction,
-  divider,
   duration,
   EmptyState,
   flex1,
@@ -29,6 +28,8 @@ import {
   ReadButton,
   row,
   RowButton,
+  SectionHeader,
+  Separator,
   showError,
   space,
   toast,
@@ -63,40 +64,43 @@ import {
 const FAR = 10;
 
 const styles = {
-  episodeRow: (): ViewStyle => ({ ...row, ...divider(), backgroundColor: color.bg() }),
+  episodeRow: (): ViewStyle => ({ ...row, backgroundColor: color.bg() }),
   episode: {
     ...row,
     alignItems: "baseline",
     gap: space.md,
-    paddingHorizontal: space.page,
+    paddingHorizontal: space.lg,
     paddingVertical: space.md,
   } satisfies ViewStyle,
   /** Its icon stands where the text of other rows ends. */
   save: { paddingRight: space.sm } satisfies ViewStyle,
-  actions: (): ViewStyle => ({ ...row, ...divider() }),
-  between: (): ViewStyle => ({ width: 1, height: space.xl, backgroundColor: color.border() }),
+  read: { marginHorizontal: space.lg },
+  actions: {
+    ...row,
+    gap: space.sm,
+    paddingHorizontal: space.lg,
+    paddingTop: space.sm,
+  } satisfies ViewStyle,
   /** The name starts where the title does; the room to press reaches past it. */
   writer: { alignItems: "flex-start", marginLeft: -space.sm } satisfies ViewStyle,
   unfold: { alignItems: "flex-end", marginRight: -space.sm } satisfies ViewStyle,
   group: { gap: space.xs } satisfies ViewStyle,
-  about: { gap: space.xl, padding: space.page } satisfies ViewStyle,
+  about: { gap: space.lg, padding: space.lg, paddingBottom: space.md } satisfies ViewStyle,
   head: {
     gap: space.xs,
-    paddingHorizontal: space.page,
+    paddingHorizontal: space.lg,
     paddingTop: space.sm,
     paddingBottom: space.lg,
   } satisfies ViewStyle,
-  contents: (): ViewStyle => ({
+  contents: {
     ...row,
-    ...divider(),
     alignItems: "baseline",
     gap: space.md,
-    paddingHorizontal: space.page,
-    paddingBottom: space.md,
-  }),
+    paddingRight: space.lg,
+  } satisfies ViewStyle,
   /** Its text ends where the rows do, and the room to press makes the line no taller. */
   toPlace: { marginVertical: -space.md, marginRight: -space.sm } satisfies ViewStyle,
-  more: { alignItems: "center", padding: space.lg } satisfies ViewStyle,
+  more: { alignItems: "center", padding: space.md } satisfies ViewStyle,
 };
 
 function EpisodeRow(props: {
@@ -151,6 +155,7 @@ function EpisodeRow(props: {
               <IconButton
                 icon="downloadSimple"
                 label={`${title()}を保存`}
+                quiet
                 disabled={props.saving || props.offline}
                 onPress={props.onDownload}
               />
@@ -457,17 +462,17 @@ export function DetailPage(props: {
         <ReadButton
           label={readLabel()}
           episode={isShort() ? undefined : nextTitle()}
+          style={styles.read}
           onPress={readOn}
         />
-        <View style={styles.actions()}>
+        <View style={styles.actions}>
           <BarAction
-            label={d?.inLibrary === true ? "ライブラリに追加済み" : "ライブラリに追加"}
+            label={d?.inLibrary === true ? "追加済み" : "ライブラリに追加"}
             icon={d?.inLibrary === true ? "heartFill" : "heart"}
             onPress={() => {
               void toggleLibrary();
             }}
           />
-          <View style={styles.between()} />
           <BarAction
             label={saving() ? "保存を停止" : "すべて保存"}
             icon={saving() ? "x" : "downloadSimple"}
@@ -563,7 +568,9 @@ export function DetailPage(props: {
             transitionDuration: duration.fast,
           }}
         >
-          <Txt lines={1}>{title()}</Txt>
+          <Txt kind="title" lines={1}>
+            {title()}
+          </Txt>
         </View>
       }
       headerRight={headerRight()}
@@ -574,7 +581,7 @@ export function DetailPage(props: {
           icon="warningCircle"
           title={detailError()?.title ?? "エラーが発生しました"}
           description={detailError()?.message ?? ""}
-          action={<Button label="再試行" variant="outline" onPress={() => known.refetch()} />}
+          action={<Button label="再試行" variant="secondary" onPress={() => known.refetch()} />}
         />
       </If>
       <If when={detailError() === null && !ready() && !initialLoading()}>
@@ -584,7 +591,7 @@ export function DetailPage(props: {
           description={refreshError()?.message ?? "作品が削除されたか、URL が正しくありません。"}
           action={
             refreshError() ? (
-              <Button label="再試行" variant="outline" onPress={() => refresh.refetch()} />
+              <Button label="再試行" variant="secondary" onPress={() => refresh.refetch()} />
             ) : undefined
           }
         />
@@ -594,6 +601,11 @@ export function DetailPage(props: {
           each={isShort() ? [] : episodes()}
           keyExtractor={(e: data.EpisodeMeta) => `${e.index}`}
           estimatedItemSize={64}
+          separator={() => (
+            <View style={{ opacity: rest.opacity }}>
+              <Separator />
+            </View>
+          )}
           ref={(it: ListRef) => {
             list = it;
           }}
@@ -622,10 +634,8 @@ export function DetailPage(props: {
               </View>
               {initialLoading() ? <Loading /> : null}
               {ready() && !isShort() ? (
-                <View style={[styles.contents(), { opacity: rest.opacity }]}>
-                  <Txt role="header" accessibilityLevel={2} weight="semibold" style={flex1}>
-                    目次
-                  </Txt>
+                <View style={[styles.contents, { opacity: rest.opacity }]}>
+                  <SectionHeader title="目次" style={flex1} />
                   {unread() > 0 ? (
                     <Txt kind="small" tone="muted">
                       {`未読${unread()}話`}
@@ -651,7 +661,7 @@ export function DetailPage(props: {
               <View style={styles.more}>
                 <Button
                   label={`${missing()}話以降を表示`}
-                  variant="outline"
+                  variant="secondary"
                   onPress={() => {
                     void loadMoreEpisodes();
                   }}

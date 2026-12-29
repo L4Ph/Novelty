@@ -5,8 +5,8 @@ use nsh_core::prelude::*;
 use crate::icon::{IconName, IconSize, glyph};
 use crate::press::tapped;
 use crate::tokens::{
-    DURATION, EDGE, RADIUS, ROW, SPACE, center, dimmed, faded, ink, muted, pressed, red, ring, row,
-    target,
+    DURATION, RADIUS, SPACE, center, dimmed, faded, ink, plate, pressed, red, ring, rounded, row,
+    surface, target,
 };
 use crate::txt::{Kind, Tone, name, words};
 
@@ -19,7 +19,7 @@ pub enum Variant {
     /// That one when it deletes.
     Destructive,
     /// Any other.
-    Outline,
+    Secondary,
     /// A quiet one.
     Text,
 }
@@ -67,7 +67,7 @@ pub fn Button(props: ButtonProps, cx: Scope<ButtonEvent>) -> impl IntoElement {
         icon: before,
         disabled,
     } = props;
-    row(nsh_base::button())
+    rounded(row(nsh_base::button()), RADIUS.control)
         .on_press(move || cx.emit(ButtonEvent::Press))
         .disabled(disabled)
         .accessibility_label(move || Some(label.get()))
@@ -75,17 +75,16 @@ pub fn Button(props: ButtonProps, cx: Scope<ButtonEvent>) -> impl IntoElement {
         .gap(px(SPACE.sm))
         .min_h(px(target()))
         .min_w(px(target()))
-        .rounded(px(RADIUS.control))
         .style_with(move |s| {
             let s = s.px(px(if variant.get() == Variant::Text {
                 SPACE.sm
             } else {
-                SPACE.lg
+                SPACE.md
             }));
             match variant.get() {
                 Variant::Primary => s.bg(ink),
                 Variant::Destructive => s.bg(red),
-                Variant::Outline => s.border(px(EDGE)).border_color(muted),
+                Variant::Secondary => s.bg(plate),
                 Variant::Text => s,
             }
         })
@@ -122,6 +121,9 @@ pub struct IconButtonProps {
     /// What it stands for is in effect.
     #[prop(default)]
     pub on: Prop<bool>,
+    /// It is on every row of a list: muted, or they would be all there is to see.
+    #[prop(default)]
+    pub quiet: Prop<bool>,
     /// What it opens is open.
     pub expanded: Prop<Option<bool>>,
     /// It cannot be done now.
@@ -133,7 +135,8 @@ pub struct IconButtonProps {
 #[component]
 pub fn IconButton(props: IconButtonProps, cx: Scope<ButtonEvent>) -> impl IntoElement {
     let on = props.on;
-    center(nsh_base::button())
+    rounded(center(nsh_base::button()), RADIUS.control)
+        .group()
         .on_press(move || cx.emit(ButtonEvent::Press))
         .disabled(props.disabled)
         .accessibility_label(move || Some(props.label.get()))
@@ -141,22 +144,31 @@ pub fn IconButton(props: IconButtonProps, cx: Scope<ButtonEvent>) -> impl IntoEl
         .expanded(props.expanded)
         .w(px(target()))
         .h(px(target()))
-        .rounded(px(RADIUS.control))
-        .style_with(move |s| if on.get() { s.bg(ink) } else { s })
-        .active(pressed)
         .focus_visible(ring)
         .disabled_style(faded)
-        .child(glyph(
-            move || props.icon.get(),
-            IconSize::Md,
-            move || {
-                if on.get() {
-                    Tone::Inverse
-                } else {
-                    Tone::Default
-                }
-            },
-        ))
+        // What shows is smaller than the room for a finger.
+        .child(
+            rounded(center(view()), RADIUS.control)
+                .w(px(SPACE.xl))
+                .h(px(SPACE.xl))
+                .style_with(move |s| if on.get() { s.bg(ink) } else { s })
+                .group_active(move |s| {
+                    s.style_with(move |s| if on.get() { dimmed(s) } else { pressed(s) })
+                })
+                .child(glyph(
+                    move || props.icon.get(),
+                    IconSize::Md,
+                    move || {
+                        if on.get() {
+                            Tone::Inverse
+                        } else if props.quiet.get() {
+                            Tone::Muted
+                        } else {
+                            Tone::Default
+                        }
+                    },
+                )),
+        )
 }
 
 #[derive(Clone, Debug, PartialEq, Props)]
@@ -167,11 +179,11 @@ pub struct ReadButtonProps {
     pub episode: Prop<Option<SharedString>>,
 }
 
-/// The main thing to do on a work's page: the whole band reads.
+/// The main thing to do on a work's page.
 #[component]
 pub fn ReadButton(props: ReadButtonProps, cx: Scope<ButtonEvent>) -> impl IntoElement {
     let ReadButtonProps { label, episode } = props;
-    nsh_base::button()
+    rounded(nsh_base::button(), RADIUS.control)
         .on_press(move || cx.emit(ButtonEvent::Press))
         .accessibility_label(move || {
             Some(episode.get().map_or_else(
@@ -179,7 +191,7 @@ pub fn ReadButton(props: ReadButtonProps, cx: Scope<ButtonEvent>) -> impl IntoEl
                 |episode| format!("{}、{episode}", label.get()).into(),
             ))
         })
-        .p(px(SPACE.page))
+        .p(px(SPACE.md))
         .bg(ink)
         .transition_opacity()
         .duration(DURATION.instant)
@@ -204,17 +216,17 @@ pub struct BarActionProps {
     pub disabled: Prop<bool>,
 }
 
-/// One of the things to do that share a bar across the page.
+/// One of the things to do that share a line of the page.
 #[component]
 pub fn BarAction(props: BarActionProps, cx: Scope<ButtonEvent>) -> impl IntoElement {
-    row(tapped(view(), move || cx.emit(ButtonEvent::Press)))
+    surface(row(tapped(view(), move || cx.emit(ButtonEvent::Press))))
         .role(AccessibilityRole::Button)
         .label(props.label)
         .disabled(props.disabled)
         .flex_1()
         .justify_center()
         .gap(px(SPACE.sm))
-        .min_h(px(ROW))
+        .min_h(px(target()))
         .active(pressed)
         .focus_visible(ring)
         .disabled_style(faded)

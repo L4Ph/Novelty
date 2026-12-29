@@ -9,7 +9,7 @@ use std::cell::RefCell;
 use crate::button::{Variant, button};
 use crate::panel::title;
 use crate::state::under_way;
-use crate::tokens::{SPACE, popup, row, scrim};
+use crate::tokens::{POPUP, RADIUS, SPACE, popup, row, scrim};
 use crate::txt::{Kind, Tone, words};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -142,6 +142,7 @@ impl Dialogs {
 fn over_page(role: AccessibilityRole, on_backdrop: impl Fn() + 'static, panel: View) -> Dialog {
     dialog()
         .animation(ModalAnimation::Fade)
+        .status_bar_translucent(true)
         .role(role)
         .flex_1()
         .items_center()
@@ -155,12 +156,12 @@ fn over_page(role: AccessibilityRole, on_backdrop: impl Fn() + 'static, panel: V
                 .on_press(on_backdrop),
         )
         .child(
-            popup(panel)
+            popup(panel, RADIUS.sheet)
                 .w(relative(0.88))
-                .max_w(px(400.0))
+                .max_w(px(POPUP))
                 .max_h(relative(0.8))
                 .gap(px(SPACE.md))
-                .p(px(SPACE.xl)),
+                .p(px(SPACE.lg)),
         )
 }
 

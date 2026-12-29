@@ -11,6 +11,7 @@ import {
   middle,
   row,
   SelectField,
+  Separator,
   Sheet,
   space,
   Tabs,
@@ -23,10 +24,10 @@ import { NovelTile } from "./NovelTile";
 
 const styles = {
   form: { flexShrink: 1 } satisfies ViewStyle,
-  fields: { gap: space.lg, padding: space.page } satisfies ViewStyle,
+  fields: { gap: space.md, padding: space.lg } satisfies ViewStyle,
   targets: { gap: space.xs } satisfies ViewStyle,
-  checks: { ...row, flexWrap: "wrap", columnGap: space.lg } satisfies ViewStyle,
-  found: { marginHorizontal: space.page, marginTop: space.md },
+  checks: { ...row, flexWrap: "wrap", columnGap: space.md } satisfies ViewStyle,
+  found: { marginHorizontal: space.lg, marginTop: space.md },
   more: { alignItems: "center", padding: space.md } satisfies ViewStyle,
 };
 
@@ -332,7 +333,7 @@ export function SearchResults(props: { search: Search; place: Place }) {
           icon="warningCircle"
           title={error()?.title ?? ""}
           description={error()?.message}
-          action={<Button label="再試行" variant="outline" onPress={() => run(true)} />}
+          action={<Button label="再試行" variant="secondary" onPress={() => run(true)} />}
         />
       </If>
       <If when={loading() && items().length === 0}>
@@ -352,8 +353,9 @@ export function SearchResults(props: { search: Search; place: Place }) {
           each={works()}
           keyExtractor={(n: data.Novel) => `${n.source}:${n.workId}`}
           estimatedItemSize={92}
+          separator={() => <Separator />}
           style={flex1}
-          contentStyle={{ paddingBottom: space.xxl }}
+          contentStyle={{ paddingBottom: space.xl }}
           header={
             <Txt kind="small" tone="muted" style={styles.found}>
               {`${allCount()}件`}
@@ -364,7 +366,7 @@ export function SearchResults(props: { search: Search; place: Place }) {
               <View style={styles.more}>
                 <Button
                   label={loading() ? "読み込み中…" : "もっと見る"}
-                  variant="outline"
+                  variant="secondary"
                   onPress={() => run(false)}
                   disabled={loading()}
                 />

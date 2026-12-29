@@ -549,6 +549,32 @@ const nativeRoundTrip: Rule = {
   },
 };
 
+const SIZE_KEY_RE =
+  /^(?:(?:padding|margin)[A-Z]?\w*|gap|rowGap|columnGap|\w*[rR]adius|(?:min|max)?(?:[wW]idth|[hH]eight)|inset|top|right|bottom|left)$/;
+
+/** A size of the screens' own is on no scale: nothing else will ever line up with it. */
+const noRawSize: Rule = {
+  meta: {
+    type: "problem",
+    docs: { description: "Sizes in a style are those of the design system's scale." },
+    schema: [],
+  },
+  create(context): Visitor {
+    return {
+      Property(node) {
+        const key = asNode(node.key);
+        if (!SIZE_KEY_RE.test(asString(key?.name) ?? asString(key?.value) ?? "")) return;
+        const value = asNode(node.value);
+        const number = value?.type === "UnaryExpression" ? asNode(value.argument) : value;
+        // Nothing at all, and the width of a line.
+        if (typeof number?.value === "number" && number.value > 1) {
+          context.report({ node, message: "Use a size of the scale (`space`, `ROW`)." });
+        }
+      },
+    };
+  },
+};
+
 const plugin = {
   meta: { name: "nsh" },
   rules: {
@@ -562,6 +588,7 @@ const plugin = {
     "no-index-key": noIndexKey,
     "no-broad-disable": noBroadDisable,
     "native-round-trip": nativeRoundTrip,
+    "no-raw-size": noRawSize,
   },
 };
 

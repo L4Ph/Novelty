@@ -1,22 +1,21 @@
 import { View, type JSX, type ViewStyle } from "nsh";
-import { divider, flex1, Icon, row, RowButton, space, Txt } from "novelty-ui";
+import { flex1, Icon, ROW, row, RowButton, space, Txt } from "novelty-ui";
 import { genreName, statusLabel, type Novel } from "../data";
 import { openWork, titleKey, type Place } from "../store";
 
 const styles = {
-  tile: (): ViewStyle => ({ ...row, ...divider() }),
   content: {
     ...row,
     alignItems: "flex-start",
     gap: space.md,
-    paddingHorizontal: space.page,
-    paddingVertical: space.lg,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.md,
   } satisfies ViewStyle,
   names: { ...flex1, gap: space.xs } satisfies ViewStyle,
   note: { ...row, gap: space.xs } satisfies ViewStyle,
-  count: { minWidth: 60, alignItems: "flex-end" } satisfies ViewStyle,
-  number: { ...row, alignItems: "baseline", gap: 2 } satisfies ViewStyle,
-  rank: { minWidth: 28 } satisfies ViewStyle,
+  count: { minWidth: ROW, alignItems: "flex-end" } satisfies ViewStyle,
+  number: { ...row, alignItems: "baseline", gap: space.xs } satisfies ViewStyle,
+  rank: { minWidth: space.xl } satisfies ViewStyle,
 };
 
 /** What stands at the right of a row: `未読` **250**, or **662** `話` over `連載中`. */
@@ -35,7 +34,7 @@ export const lengthOf = (n: Novel): Count =>
 
 const spoken = (c: Count) => [c.before, c.value, c.after, c.below].filter((p) => p !== undefined);
 
-/** One work in a list: a line of paper, no frame.
+/** One work in a list: on the paper, no frame.
  * Reads `props.novel` only inside JSX bindings so recycled List cells follow their item. */
 export function NovelTile(props: {
   novel: Novel;
@@ -61,7 +60,7 @@ export function NovelTile(props: {
   const name = () => (props.named === false ? undefined : titleKey(props.novel, props.place));
   const count = () => props.count ?? lengthOf(props.novel);
   return (
-    <View style={styles.tile()}>
+    <View style={row}>
       <RowButton
         onPress={() => (props.onPress ?? (() => openWork(props.novel, props.place)))()}
         label={`${props.novel.title ?? "タイトルなし"}。${note()}。${spoken(count()).join("")}`}

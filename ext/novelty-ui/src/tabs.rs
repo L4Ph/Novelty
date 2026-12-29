@@ -7,8 +7,11 @@ use nsh_core::prelude::*;
 use crate::button::icon_button;
 use crate::icon::{IconName, IconSize, glyph};
 use crate::row::ChoiceEvent;
-use crate::tokens::{ROW, SPACE, center, divider, ink, line, paper, pressed, ring, row, target};
-use crate::txt::{Kind, Tone, words};
+use crate::tokens::{
+    ICON_MD, RADIUS, ROW, SPACE, center, dimmed, ink, paper, plate, pressed, ring, rounded, row,
+    target,
+};
+use crate::txt::{Kind, Tone, name, words};
 
 /// One of the tabs.
 #[derive(Clone, Debug, PartialEq, Eq, JsObject)]
@@ -33,9 +36,9 @@ pub struct TabsProps {
     pub value: Prop<SharedString>,
     /// All of them.
     pub options: Prop<Vec<TabOption>>,
-    /// A `TabLine`, where the app moves it: under pages that a finger drags. Left out, the line is
-    /// on the chosen tab.
-    pub line: Prop<Option<Slot>>,
+    /// The ink of the chosen one, where the app moves it: over pages that a finger drags. Left out,
+    /// the chosen tab is filled.
+    pub ink: Prop<Option<Slot>>,
 }
 
 #[derive(Clone, Debug, PartialEq, Event)]
@@ -68,6 +71,13 @@ fn tab_words(
         })
 }
 
+/// What is seen of a tab, with its name on it: less than the room for a finger.
+fn chip(view: View) -> View {
+    rounded(center(view), RADIUS.control)
+        .px(px(SPACE.sm))
+        .py(px(SPACE.xs))
+}
+
 /// Text tabs that share the width; past it, they scroll.
 #[component]
 pub fn Tabs(props: TabsProps, cx: Scope<TabsEvent>) -> impl IntoElement {
@@ -75,7 +85,7 @@ pub fn Tabs(props: TabsProps, cx: Scope<TabsEvent>) -> impl IntoElement {
         label,
         value,
         options,
-        line: moved,
+        ink: moved,
     } = props;
     let frames = signal(Vec::<TabFrame>::new());
     effect(move || {
@@ -89,20 +99,12 @@ pub fn Tabs(props: TabsProps, cx: Scope<TabsEvent>) -> impl IntoElement {
     let list = row(nsh_base::tabs())
         .orientation(Some(Axis::Horizontal))
         .accessibility_label(move || Some(label.get()))
-        .indicator_style(move |s| {
-            s.style_with(move |s| {
-                if moved.with(Option::is_some) {
-                    s
-                } else {
-                    s.bottom(px(0.0)).h(px(2.0)).bg(ink)
-                }
-            })
-        })
         .child(each(
             options,
             |option: &TabOption| option.value.clone(),
             move |option, i| {
                 let chosen = move || option.with(|option| option.value == value.get());
+                let filled = move || chosen() && moved.with(Option::is_none);
                 let this = element_ref();
                 // A swipe of the pages may choose a tab that large text pushed out of sight.
                 effect(move || {
@@ -110,7 +112,8 @@ pub fn Tabs(props: TabsProps, cx: Scope<TabsEvent>) -> impl IntoElement {
                         this.reveal(RevealOptions::default());
                     }
                 });
-                center(tab())
+                tab()
+                    .group()
                     .element_ref(&this)
                     .on_layout(move |bounds: &Bounds<Points>| {
                         let frame = TabFrame {
@@ -130,47 +133,101 @@ pub fn Tabs(props: TabsProps, cx: Scope<TabsEvent>) -> impl IntoElement {
                     .accessibility_label(move || Some(option.get().label))
                     .min_h(px(target()))
                     .min_w(px(target()))
+                    .justify_center()
                     .flex_grow(1.0)
                     .flex_shrink_0()
-                    .px(px(SPACE.sm))
-                    .active(pressed)
                     .focus_visible(ring)
-                    .child(tab_words(move || option.get().label, Kind::Body, chosen))
+                    .child(
+                        chip(view())
+                            .style_with(move |s| if filled() { s.bg(ink) } else { s })
+                            .group_active(move |s| {
+                                s.style_with(move |s| if filled() { dimmed(s) } else { pressed(s) })
+                            })
+                            .child(
+                                tab_words(move || option.get().label, Kind::Body, filled)
+                                    .text_color(move || {
+                                        if filled() {
+                                            paper()
+                                        } else {
+                                            Tone::Muted.color()
+                                        }
+                                    }),
+                            ),
+                    )
             },
         ));
-    divider(scroll())
-        .horizontal()
-        .scrollbar(false)
-        .flex_grow(0.0)
-        .child(
-            view()
-                .flex_row()
-                .min_w(relative(1.0))
-                .px(px(SPACE.md))
-                // Beside the list: NSH finds no slot of ours among the children of another component.
-                .child(
-                    view()
-                        .flex_grow(1.0)
-                        .child(list)
-                        .child(moved.place(|slot| slot.absolute().left(px(0.0)).bottom(px(0.0)))),
-                ),
-        )
+    scroll().horizontal().scrollbar(false).flex_grow(0.0).child(
+        view()
+            .flex_row()
+            .min_w(relative(1.0))
+            .px(px(SPACE.lg))
+            // Beside the list: NSH finds no slot of ours among the children of another component.
+            .child(view().flex_grow(1.0).child(list).child(moved.place(|slot| {
+                slot.absolute()
+                    .inset(px(0.0))
+                    .justify_center()
+                    .pointer_events(PointerEvents::None)
+                    .accessibility_elements_hidden(true)
+            }))),
+    )
 }
 
 #[derive(Clone, Debug, PartialEq, Props)]
-pub struct TabLineProps {
-    /// That of the first tab, in points.
-    pub width: Prop<f32>,
+pub struct TabInkProps {
+    /// All of the tabs.
+    pub options: Prop<Vec<TabOption>>,
+    /// Where each of them stands.
+    pub frames: Prop<Vec<TabFrame>>,
 }
 
-/// The line under the chosen of the `Tabs`, for the app to move and stretch from the left.
+/// The names of the tabs as they are on ink: what is seen of them is up to the `TabEdge`s around.
 #[component]
-pub fn TabLine(props: TabLineProps) -> impl IntoElement {
+pub fn TabInk(props: TabInkProps) -> impl IntoElement {
+    row(view()).child(each(
+        props.options,
+        |option: &TabOption| option.value.clone(),
+        move |option, i| {
+            let width = move || {
+                let frame = props.frames.with(|frames| frames.get(i.get()).copied());
+                px(frame.unwrap_or_default().width)
+            };
+            chip(view()).flex_shrink_0().w(width).child(name(
+                move || option.get().label,
+                Kind::Body,
+                Tone::Inverse,
+            ))
+        },
+    ))
+}
+
+#[derive(Clone, Debug, PartialEq, Props)]
+pub struct TabEdgeProps {
+    /// How wide all of the tabs are.
+    pub width: Prop<f32>,
+    /// It cuts off what is past its right edge; one that is not `end`, what is before its left.
+    #[prop(default)]
+    pub end: Prop<bool>,
+    /// The other edge, or the `TabInk`.
+    pub children: Prop<Children>,
+}
+
+/// One edge of the ink on the chosen tab, for the app to move. Two of them, one in the other, are as
+/// wide as any tab, and their corners stay round: a view that is stretched has neither.
+#[component]
+pub fn TabEdge(props: TabEdgeProps) -> impl IntoElement {
+    let end = props.end;
     view()
         .w(move || px(props.width.get()))
-        .h(px(2.0))
-        .bg(ink)
-        .origin_left()
+        .overflow_hidden()
+        .border_curve(BorderCurve::Continuous)
+        .style_with(move |s| {
+            if end.get() {
+                s.rounded_r(px(RADIUS.control))
+            } else {
+                s.rounded_l(px(RADIUS.control)).bg(ink)
+            }
+        })
+        .child(props.children)
 }
 
 /// One of the app's sections.
@@ -196,9 +253,6 @@ pub struct TabBarProps {
     pub bottom: Prop<f32>,
 }
 
-/// How tall the bar is, over the safe area.
-pub const TAB_BAR: f32 = 64.0;
-
 /// The app's sections, the chosen one filled, along the bottom of the screen. The system's bar has
 /// no color of its own to set.
 #[component]
@@ -207,8 +261,6 @@ pub fn TabBar(props: TabBarProps, cx: Scope<ChoiceEvent>) -> impl IntoElement {
     row(nsh_base::tabs())
         .orientation(Some(Axis::Horizontal))
         .accessibility_label(move || Some(props.label.get()))
-        .border_t_1()
-        .border_color(line)
         .bg(paper)
         .pb(move || px(props.bottom.get()))
         .child(each(
@@ -217,22 +269,28 @@ pub fn TabBar(props: TabBarProps, cx: Scope<ChoiceEvent>) -> impl IntoElement {
             move |option, _| {
                 let chosen = move || option.with(|option| option.value == value.get());
                 center(tab())
+                    .group()
                     .selected(chosen)
                     .on_press(move || cx.emit(ChoiceEvent::Change(option.get_untracked().value)))
                     .accessibility_label(move || Some(option.get().label))
                     .flex_1()
-                    .gap(px(2.0))
-                    .min_h(px(TAB_BAR))
-                    .active(pressed)
+                    .min_h(px(ROW))
                     .focus_visible(ring)
-                    .child(glyph(
-                        move || {
-                            let option = option.get();
-                            if chosen() { option.chosen } else { option.icon }
-                        },
-                        IconSize::Md,
-                        move || chosen_tone(chosen()),
-                    ))
+                    .child(
+                        rounded(center(view()), RADIUS.control)
+                            .w(px(ROW))
+                            .h(px(ICON_MD + SPACE.xs))
+                            .style_with(move |s| if chosen() { s.bg(plate) } else { s })
+                            .group_active(|s| s.style_with(pressed))
+                            .child(glyph(
+                                move || {
+                                    let option = option.get();
+                                    if chosen() { option.chosen } else { option.icon }
+                                },
+                                IconSize::Md,
+                                move || chosen_tone(chosen()),
+                            )),
+                    )
                     .child(
                         tab_words(move || option.get().label, Kind::Small, chosen)
                             // The longest label still takes one line of a 320pt screen.
@@ -259,7 +317,8 @@ pub struct SiteTabsProps {
 pub fn SiteTabs(props: SiteTabsProps, cx: Scope<ChoiceEvent>) -> impl IntoElement {
     let value = props.value;
     row(view())
-        .pl(px(SPACE.page - SPACE.sm))
+        .min_h(px(ROW))
+        .pl(px(SPACE.md))
         .pr(px(SPACE.sm))
         .child(
             toggle_group()
@@ -279,11 +338,11 @@ pub fn SiteTabs(props: SiteTabsProps, cx: Scope<ChoiceEvent>) -> impl IntoElemen
                                 cx.emit(ChoiceEvent::Change(option.get_untracked().value));
                             })
                             .accessibility_label(move || Some(option.get().label))
-                            .min_h(px(target() + SPACE.sm))
+                            .min_h(px(target()))
                             .min_w(px(target()))
                             .justify_center()
                             .px(px(SPACE.sm))
-                            .active(|s| s.opacity(0.6))
+                            .active(|s| pressed(rounded(s, RADIUS.control)))
                             .focus_visible(ring)
                             .child(
                                 words(move || option.get().label, Kind::Body, Tone::Default)
@@ -323,9 +382,9 @@ pub enum TitleBarEvent {
 #[component]
 pub fn TitleBar(props: TitleBarProps, cx: Scope<TitleBarEvent>) -> impl IntoElement {
     let back = move || cx.has_listeners();
-    divider(row(view()))
+    row(view())
         .min_h(px(ROW))
-        .pl(move || px(if back() { SPACE.sm } else { SPACE.page }))
+        .pl(move || px(if back() { SPACE.sm } else { SPACE.lg }))
         .pr(px(SPACE.sm))
         .bg(paper)
         .child(when(back, move || {
@@ -349,6 +408,6 @@ pub struct TabHeaderProps {
 pub fn TabHeader(props: TabHeaderProps) -> impl IntoElement {
     row(view())
         .min_h(px(ROW))
-        .px(px(SPACE.page))
+        .px(px(SPACE.lg))
         .child(page_title(props.title))
 }

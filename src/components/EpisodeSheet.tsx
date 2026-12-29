@@ -38,7 +38,7 @@ const styles = {
     paddingBottom: "env(safe-area-inset-bottom)",
   }),
   pair: { ...row, gap: space.sm } satisfies ViewStyle,
-  spoken: { gap: space.lg, padding: space.page } satisfies ViewStyle,
+  spoken: { gap: space.md, padding: space.lg } satisfies ViewStyle,
   onPaper: {
     pointerEvents: "none",
     position: "absolute",
@@ -200,8 +200,8 @@ export function EpisodeSheet(props: {
           description={error()?.message}
           action={
             <View style={styles.pair}>
-              <Button label="再試行" variant="outline" onPress={() => props.onRetry()} />
-              <Button label="戻る" variant="outline" onPress={() => nav.pop()} />
+              <Button label="再試行" variant="secondary" onPress={() => props.onRetry()} />
+              <Button label="戻る" variant="secondary" onPress={() => nav.pop()} />
             </View>
           }
         />
@@ -211,7 +211,7 @@ export function EpisodeSheet(props: {
           icon="bookOpen"
           title="本文がありません"
           description="この話には本文がありません。"
-          action={<Button label="戻る" variant="outline" onPress={() => nav.pop()} />}
+          action={<Button label="戻る" variant="secondary" onPress={() => nav.pop()} />}
         />
       </If>
       <If when={written()}>
@@ -280,7 +280,7 @@ export function EpisodeSheet(props: {
             <View
               style={{
                 ...styles.onPaper,
-                bottom: insets().bottom + space.lg,
+                bottom: insets().bottom + space.md,
                 left: 0,
                 right: 0,
               }}

@@ -1,11 +1,24 @@
 import { computed, List, View, type ViewStyle } from "nsh";
-import { Button, center, EmptyState, flex1, Loading, middle, screen, space, Txt } from "novelty-ui";
+import {
+  Button,
+  center,
+  EmptyState,
+  flex1,
+  Loading,
+  middle,
+  screen,
+  Separator,
+  space,
+  Txt,
+} from "novelty-ui";
 import * as data from "../data";
 import { inLibrary, ranking as askRanking } from "../store";
 import { NovelTile } from "./NovelTile";
 
 const styles = {
-  failed: { ...center, gap: space.sm, padding: space.lg } satisfies ViewStyle,
+  /** Under the titles, past the ranks. */
+  line: { marginLeft: space.lg + space.xl + space.md },
+  failed: { ...center, gap: space.sm, padding: space.md } satisfies ViewStyle,
 };
 
 /** One ranking, with its own place and its own end. */
@@ -35,7 +48,7 @@ export function RankingList(props: {
           icon="warningCircle"
           title={error()?.title ?? "エラーが発生しました"}
           description={error()?.message ?? ""}
-          action={<Button label="再試行" variant="outline" onPress={() => ranking.refetch()} />}
+          action={<Button label="再試行" variant="secondary" onPress={() => ranking.refetch()} />}
         />
       </If>
       <If when={ranking()?.novels.length === 0}>
@@ -49,8 +62,9 @@ export function RankingList(props: {
         each={ranking()?.novels ?? []}
         keyExtractor={(n: data.Novel) => `${n.source}:${n.workId}`}
         estimatedItemSize={92}
+        separator={() => <Separator style={styles.line} />}
         style={flex1}
-        contentStyle={{ paddingBottom: space.xxl }}
+        contentStyle={{ paddingBottom: space.xl }}
         onLoadMore={() => {
           if (ranking()?.hasMore && !ranking.loading()) props.onLoadMore();
         }}
@@ -65,7 +79,7 @@ export function RankingList(props: {
                 <Txt role="alert" kind="small" tone="muted">
                   続きを取得できませんでした
                 </Txt>
-                <Button label="再試行" variant="outline" onPress={() => ranking.refetch()} />
+                <Button label="再試行" variant="secondary" onPress={() => ranking.refetch()} />
               </View>
             </If>
           </View>

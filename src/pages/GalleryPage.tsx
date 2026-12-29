@@ -20,6 +20,7 @@ import {
   ReadButton,
   row,
   screen,
+  SectionHeader,
   SelectField,
   SliderRow,
   space,
@@ -35,12 +36,13 @@ import { settings } from "../store";
 const KINDS = ["small", "body", "title", "headline", "prose"] as const;
 
 const styles = {
-  group: { gap: space.md, paddingHorizontal: space.page } satisfies ViewStyle,
+  group: { gap: space.md, paddingHorizontal: space.lg } satisfies ViewStyle,
+  wide: { marginHorizontal: space.lg },
   wrap: {
     ...row,
     flexWrap: "wrap",
     gap: space.md,
-    paddingHorizontal: space.page,
+    paddingHorizontal: space.lg,
   } satisfies ViewStyle,
 };
 
@@ -71,46 +73,41 @@ export function GalleryPage() {
       />
       <Scroll style={screen()}>
         <View style={pageEnd}>
-          <ListGroup title="文字">
-            <View style={styles.group}>
-              {KINDS.map((kind) => (
-                <Txt kind={kind}>{`${kind} 吾輩は猫である`}</Txt>
-              ))}
-              <Txt tone="muted">muted 薄い文字</Txt>
-              <Txt tone="destructive">destructive 消す、失敗</Txt>
-            </View>
-          </ListGroup>
-          <ListGroup title="押す">
-            <ReadButton label="続きから読む" episode="第1話" onPress={none} />
-            <View style={[styles.wrap, { paddingTop: space.md }]}>
-              <Button label="primary" onPress={none} />
-              <Button label="outline" variant="outline" onPress={none} />
-              <Button label="text" variant="text" onPress={none} />
-              <Button label="無効" disabled onPress={none} />
-              <IconButton icon="magnifyingGlass" label="検索" onPress={none} />
-              <IconButton icon="slidersHorizontal" label="絞り込み中" on onPress={none} />
-            </View>
-          </ListGroup>
-          <ListGroup title="書く、選ぶ">
-            <View style={styles.group}>
-              <Field
-                label="入力"
-                value={text()}
-                onChange={({ value }) => text.set(value)}
-                placeholder="書き込む"
-              />
-              <SelectField
-                label="選択"
-                value={choice()}
-                onChange={({ value }) => choice.set(value)}
-                items={choices}
-              />
-              <CheckRow
-                label="チェック"
-                checked={on()}
-                onChange={({ checked }) => on.set(checked)}
-              />
-            </View>
+          <SectionHeader title="文字" />
+          <View style={styles.group}>
+            {KINDS.map((kind) => (
+              <Txt kind={kind}>{`${kind} 吾輩は猫である`}</Txt>
+            ))}
+            <Txt tone="muted">muted 薄い文字</Txt>
+            <Txt tone="destructive">destructive 消す、失敗</Txt>
+          </View>
+          <SectionHeader title="押す" />
+          <ReadButton label="続きから読む" episode="第1話" onPress={none} style={styles.wide} />
+          <View style={[styles.wrap, { paddingTop: space.md }]}>
+            <Button label="primary" onPress={none} />
+            <Button label="secondary" variant="secondary" onPress={none} />
+            <Button label="text" variant="text" onPress={none} />
+            <Button label="無効" disabled onPress={none} />
+            <IconButton icon="magnifyingGlass" label="検索" onPress={none} />
+            <IconButton icon="slidersHorizontal" label="絞り込み中" on onPress={none} />
+          </View>
+          <SectionHeader title="書く、選ぶ" />
+          <View style={styles.group}>
+            <Field
+              label="入力"
+              value={text()}
+              onChange={({ value }) => text.set(value)}
+              placeholder="書き込む"
+            />
+            <SelectField
+              label="選択"
+              value={choice()}
+              onChange={({ value }) => choice.set(value)}
+              items={choices}
+            />
+            <CheckRow label="チェック" checked={on()} onChange={({ checked }) => on.set(checked)} />
+          </View>
+          <ListGroup title="設定の行" note="行の下に添える説明">
             <SwitchRow
               title="スイッチ"
               subtitle="説明"
@@ -144,36 +141,34 @@ export function GalleryPage() {
             </HoldMenu>
             <ListItem title="外へ" subtitle="説明" external onPress={none} />
             <Stat label="数" value="5" />
-            <Notice text="お知らせ" onRetry={none} />
           </ListGroup>
-          <ListGroup title="状態">
-            <View style={styles.group}>
-              <ProgressBar value={amount()} label="進み具合" />
-              <Loading />
-              <EmptyState icon="books" title="何もありません" description="説明" />
-            </View>
-            <View style={styles.wrap}>
-              <Button label="通知" variant="outline" onPress={() => toast("保存しました")} />
-              <Button
-                label="確認"
-                variant="outline"
-                onPress={() => {
-                  void confirmAction({
-                    title: "確認",
-                    description: "実行しますか？",
-                    confirmLabel: "実行",
-                  });
-                }}
-              />
-            </View>
-          </ListGroup>
-          <ListGroup title="アイコン">
-            <View style={styles.wrap}>
-              {iconNames().map((name) => (
-                <Icon name={name} />
-              ))}
-            </View>
-          </ListGroup>
+          <Notice text="お知らせ" onRetry={none} />
+          <SectionHeader title="状態" />
+          <View style={styles.group}>
+            <ProgressBar value={amount()} label="進み具合" />
+            <Loading />
+            <EmptyState icon="books" title="何もありません" description="説明" />
+          </View>
+          <View style={styles.wrap}>
+            <Button label="通知" variant="secondary" onPress={() => toast("保存しました")} />
+            <Button
+              label="確認"
+              variant="secondary"
+              onPress={() => {
+                void confirmAction({
+                  title: "確認",
+                  description: "実行しますか？",
+                  confirmLabel: "実行",
+                });
+              }}
+            />
+          </View>
+          <SectionHeader title="アイコン" />
+          <View style={styles.wrap}>
+            {iconNames().map((name) => (
+              <Icon name={name} />
+            ))}
+          </View>
         </View>
       </Scroll>
     </AppPage>

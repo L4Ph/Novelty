@@ -9,8 +9,7 @@ use nsh_core::time::now;
 use std::cell::RefCell;
 use std::time::Duration;
 
-use crate::tabs::TAB_BAR;
-use crate::tokens::{DURATION, SPACE, popup};
+use crate::tokens::{DURATION, POPUP, ROW, SPACE, note};
 use crate::txt::{Kind, Tone, words};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PropEnum)]
@@ -92,20 +91,20 @@ pub fn ToastViewport(props: ToastViewportProps) -> impl IntoElement {
     drop(set_interval(Duration::from_millis(250), move || {
         change(|notices| notices.manager.advance(now(), paused.get()).changed);
     }));
-    let above = move || SPACE.lg + if props.over_tabs.get() { TAB_BAR } else { 0.0 };
+    let above = move || SPACE.md + if props.over_tabs.get() { ROW } else { 0.0 };
     overlay()
         .pointer_events(PointerEvents::BoxNone)
         .left(px(0.0))
         .right(px(0.0))
         .bottom(px(0.0))
         .items_center()
-        .px(px(SPACE.page))
+        .px(px(SPACE.lg))
         .pb(move || safe_area().bottom + px(above()))
         .child(
             toast_stack()
                 .placement(Anchor::BottomCenter)
                 .w_full()
-                .max_w(px(480.0))
+                .max_w(px(POPUP))
                 .on_expanded_change(move |expanded: &bool| {
                     paused.replace(*expanded);
                 })
@@ -117,7 +116,7 @@ pub fn ToastViewport(props: ToastViewportProps) -> impl IntoElement {
                         let here =
                             move || entry.with(|entry| entry.3 == ToastTransitionStatus::Present);
                         let failed = tone == ToastTone::Error;
-                        popup(notice())
+                        note(notice())
                             .transition_status(move || entry.get().3)
                             .role(Some(if failed {
                                 AccessibilityRole::Alert
@@ -128,8 +127,7 @@ pub fn ToastViewport(props: ToastViewportProps) -> impl IntoElement {
                             .on_dismiss_request(move || {
                                 change(|notices| notices.manager.dismiss(&id, now()));
                             })
-                            .px(px(SPACE.lg))
-                            .py(px(SPACE.md))
+                            .p(px(SPACE.md))
                             .opacity(move || f32::from(here()))
                             .translate_y(move || px(if here() { 0.0 } else { SPACE.sm }))
                             .transition_opacity()

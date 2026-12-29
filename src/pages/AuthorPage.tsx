@@ -1,5 +1,5 @@
 import { computed, List, safeAreaInsets, View } from "nsh";
-import { Button, EmptyState, flex1, Loading, middle, space, Txt } from "novelty-ui";
+import { Button, EmptyState, flex1, Loading, middle, Separator, space, Txt } from "novelty-ui";
 import * as data from "../data";
 import { AppPage } from "../components/AppPage";
 import { NovelTile } from "../components/NovelTile";
@@ -34,7 +34,7 @@ export function AuthorPage(props: { userId: number }) {
             icon="warningCircle"
             title={error()?.title ?? "エラーが発生しました"}
             description={error()?.message ?? ""}
-            action={<Button label="再試行" variant="outline" onPress={() => result.refetch()} />}
+            action={<Button label="再試行" variant="secondary" onPress={() => result.refetch()} />}
           />
         </If>
         <If when={result() !== undefined && !error() && (result()?.length ?? 0) === 0}>
@@ -45,13 +45,14 @@ export function AuthorPage(props: { userId: number }) {
             each={result() ?? []}
             keyExtractor={(n: data.Novel) => `${n.source}:${n.workId}`}
             estimatedItemSize={92}
+            separator={() => <Separator />}
             style={flex1}
             contentStyle={{ paddingBottom: insets().bottom + space.xl }}
             header={
               <Txt
                 kind="small"
                 tone="muted"
-                style={{ marginHorizontal: space.page, marginTop: space.md }}
+                style={{ marginHorizontal: space.lg, marginTop: space.md }}
               >
                 {`${result()?.length ?? 0}作品`}
               </Txt>

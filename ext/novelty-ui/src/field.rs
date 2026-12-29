@@ -6,8 +6,16 @@ use nsh_core::prelude::*;
 use crate::icon::{IconName, IconSize, glyph};
 use crate::panel::sheet_of;
 use crate::row::{Choice, ChoiceEvent, choices};
-use crate::tokens::{SPACE, ink, muted, pressed, ring, row, shell};
+use crate::tokens::{SPACE, foot, ink, muted, pressed, ring, row, surface, target};
 use crate::txt::{Kind, Tone, name, words};
+
+/// The box is for what is written in, or picked from many.
+fn shell<S: Styled>(s: S) -> S {
+    surface(s)
+        .min_h(px(target()))
+        .px(px(SPACE.md))
+        .py(px(SPACE.sm))
+}
 
 fn named(label: Prop<SharedString>) -> View {
     view()
@@ -120,7 +128,7 @@ pub fn SelectField(props: SelectFieldProps, cx: Scope<ChoiceEvent>) -> impl Into
             .child(dynamic(move || {
                 scroll()
                     .flex_shrink(1.0)
-                    .child(view().pb_safe_area_plus(px(SPACE.sm)).child(choices(
+                    .child(view().px(px(SPACE.sm)).pb(foot).child(choices(
                         label,
                         items,
                         value,

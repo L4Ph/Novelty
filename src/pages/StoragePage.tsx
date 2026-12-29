@@ -9,10 +9,8 @@ import {
   screen,
   showAlert,
   showError,
-  space,
   Stat,
   toast,
-  Txt,
 } from "novelty-ui";
 import * as data from "../data";
 import { AppPage } from "../components/AppPage";
@@ -76,7 +74,10 @@ export function StoragePage() {
     <AppPage title="データとストレージ">
       <Scroll style={screen()}>
         <View style={pageEnd}>
-          <ListGroup title="バックアップ">
+          <ListGroup
+            title="バックアップ"
+            note="ライブラリ、履歴、保存した話が対象です。設定は含みません"
+          >
             <ListItem
               title="バックアップを作る"
               subtitle="すべてのデータをバックアップファイルに保存"
@@ -94,13 +95,6 @@ export function StoragePage() {
               }}
             />
           </ListGroup>
-          <Txt
-            kind="small"
-            tone="muted"
-            style={{ marginHorizontal: space.page, marginTop: space.sm }}
-          >
-            ライブラリ、履歴、保存した話が対象です。設定は含みません
-          </Txt>
           <If when={info() === undefined && info.loading()}>
             <Loading />
           </If>

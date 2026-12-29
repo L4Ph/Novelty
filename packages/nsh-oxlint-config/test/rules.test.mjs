@@ -33,6 +33,7 @@ test("bad fixture reports every NSH rule", () => {
     "nsh(no-text-icon)",
     "nsh(no-signal-write-in-effect)",
     "nsh(require-pressable-label)",
+    "nsh(no-raw-size)",
   ]) {
     assert.ok(codes.has(code), `missing ${code}; got ${[...codes].join(", ")}`);
   }

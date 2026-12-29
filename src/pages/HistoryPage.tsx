@@ -6,6 +6,7 @@ import {
   IconButton,
   screen,
   SectionHeader,
+  Separator,
   showError,
   space,
   TabHeader,
@@ -14,7 +15,7 @@ import * as data from "../data";
 import { NovelTile } from "../components/NovelTile";
 import { historyWorks, removeFromHistory, resumeWork } from "../store";
 
-type ItemRow = { kind: "item"; novel: data.Novel };
+type ItemRow = { kind: "item"; novel: data.Novel; first: boolean };
 type Row = { kind: "header"; label: string } | ItemRow;
 
 const styles = { action: { paddingRight: space.sm } satisfies ViewStyle };
@@ -43,6 +44,7 @@ function HistoryRow(props: { item: () => Row }) {
         <SectionHeader title={(current() as { kind: "header"; label: string }).label} />
       </If>
       <If when={current().kind === "item"}>
+        {read().first ? null : <Separator />}
         <NovelTile
           novel={read().novel}
           place="history"
@@ -53,6 +55,7 @@ function HistoryRow(props: { item: () => Row }) {
               <IconButton
                 icon="trash"
                 label="履歴から削除"
+                quiet
                 onPress={() => {
                   void confirmDelete(read().novel);
                 }}
@@ -81,7 +84,7 @@ export function HistoryPage() {
     groups.sort((a, b) => b.newest - a.newest);
     return groups.flatMap((g): Row[] => [
       { kind: "header", label: g.label },
-      ...g.items.map((novel): Row => ({ kind: "item", novel })),
+      ...g.items.map((novel, i): Row => ({ kind: "item", novel, first: i === 0 })),
     ]);
   });
 
@@ -105,7 +108,7 @@ export function HistoryPage() {
           }
           estimatedItemSize={92}
           style={flex1}
-          contentStyle={{ paddingBottom: space.lg }}
+          contentStyle={{ paddingBottom: space.md }}
         >
           {(item: () => Row) => <HistoryRow item={item} />}
         </List>

@@ -2,7 +2,6 @@ import { computed, List, safeAreaInsets, signal, View, type ViewStyle } from "ns
 import type { Saving } from "novelty-works";
 import {
   Button,
-  divider,
   EmptyState,
   flex1,
   Loading,
@@ -10,6 +9,7 @@ import {
   ProgressBar,
   RowButton,
   screen,
+  Separator,
   space,
   Tabs,
   Txt,
@@ -23,8 +23,8 @@ const styles = {
   state: { gap: space.xs } satisfies ViewStyle,
   content: {
     gap: space.xs,
-    paddingHorizontal: space.page,
-    paddingVertical: space.lg,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.md,
   } satisfies ViewStyle,
 };
 
@@ -53,37 +53,35 @@ function DownloadRow(props: { item: () => Row }) {
         </NovelTile>
       </If>
       <If when={current().kind === "saving"}>
-        <View style={divider()}>
-          <RowButton onPress={() => openWork(state(), "downloads")} label={state().title}>
-            <View style={styles.content}>
-              <View
-                testID={titleKey(state(), "downloads")}
-                sharedBounds={titleKey(state(), "downloads")}
-              >
-                <Txt weight="semibold">{state().title}</Txt>
-              </View>
-              <View style={styles.state}>
-                <Txt kind="small" tone="muted">
-                  {`${state().total}話中${state().current}話`}
-                </Txt>
-                <ProgressBar
-                  value={state().total > 0 ? (state().current / state().total) * 100 : 0}
-                  label="保存の進み具合"
-                />
-                {state().error ? (
-                  <Txt
-                    role="alert"
-                    accessibilityLiveRegion="assertive"
-                    kind="small"
-                    tone="destructive"
-                  >
-                    {state().error ?? ""}
-                  </Txt>
-                ) : null}
-              </View>
+        <RowButton onPress={() => openWork(state(), "downloads")} label={state().title}>
+          <View style={styles.content}>
+            <View
+              testID={titleKey(state(), "downloads")}
+              sharedBounds={titleKey(state(), "downloads")}
+            >
+              <Txt weight="medium">{state().title}</Txt>
             </View>
-          </RowButton>
-        </View>
+            <View style={styles.state}>
+              <Txt kind="small" tone="muted">
+                {`${state().total}話中${state().current}話`}
+              </Txt>
+              <ProgressBar
+                value={state().total > 0 ? (state().current / state().total) * 100 : 0}
+                label="保存の進み具合"
+              />
+              {state().error ? (
+                <Txt
+                  role="alert"
+                  accessibilityLiveRegion="assertive"
+                  kind="small"
+                  tone="destructive"
+                >
+                  {state().error ?? ""}
+                </Txt>
+              ) : null}
+            </View>
+          </View>
+        </RowButton>
       </If>
     </View>
   );
@@ -130,7 +128,7 @@ export function DownloadsPage() {
             icon="warningCircle"
             title={error()?.title ?? "エラーが発生しました"}
             description={error()?.message ?? ""}
-            action={<Button label="再試行" variant="outline" onPress={() => loaded.refetch()} />}
+            action={<Button label="再試行" variant="secondary" onPress={() => loaded.refetch()} />}
           />
         </If>
         <If when={error() === null && tab() === "some"}>
@@ -147,6 +145,7 @@ export function DownloadsPage() {
               each={rows()}
               keyExtractor={(row: Row) => keyOf(row.it)}
               estimatedItemSize={96}
+              separator={() => <Separator />}
               style={flex1}
               contentStyle={{ paddingBottom: insets().bottom + space.xl }}
             >
@@ -168,6 +167,7 @@ export function DownloadsPage() {
               each={whole()}
               keyExtractor={(s: data.SavedWork) => `${s.source}:${s.workId}`}
               estimatedItemSize={92}
+              separator={() => <Separator />}
               style={flex1}
               contentStyle={{ paddingBottom: insets().bottom + space.xl }}
             >

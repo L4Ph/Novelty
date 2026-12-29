@@ -4,7 +4,7 @@ use nsh_base::progress;
 use nsh_core::{LiveRegion, prelude::*};
 
 use crate::icon::{IconName, IconSize, glyph};
-use crate::tokens::{SPACE, center, ink, line};
+use crate::tokens::{ROW, SPACE, center, ink, line};
 use crate::txt::{Kind, Tone, name, words};
 
 #[derive(Clone, Debug, PartialEq, Props)]
@@ -25,7 +25,7 @@ pub fn EmptyState(props: EmptyStateProps) -> impl IntoElement {
     center(view())
         .flex_1()
         .gap(px(SPACE.md))
-        .p(px(SPACE.xxl))
+        .p(px(SPACE.xl))
         .child(glyph(
             move || props.icon.get(),
             IconSize::Md,
@@ -51,19 +51,22 @@ fn bar(
         .value(move || value().unwrap_or(0.0))
         .indeterminate(move || value().is_none())
         .accessibility_label(move || Some(label()))
-        .track_style(|s| s.h(px(4.0)).rounded_full().bg(line).overflow_hidden())
+        .track_style(|s| s.h(px(SPACE.xs)).rounded_full().bg(line).overflow_hidden())
         .indicator_style(move |s| {
-            s.h(px(4.0)).rounded_full().bg(ink).style_with(move |s| {
-                if value().is_some() {
-                    return s;
-                }
-                let s = s.w(relative(0.33));
-                if reduce_motion() {
-                    s
-                } else {
-                    s.animation(KeyframeAnimation::new(Keyframes::Pulse).duration(1200.0))
-                }
-            })
+            s.h(px(SPACE.xs))
+                .rounded_full()
+                .bg(ink)
+                .style_with(move |s| {
+                    if value().is_some() {
+                        return s;
+                    }
+                    let s = s.w(relative(0.33));
+                    if reduce_motion() {
+                        s
+                    } else {
+                        s.animation(KeyframeAnimation::new(Keyframes::Pulse).duration(1200.0))
+                    }
+                })
         })
 }
 
@@ -94,8 +97,8 @@ pub fn under_way(label: impl Fn() -> SharedString + Clone + 'static) -> View {
     center(view())
         .opacity(move || f32::from(late.get()))
         .gap(px(SPACE.md))
-        .p(px(SPACE.xl))
-        .child(bar(label.clone(), || None).w(px(160.0)))
+        .p(px(SPACE.lg))
+        .child(bar(label.clone(), || None).w(px(3.0 * ROW)))
         .child(
             words(label, Kind::Small, Tone::Muted)
                 .role(AccessibilityRole::Status)
