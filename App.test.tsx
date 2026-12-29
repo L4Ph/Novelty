@@ -7,7 +7,7 @@ import {
   type App,
   type ClockOptions,
 } from "nsh/test";
-import vectors from "./crates/tategaki-core/tests/fixtures/lean_vectors.json";
+import vectors from "./lean/vectors.json";
 import type { Settings } from "./src/data";
 import mincho from "./assets/fonts/GenEiKoburiMin6-R.ttf";
 import licenses from "./assets/licenses.json";

@@ -17,7 +17,7 @@ NSH is v0.11.1 (2026-12-26), Apache-2.0. It covers iOS/Android/macOS/Windows/Lin
 1. **The shell is NSH.** Rewrite the whole app in NSH (not a gradual migration; build the new app).
 2. **Mixed TSX + Rust.** UI, screens and state live in TSX (`App.tsx` / `src/`); typesetting, the sites and the database live in the nshm crates of `ext/`. The root is a TSX project.
 3. **The reader is drawn with NSH `Canvas`.** What `ext/novelty-reader` places is drawn with `fillText`. The wgpu renderer is not used (kept on `origin/feat/native-rust-wgpu-core`). NSH `TextView` is a horizontal document renderer without vertical writing, ruby, kenten or kinsoku, so it is not used.
-4. **Keep `tategaki-core`.** Lean remains the oracle for inline/ruby/kenten/kinsoku/spacing/page breaks; `ext/novelty-native` depends on it by path.
+4. **Lean states the rules the reader is held to.** Which characters may not start or end a line, the space between two of them and where a line may be stretched (`lean/Jlreq/Class.lean`), and how the markup of ruby is read (`Inline.lean`). It proves what follows from them and writes every case out to `lean/vectors.json`, which the tests of `ext/novelty-reader` go through. (An engine of its own, `tategaki-core`, was held to it before, and no page was ever set with it; it is gone.)
 5. **Non-reader screens use NSH native views and standard controls.** Japanese IME and accessibility come from the platform. The reader's Canvas lacks text accessibility by default, so it switches to an accessible full-text view when `screenReaderEnabled()` is true.
 6. **SQLite stays in Rust.** Schema v20 is preserved for existing users; SQL is written with Reylo typed queries.
 7. **Pin the NSH version.** v0.11 is young and may change APIs; follow up after the rewrite.
@@ -28,7 +28,7 @@ NSH is v0.11.1 (2026-12-26), Apache-2.0. It covers iOS/Android/macOS/Windows/Lin
 ## Consequences
 
 - Removed: Flutter/Dart app, drift, `tiny_router` / `tiny_state`, etc.
-- Kept: Lean spec, `crates/tategaki-core`, DB schema and data, site fetching rules.
+- Kept: Lean spec, DB schema and data, site fetching rules.
 - Dart tests are not ported wholesale; only behavior-fixing tests move to Rust.
 - Risk: NSH v0.11 is young. Canvas draws glyph-by-glyph; if page turns get slow, swap rendering for a wgpu native component (typesetting stays shared).
 

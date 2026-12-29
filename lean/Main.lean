@@ -4,7 +4,7 @@ import App
 
 open Lean Jlreq
 
-/-- JSON shape consumed by the Dart conformance test. -/
+/-- As the tests of `ext/novelty-reader` read it. -/
 def Inline.toJson : Inline → Json
   | .text cs => Json.mkObj [("type", Json.str "text"), ("text", Json.str (String.ofList cs))]
   | .ruby b r => Json.mkObj
@@ -30,30 +30,16 @@ def inlineCases : List String :=
     "『銀河鉄道の夜』と《注記》",
     "｜a《b》｜c《d》" ]
 
-def Seg.toJson : App.Seg → Json
-  | .text cs => Json.mkObj [("kind", Json.str "text"), ("text", Json.str (String.ofList cs))]
-  | .rbOpen => Json.mkObj [("kind", Json.str "rbOpen")]
-  | .rbClose => Json.mkObj [("kind", Json.str "rbClose")]
-  | .rtOpen => Json.mkObj [("kind", Json.str "rtOpen")]
-  | .rtClose => Json.mkObj [("kind", Json.str "rtClose")]
-
-def rubyCase (name : String) (segs : List App.Seg) : Json :=
-  let elements := (App.extractRuby segs).map Inline.toJson
+/-- Every kind of character by its name in `class.rs`, and every pair of them. -/
+def classTable : Json :=
+  let name (k : Kind) : String := ((repr k).pretty.splitOn ".").getLast!.capitalize
+  let kind (k : Kind) := Json.mkObj
+    [("kind", name k), ("head", isHeadProhibited k), ("tail", isTailProhibited k)]
+  let pair (a b : Kind) := Json.mkObj
+    [("before", name a), ("after", name b), ("aki", aki a b), ("expand", canExpand a b)]
   Json.mkObj
-    [("name", Json.str name), ("segments", Json.arr (segs.map Seg.toJson).toArray),
-     ("elements", Json.arr elements.toArray)]
-
-def t (s : String) : App.Seg := .text s.toList
-
-/-- Ruby extraction cases: well-formed, missing `</rt>`, missing `<rb>`, empty
-base, and text after `</rt>`. -/
-def rubyCases : List Json :=
-  [ rubyCase "well-formed" [t "a", .rbOpen, t "猫", .rbClose, .rtOpen, t "ねこ", .rtClose]
-  , rubyCase "no-rb" [t "x", .rtOpen, t "y", .rtClose, t "z"]
-  , rubyCase "unterminated-rt" [t "a", .rtOpen, t "b"]
-  , rubyCase "empty-base" [.rtOpen, t "x", .rtClose]
-  , rubyCase "text-after" [t "a", .rtOpen, t "r", .rtClose, t "b"]
-  , rubyCase "no-rt" [t "a", .rbOpen, t "b", .rbClose] ]
+    [("kinds", Json.arr (Kind.all.map kind).toArray),
+     ("pairs", Json.arr (Kind.all.flatMap fun a => Kind.all.map (pair a)).toArray)]
 
 open App.Shared in
 section
@@ -111,6 +97,6 @@ end
 def main : IO Unit := do
   let out := Json.mkObj
     [("inline", Json.arr (inlineCases.map inlineCase).toArray),
-     ("ruby", Json.arr rubyCases.toArray),
+     ("class", classTable),
      ("shared", ← IO.ofExcept walks)]
   IO.println out.compress

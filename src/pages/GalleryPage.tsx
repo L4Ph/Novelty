@@ -46,7 +46,7 @@ const styles = {
 
 const none = () => undefined;
 
-/** Every part of src/ui, in both modes. */
+/** The parts of novelty-ui, in both modes. */
 export function GalleryPage() {
   const scheme = signal(colorScheme());
   const text = signal("");

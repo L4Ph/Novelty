@@ -41,7 +41,7 @@ run = "cargo run --quiet --manifest-path tools/licenses/Cargo.toml"
 [tasks.check]
 description = "Run rustfmt/clippy and oxfmt/oxlint"
 run = """
-for m in crates/*/Cargo.toml ext/*/Cargo.toml tools/*/Cargo.toml; do
+for m in ext/*/Cargo.toml tools/*/Cargo.toml; do
   d=$(dirname "$m")
   (cd "$d" && cargo fmt --all -- --check && cargo clippy --all-targets -- -D warnings) || exit 1
 done
@@ -53,7 +53,7 @@ npm run test:lint
 [tasks.test]
 description = "Run tests for every Rust crate"
 run = """
-for m in crates/*/Cargo.toml ext/*/Cargo.toml tools/*/Cargo.toml; do
+for m in ext/*/Cargo.toml tools/*/Cargo.toml; do
   d=$(dirname "$m")
   (cd "$d" && cargo test) || exit 1
 done
@@ -65,12 +65,12 @@ run = "nsh check App.tsx && nsh test"
 
 [tasks.lean]
 description = "Build the Lean proofs and check that the tests replay this spec"
-run = "cd lean && lake build && lake exe vectors | cmp - ../crates/tategaki-core/tests/fixtures/lean_vectors.json"
+run = "cd lean && lake build && lake exe vectors | cmp - vectors.json"
 
 [tasks.fmt]
 description = "Format every Rust crate"
 run = """
-for m in crates/*/Cargo.toml ext/*/Cargo.toml tools/*/Cargo.toml; do
+for m in ext/*/Cargo.toml tools/*/Cargo.toml; do
   cargo fmt --manifest-path "$m" --all || exit 1
 done
 """

@@ -250,3 +250,35 @@ fn middle_dots_stay_dots_and_wave_dashes_are_turned() {
         ]
     );
 }
+
+/// `lean/Jlreq/Inline.lean` proves that reading the markup of ruby loses no character.
+#[test]
+fn ruby_is_read_as_lean_reads_it() {
+    let vectors: serde_json::Value =
+        serde_json::from_str(include_str!("../../../lean/vectors.json")).unwrap();
+    let cases = vectors["inline"].as_array().unwrap();
+    assert!(!cases.is_empty());
+    for case in cases {
+        let ruby = |element: &serde_json::Value| {
+            (element["type"] == "ruby")
+                .then(|| ["base", "ruby"].map(|part| element[part].as_str().unwrap().to_owned()))
+        };
+        let expected: Vec<_> = case["elements"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(ruby)
+            .collect();
+        let input = case["input"].as_str().unwrap();
+        let read: Vec<_> = parse_text(input)
+            .into_iter()
+            .filter_map(|token| match token {
+                Token::Ruby { base, ruby } => {
+                    Some([base, ruby].map(|part| part.into_iter().collect::<String>()))
+                }
+                _ => None,
+            })
+            .collect();
+        assert_eq!(read, expected, "{input}");
+    }
+}

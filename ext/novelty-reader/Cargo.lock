@@ -1420,6 +1420,7 @@ version = "0.1.0"
 dependencies = [
  "novelty-works",
  "nsh-core",
+ "serde_json",
 ]
 
 [[package]]

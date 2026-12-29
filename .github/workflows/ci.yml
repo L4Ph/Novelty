@@ -90,4 +90,4 @@ jobs:
 
       - name: Check that the tests replay this spec
         working-directory: lean
-        run: lake exe vectors | cmp - ../crates/tategaki-core/tests/fixtures/lean_vectors.json
+        run: lake exe vectors | cmp - vectors.json

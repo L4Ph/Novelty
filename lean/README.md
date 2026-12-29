@@ -9,11 +9,10 @@ Rendering, measurement and widget constraints are out of scope (not expressible 
 | Module | Content | Main theorems |
 |---|---|---|
 | `Jlreq/Inline.lean` | Inline content model and `｜base《ruby》` syntax | `parse_render` (no lost/duplicated/reordered characters), `tryRuby_spec`, `takeUntil_spec` |
-| `Jlreq/Class.lean` | JLREQ 30 character classes, line-start/line-end kinsoku, unbreakable pairs, default spacing | `classes_complete`, `no_break_after_opening`, `no_break_before_closing`, `aki_le_half` |
-| `App/Ruby.lean` | HTML `<ruby>` extraction contract (`Seg` → `Inline`) | `extractRuby_plain` (base text never disappears), `extractRuby_reading` (reading never disappears) |
+| `Jlreq/Class.lean` | The fourteen kinds of character the reader tells apart: what may not start or end a line, the space between two of them, where a line may be stretched | `brackets_hold`, `marks_are_solid`, `half_after_marks`, `aki_le_half`, `never_both` |
 | `App/Shared.lean` | Navigation, and the title or episode row that stays on screen across it (`src/store/nav.ts`) | `opened_thing_moves` (what was pressed moves), `nothing_else_moves`, `names_unique`, `settle_lands` |
 
-`parse_render` and `extractRuby_plain` are the core. The old Dart implementation dropped base text when `<rt>` was broken and when `<rb>` was missing, violating these theorems.
+`parse_render` is the core: whatever the markup, no character is lost.
 
 ## Deliberate specification decisions
 
@@ -33,20 +32,18 @@ lake build          # build including proofs
 lake exe vectors    # emit JSON conformance vectors
 ```
 
-`lake exe vectors` emits `{"inline": [...], "ruby": [...], "shared": [...]}`, kept in `crates/tategaki-core/tests/fixtures/lean_vectors.json`. `cargo test` checks the first two against the Rust code; `App.test.tsx` takes the walks of `shared` in the app. Emit it again after changing the spec.
-
-Known open issue: `<ruby><rt>x</rt></ruby>` with empty base currently keeps both as `ruby "" x`; whether the renderer shows it as reading or plain text is undecided (no characters are lost either way).
+`lake exe vectors` emits `{"class": {...}, "inline": [...], "shared": [...]}`, kept in `vectors.json`. `class` has every kind of character and every pair, so the tests of `ext/novelty-reader` leave no case out; `App.test.tsx` takes the walks of `shared` in the app. Emit it again after changing the spec (`lake exe vectors > vectors.json`).
 
 ## How much of JLREQ Lean can hold
 
 | Part | Status |
 |---|---|
-| 30 character classes (Appendix A) | in Lean |
+| Character classes (Appendix A) | the fourteen kinds the reader tells apart |
 | Line-start/line-end kinsoku (§3.1.7 / §3.1.8) | in Lean |
-| Unbreakable pairs (§3.1.10) | rules in Lean (full Appendix C matrix not yet) |
-| Default spacing (§3.1.2–§3.1.10) | rules in Lean (full Appendix B matrix not yet) |
+| Unbreakable pairs (§3.1.10, Appendix C) | not yet |
+| Default spacing (§3.1.2–§3.1.6) | in Lean (full Appendix B matrix not yet) |
 | Appendix B/C/D/E matrices | **not yet**; only in PDF, not HTML |
-| Line adjustment (§3.8) | not yet |
+| Line adjustment (§3.8) | where a line may be stretched; not by how much |
 | Ruby, kenten, warichu, math (§3.3 / §3.7.4) | not yet |
 
 To claim "JLREQ compliant", transcribe the Appendix B–E PDF tables and compare with the reconstructed values in `docs/research/jlreq-classes-and-spacing.md`. The next step is a single PDF → CSV → Lean/Dart generation pipeline rather than hand-writing 30×30 twice.
@@ -54,8 +51,6 @@ To claim "JLREQ compliant", transcribe the Appendix B–E PDF tables and compare
 ## Next slices
 
 0. HTML tokenizer layer contract (`<rp>` removal, unclosed tags, nested tags, `&amp;`)
-1. `Jlreq/CharClass.lean` — JLREQ character classes
-2. `Jlreq/Aki.lean` — spacing (`Rat`); prove `0 ≤ aki ≤ 1em` and bracket solid setting
 3. `Jlreq/Break.lean` — kinsoku and line breaking; prove content preservation and width bound
 4. `Jlreq/Column.lean` — column filling and line-end adjustment
 5. `Jlreq/Page.lean` — pagination

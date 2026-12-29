@@ -194,3 +194,27 @@ fn hybrid_json_roundtrip_and_markup() {
     assert!(hybrid.contains("\"off\":3"));
     assert_eq!(from_hybrid(&hybrid).unwrap(), elements);
 }
+
+/// Whatever is wrong with the markup of ruby, no character of the text is lost.
+#[test]
+fn broken_ruby_loses_no_text() {
+    for html in [
+        "a<ruby><rb>猫</rb><rt>ねこ</rt></ruby>b",
+        "a<ruby>猫<rt>ねこ</rt></ruby>b",
+        "a<ruby><rb>猫</rb><rt>ねこ</ruby>b",
+        "a<ruby><rb>猫</rb></ruby>b",
+        "a<ruby><rb>猫</rb><rt></rt></ruby>b",
+    ] {
+        for read in [parse_narou_content, parse_kakuyomu_content] {
+            let text: String = read(&format!("<p>{html}</p>"))
+                .into_iter()
+                .map(|element| match element {
+                    Element::Text(text) | Element::Kenten { base: text, .. } => text,
+                    Element::Ruby { base, .. } => base,
+                    Element::NewLine => String::new(),
+                })
+                .collect();
+            assert_eq!(text, "a猫b", "{html}");
+        }
+    }
+}

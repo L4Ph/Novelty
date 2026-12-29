@@ -23,3 +23,6 @@ future_not_send = "allow" # Everything here lives on the engine's thread.
 [dependencies]
 novelty-works = { path = "../novelty-works" }
 nsh-core = "0.11.1"
+
+[dev-dependencies]
+serde_json = "1"
