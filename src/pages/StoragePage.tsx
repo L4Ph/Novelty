@@ -1,5 +1,4 @@
 import { announce, computed, Scroll, View } from "nsh";
-import { Db } from "novelty-native";
 import {
   confirmAction,
   ListGroup,
@@ -17,13 +16,7 @@ import {
 } from "novelty-ui";
 import * as data from "../data";
 import { AppPage } from "../components/AppPage";
-import { bootstrap, follow, nav, setBlocking } from "../store";
-
-function backupName(): string {
-  const d = new Date();
-  const p = (n: number) => String(n).padStart(2, "0");
-  return `novelty_backup_${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}_v20.db`;
-}
+import { backUp, nav, restore, setBlocking, stats } from "../store";
 
 const sizeLabel = (bytes: number): string =>
   bytes < 1024 * 1024
@@ -31,17 +24,14 @@ const sizeLabel = (bytes: number): string =>
     : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 
 export function StoragePage() {
-  const info = computed(async () => {
-    follow("library", "history", "saved");
-    return await Db.stats();
-  });
+  const info = computed(async () => stats());
 
   const exportDatabase = async () => {
     setBlocking("バックアップを作っています…");
     try {
-      const saved = await Db.backupExport(backupName());
+      const saved = await backUp();
       setBlocking(null);
-      if (saved === null || saved === undefined) {
+      if (saved === null) {
         toast("バックアップをキャンセルしました");
         return;
       }
@@ -62,19 +52,14 @@ export function StoragePage() {
       destructive: true,
     });
     if (!ok) return;
-    setBlocking("バックアップファイルを読み込んでいます…");
+    setBlocking("バックアップから復元しています…");
     try {
-      const raw = await Db.backupImportPick();
-      const staged = JSON.parse(raw) as { cancelled: boolean; pendingPath?: string };
-      if (staged.cancelled || !staged.pendingPath) {
-        setBlocking(null);
+      const restored = await restore();
+      setBlocking(null);
+      if (!restored) {
         toast("復元をキャンセルしました");
         return;
       }
-      setBlocking("バックアップから復元しています…");
-      await Db.backupImportApply(staged.pendingPath);
-      await bootstrap();
-      setBlocking(null);
       nav.setRoutes([{ name: "home" }]);
       announce("バックアップから復元しました");
       toast("バックアップから復元しました");

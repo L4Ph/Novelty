@@ -1,19 +1,16 @@
 import { computed, List, safeAreaInsets, View } from "nsh";
-import { Shelf } from "novelty-native";
 import { Button, EmptyState, flex1, Loading, middle, space, Txt } from "novelty-ui";
 import * as data from "../data";
 import { AppPage } from "../components/AppPage";
 import { NovelTile } from "../components/NovelTile";
-import { createMarks, settings } from "../store";
+import { inLibrary, settings, worksBy } from "../store";
 
 export function AuthorPage(props: { userId: number }) {
   const insets = safeAreaInsets();
   const result = computed(async () => {
     if (settings().isOfflineMode) throw new Error("オフライン");
-    return await Shelf.author(props.userId);
+    return await worksBy(props.userId);
   });
-
-  const inLibrary = createMarks();
 
   const title = () => {
     const list = result();

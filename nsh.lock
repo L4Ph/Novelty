@@ -2,10 +2,10 @@
   "version": 2,
   "packages": [
     {
-      "name": "novelty-native",
+      "name": "novelty-reader",
       "version": "0.1.0",
-      "path": "ext/novelty-native",
-      "module": "novelty-native"
+      "path": "ext/novelty-reader",
+      "module": "novelty-reader"
     },
     {
       "name": "novelty-ui",
@@ -15,6 +15,12 @@
       "exports": {
         "novelty-ui": "tsx/index.ts"
       }
+    },
+    {
+      "name": "novelty-works",
+      "version": "0.1.0",
+      "path": "ext/novelty-works",
+      "module": "novelty-works"
     }
   ]
 }

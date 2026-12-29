@@ -19,6 +19,10 @@ function run(files) {
   return (parsed.diagnostics ?? []).map((d) => d.code);
 }
 
+const fixture = (name) => path.join(root, "packages/nsh-oxlint-config/test", name);
+const roundTrips = (name) =>
+  run([fixture(name)]).filter((code) => code === "nsh(native-round-trip)").length;
+
 test("bad fixture reports every NSH rule", () => {
   const codes = new Set(run([bad]));
   for (const code of [
@@ -36,4 +40,9 @@ test("bad fixture reports every NSH rule", () => {
 
 test("good fixture is clean", () => {
   assert.deepEqual(run([good]), []);
+});
+
+test("Rust is asked in the store alone, once for each thing to do, and its answer is used", () => {
+  assert.equal(roundTrips("store.ts"), 4);
+  assert.equal(roundTrips("page.ts"), 1);
 });

@@ -431,6 +431,124 @@ const noBroadDisable: Rule = {
   },
 };
 
+const FUNCTIONS = ["ArrowFunctionExpression", "FunctionDeclaration", "FunctionExpression"];
+const LOOPS = [
+  "DoWhileStatement",
+  "ForInStatement",
+  "ForOfStatement",
+  "ForStatement",
+  "WhileStatement",
+];
+/** What runs the function it is given once for each of many. */
+const EACH = new Set(["filter", "flatMap", "forEach", "map", "reduce"]);
+
+/**
+ * State changes one way: TSX asks Rust once, Rust does all of it and answers with what is another
+ * now, and that goes in its place. Asking twice, or again and again, is Rust's work done in TSX.
+ */
+const nativeRoundTrip: Rule = {
+  meta: {
+    type: "problem",
+    docs: {
+      description:
+        "Rust is asked in the store alone, once for each thing to do, and its answer is used.",
+    },
+    schema: [
+      {
+        type: "object",
+        properties: {
+          modules: { type: "array", items: { type: "string" } },
+          store: { type: "array", items: { type: "string" } },
+        },
+        additionalProperties: false,
+      },
+    ],
+  },
+  create(context): Visitor {
+    const modules = stringOptions(context, "modules", []);
+    const inStore = inAllowList(context, stringOptions(context, "store", ["(^|/)src/store/"]));
+    const native = new Set<string>();
+    /** How many times the function around everything here has asked. */
+    let asked = 0;
+    let depth = 0;
+    let loops = 0;
+
+    const isNative = (node: AstNode | undefined): boolean => {
+      const callee = asNode(node?.type === "CallExpression" ? node.callee : undefined);
+      const object = asNode(callee?.type === "MemberExpression" ? callee.object : undefined);
+      return object?.type === "Identifier" && native.has(asString(object.name) ?? "");
+    };
+    const runsForEach = (node: AstNode): boolean => {
+      const callee = asNode(node.callee);
+      const name = asNode(callee?.type === "MemberExpression" ? callee.property : undefined);
+      return EACH.has(asString(name?.name) ?? "");
+    };
+
+    const visitor: Visitor = {
+      ImportDeclaration(node) {
+        if (!modules.includes(asString(asNode(node.source)?.value) ?? "")) return;
+        for (const specifier of asNodes(node.specifiers)) {
+          native.add(asString(asNode(specifier.local)?.name) ?? "");
+        }
+      },
+      CallExpression(node) {
+        if (runsForEach(node)) loops += 1;
+        if (!isNative(node)) return;
+        if (!inStore) {
+          context.report({ node, message: "Only src/store asks Rust; call what it offers." });
+          return;
+        }
+        asked += 1;
+        if (loops > 0) {
+          context.report({
+            node,
+            message: "Rust is asked again and again: let it go through all.",
+          });
+        } else if (asked > 1 && depth > 0) {
+          context.report({
+            node,
+            message: "Rust is asked twice for one thing: let the first call do it all and answer.",
+          });
+        }
+      },
+      "CallExpression:exit"(node) {
+        if (runsForEach(node)) loops -= 1;
+      },
+      ExpressionStatement(node) {
+        const expression = asNode(node.expression);
+        const inner =
+          expression?.type === "AwaitExpression" || expression?.type === "UnaryExpression"
+            ? asNode(expression.argument)
+            : expression;
+        if (isNative(inner)) {
+          context.report({
+            node,
+            message: "What Rust answers is dropped: have it answer with what is another now.",
+          });
+        }
+      },
+    };
+    for (const type of FUNCTIONS) {
+      visitor[type] = () => {
+        if (depth === 0) asked = 0;
+        depth += 1;
+      };
+      visitor[`${type}:exit`] = () => {
+        depth -= 1;
+      };
+    }
+    for (const type of LOOPS) {
+      visitor[type] = () => {
+        loops += 1;
+      };
+      visitor[`${type}:exit`] = () => {
+        loops -= 1;
+      };
+    }
+    return visitor;
+  },
+};
+
 const plugin = {
   meta: { name: "nsh" },
   rules: {
@@ -443,6 +561,7 @@ const plugin = {
     "require-pressable-label": requirePressableLabel,
     "no-index-key": noIndexKey,
     "no-broad-disable": noBroadDisable,
+    "native-round-trip": nativeRoundTrip,
   },
 };
 

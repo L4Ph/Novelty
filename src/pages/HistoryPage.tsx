@@ -1,13 +1,9 @@
 import { computed, List, View, type ViewStyle } from "nsh";
-import { Shelf } from "novelty-native";
 import {
-  Button,
   confirmAction,
   EmptyState,
   flex1,
   IconButton,
-  Loading,
-  middle,
   screen,
   SectionHeader,
   showError,
@@ -16,9 +12,9 @@ import {
 } from "novelty-ui";
 import * as data from "../data";
 import { NovelTile } from "../components/NovelTile";
-import { follow, removeFromHistory, resumeWork } from "../store";
+import { historyWorks, removeFromHistory, resumeWork } from "../store";
 
-type ItemRow = { kind: "item"; novel: data.Novel; first: boolean; last: boolean };
+type ItemRow = { kind: "item"; novel: data.Novel };
 type Row = { kind: "header"; label: string } | ItemRow;
 
 const styles = { action: { paddingRight: space.sm } satisfies ViewStyle };
@@ -70,12 +66,10 @@ function HistoryRow(props: { item: () => Row }) {
 }
 
 export function HistoryPage() {
-  const rows = computed(async () => {
-    follow("history");
-    const items = await Shelf.history();
+  const rows = computed(() => {
     const now = new Date();
     const map = new Map<string, { label: string; items: data.Novel[]; newest: number }>();
-    for (const item of items) {
+    for (const item of historyWorks()) {
       const viewedAt = item.viewedAt ?? 0;
       const label = data.historyDateLabel(viewedAt, now);
       const existing = map.get(label);
@@ -85,45 +79,25 @@ export function HistoryPage() {
     const groups = Array.from(map.values());
     for (const g of groups) g.items.sort((a, b) => (b.viewedAt ?? 0) - (a.viewedAt ?? 0));
     groups.sort((a, b) => b.newest - a.newest);
-    const out: Row[] = [];
-    for (const g of groups) {
-      out.push({ kind: "header", label: g.label });
-      for (const [i, novel] of g.items.entries()) {
-        out.push({ kind: "item", novel, first: i === 0, last: i === g.items.length - 1 });
-      }
-    }
-    return out;
+    return groups.flatMap((g): Row[] => [
+      { kind: "header", label: g.label },
+      ...g.items.map((novel): Row => ({ kind: "item", novel })),
+    ]);
   });
-
-  const error = () =>
-    rows.error() ? data.toAppError(rows.error(), "履歴を読み込めませんでした") : null;
 
   return (
     <View style={screen()}>
       <TabHeader title="履歴" />
-      <If when={rows() === undefined && rows.loading()}>
-        <View style={middle}>
-          <Loading />
-        </View>
-      </If>
-      <If when={error() !== null}>
-        <EmptyState
-          icon="warningCircle"
-          title={error()?.title ?? "エラーが発生しました"}
-          description={error()?.message ?? ""}
-          action={<Button label="再試行" variant="outline" onPress={() => rows.refetch()} />}
-        />
-      </If>
-      <If when={rows() !== undefined && !error() && (rows() ?? []).length === 0}>
+      <If when={rows().length === 0}>
         <EmptyState
           icon="clockCounterClockwise"
           title="履歴がありません"
           description="作品を読むとここに表示されます。"
         />
       </If>
-      <If when={(rows() ?? []).length > 0}>
+      <If when={rows().length > 0}>
         <List
-          each={rows() ?? []}
+          each={rows()}
           keyExtractor={(item: Row) =>
             item.kind === "header"
               ? `header:${item.label}`

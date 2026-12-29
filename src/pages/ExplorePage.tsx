@@ -29,7 +29,7 @@ import * as data from "../data";
 import { FilterPanel } from "../components/FilterPanel";
 import { RankingList } from "../components/RankingList";
 import { createSearch, SearchForm, SearchResults } from "../components/Search";
-import { createMarks, settings } from "../store";
+import { settings } from "../store";
 
 const styles = {
   window: { ...flex1, overflow: "hidden" } satisfies ViewStyle,
@@ -150,7 +150,6 @@ export function ExplorePage(props: { active: boolean; onOpenLibrary: () => void 
     );
   };
 
-  const inLibrary = createMarks();
   const genres = computed(() => data.GENRES[source()]);
 
   const switchSource = (next: data.Source) => {
@@ -258,7 +257,6 @@ export function ExplorePage(props: { active: boolean; onOpenLibrary: () => void 
                         }))
                       }
                       current={i() === current()}
-                      inLibrary={inLibrary}
                     />
                   </If>
                 </View>

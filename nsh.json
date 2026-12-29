@@ -13,8 +13,11 @@
     }
   },
   "dependencies": {
-    "novelty-native": {
-      "path": "ext/novelty-native"
+    "novelty-reader": {
+      "path": "ext/novelty-reader"
+    },
+    "novelty-works": {
+      "path": "ext/novelty-works"
     },
     "novelty-ui": {
       "path": "ext/novelty-ui"

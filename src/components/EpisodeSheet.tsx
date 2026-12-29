@@ -11,7 +11,7 @@ import {
   type Signal,
   type ViewStyle,
 } from "nsh";
-import { EpisodeText, Shelf, type TextSetting } from "novelty-native";
+import { EpisodeText, type TextSetting } from "novelty-reader";
 import {
   Button,
   color,
@@ -27,7 +27,7 @@ import {
 } from "novelty-ui";
 import GenEiKoburi from "../../assets/fonts/GenEiKoburiMin6-R.ttf";
 import type { AppError } from "../data";
-import { nav, settings, type WorkId } from "../store";
+import { extentOf, nav, settings, spokenOf, type WorkId } from "../store";
 
 const styles = {
   paper: (top: number): ViewStyle => ({
@@ -118,7 +118,7 @@ export function EpisodeSheet(props: {
   const setting = computed(() => settingIn(props.room()));
   const extent = computed(() =>
     written() && width() > 0 && height() > 0
-      ? Shelf.extent(props.work.source, props.work.workId, props.episode, setting())
+      ? extentOf(props.work, props.episode, setting())
       : null,
   );
   const pages = () => Math.max(1, extent()?.pages ?? 1);
@@ -222,7 +222,7 @@ export function EpisodeSheet(props: {
                 <Txt role="header" accessibilityLevel={1} kind="title">
                   {props.title}
                 </Txt>
-                <Txt>{Shelf.spoken(props.work.source, props.work.workId, props.episode)}</Txt>
+                <Txt>{spokenOf(props.work, props.episode)}</Txt>
               </View>
             </Scroll>
             {props.footer()}

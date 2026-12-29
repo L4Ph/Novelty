@@ -1,5 +1,4 @@
 import { computed, List, signal, View } from "nsh";
-import { Shelf } from "novelty-native";
 import {
   Button,
   confirmAction,
@@ -8,7 +7,6 @@ import {
   flex1,
   HoldMenu,
   IconButton,
-  Loading,
   MenuItem,
   screen,
   showError,
@@ -20,7 +18,7 @@ import * as data from "../data";
 import { FilterPanel } from "../components/FilterPanel";
 import { NovelTile, type Count } from "../components/NovelTile";
 import { createSearch, SearchForm, SearchResults } from "../components/Search";
-import { follow, removeFromLibrary } from "../store";
+import { libraryWorks, removeFromLibrary } from "../store";
 
 async function confirmRemove(novel: data.Novel, deleteDownloads: boolean) {
   const title = novel.title ?? novel.workId;
@@ -82,19 +80,14 @@ export function LibraryPage(props: { active: boolean; onOpenExplore?: () => void
   const filterOpen = signal(false);
   const search = createSearch(() => props.active);
 
-  const result = computed(async () => {
-    follow("library", "history");
-    const src = sourceFilter();
-    const ongoing = onlyOngoing();
-    const genre = genreId();
-    const all = await Shelf.library();
-    const filtered = all.filter((n) => {
-      if (src !== "" && n.source !== src) return false;
-      if (ongoing && n.end !== 1) return false;
-      if (genre !== "" && n.genreId !== genre) return false;
-      return true;
-    });
-    return { all, filtered };
+  const shown = computed(() => {
+    const [source, genre] = [sourceFilter(), genreId()];
+    return libraryWorks().filter(
+      (n) =>
+        (source === "" || n.source === source) &&
+        (!onlyOngoing() || n.end === 1) &&
+        (genre === "" || n.genreId === genre),
+    );
   });
 
   const genres = computed(() => data.GENRES[sourceFilter() || "narou"]);
@@ -103,10 +96,6 @@ export function LibraryPage(props: { active: boolean; onOpenExplore?: () => void
     sourceFilter.set(value);
     genreId.set("");
   };
-
-  const view = () => result() ?? { all: [], filtered: [] };
-  const error = () =>
-    result.error() ? data.toAppError(result.error(), "ライブラリを読み込めませんでした") : null;
 
   return (
     <View style={screen()}>
@@ -143,7 +132,7 @@ export function LibraryPage(props: { active: boolean; onOpenExplore?: () => void
             </SiteTabs>
           </View>
           <List
-            each={view().filtered}
+            each={shown()}
             keyExtractor={(n: data.Novel) => `${n.source}:${n.workId}`}
             estimatedItemSize={92}
             style={flex1}
@@ -161,34 +150,21 @@ export function LibraryPage(props: { active: boolean; onOpenExplore?: () => void
                     genreId.set(genre);
                   }}
                 />
-                <If when={result() === undefined && result.loading()}>
-                  <Loading />
-                </If>
-                <If when={error() !== null}>
-                  <EmptyState
-                    icon="warningCircle"
-                    title={error()?.title ?? "エラーが発生しました"}
-                    description={error()?.message ?? ""}
-                    action={
-                      <Button label="再試行" variant="outline" onPress={() => result.refetch()} />
-                    }
-                  />
-                </If>
-                <If when={result() !== undefined && !error() && view().filtered.length === 0}>
+                <If when={shown().length === 0}>
                   <EmptyState
                     icon="books"
                     title={
-                      view().all.length === 0
+                      libraryWorks().length === 0
                         ? "ライブラリに作品がありません"
                         : "条件に一致する作品がありません"
                     }
                     description={
-                      view().all.length === 0
+                      libraryWorks().length === 0
                         ? "「見つける」から作品を追加してください。"
                         : "絞り込み条件を変えてください。"
                     }
                     action={
-                      view().all.length === 0 && props.onOpenExplore ? (
+                      libraryWorks().length === 0 && props.onOpenExplore ? (
                         <Button label="見つける" variant="outline" onPress={props.onOpenExplore} />
                       ) : undefined
                     }

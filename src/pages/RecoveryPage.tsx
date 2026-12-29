@@ -1,5 +1,4 @@
 import { announce, Clipboard, Scroll, View, type ViewStyle } from "nsh";
-import { Db } from "novelty-native";
 import {
   Button,
   flex1,
@@ -13,7 +12,7 @@ import {
   Txt,
 } from "novelty-ui";
 import * as data from "../data";
-import { setBlocking } from "../store";
+import { backUp, reportPath, setBlocking } from "../store";
 
 const styles = {
   page: (): ViewStyle => ({
@@ -24,19 +23,13 @@ const styles = {
   body: { ...flex1, gap: space.md, padding: space.page } satisfies ViewStyle,
 };
 
-function backupName(): string {
-  const d = new Date();
-  const p = (n: number) => String(n).padStart(2, "0");
-  return `novelty_backup_${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}_v20.db`;
-}
-
 export function RecoveryPage(props: { report: string; onRetry: () => void }) {
   const exportDirect = async () => {
     setBlocking("バックアップを作っています…");
     try {
-      const saved = await Db.backupExportDirect(backupName());
+      const saved = await backUp();
       setBlocking(null);
-      if (saved === null || saved === undefined) {
+      if (saved === null) {
         toast("バックアップをキャンセルしました");
         return;
       }
@@ -49,7 +42,7 @@ export function RecoveryPage(props: { report: string; onRetry: () => void }) {
   };
 
   const copyReportPath = () => {
-    const path = Db.errorReportPath();
+    const path = reportPath();
     if (!path) {
       toast("エラーレポートが見つかりませんでした", "error");
       return;

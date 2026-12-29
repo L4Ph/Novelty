@@ -1,6 +1,5 @@
 import { announce, computed, List, Scroll, signal, View, type ViewStyle } from "nsh";
 import { BackHandler } from "nsh/mobile";
-import { Shelf } from "novelty-native";
 import {
   Button,
   CheckRow,
@@ -19,7 +18,7 @@ import {
   Txt,
 } from "novelty-ui";
 import * as data from "../data";
-import { createMarks, nav, settings, type Place } from "../store";
+import { inLibrary, nav, search, settings, type Place } from "../store";
 import { NovelTile } from "./NovelTile";
 
 const styles = {
@@ -87,7 +86,7 @@ export function createSearch(active: () => boolean) {
     const current = generation;
     loading.set(true);
     error.set(null);
-    Shelf.search(query, nextPage)
+    search(query, nextPage)
       .then((res) => {
         if (generation !== current) return;
         items.set(reset ? res.novels : [...items(), ...res.novels]);
@@ -318,7 +317,6 @@ export function SearchForm(props: { search: Search }) {
 export function SearchResults(props: { search: Search; place: Place }) {
   const { word, items, allCount, loading, error, run, close, formOpen } = props.search;
   const works = computed(() => data.uniqueWorks(items()));
-  const inLibrary = createMarks();
   return (
     <View style={flex1}>
       <TitleBar title={word() ? `「${word()}」の検索結果` : "検索結果"}>

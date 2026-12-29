@@ -2,7 +2,6 @@ import {
   Clipboard,
   computed,
   createMotion,
-  effect,
   List,
   reduceMotion,
   safeAreaInsets,
@@ -12,7 +11,6 @@ import {
   type ListRef,
   type ViewStyle,
 } from "nsh";
-import { Shelf } from "novelty-native";
 import {
   BarAction,
   Button,
@@ -40,20 +38,24 @@ import * as data from "../data";
 import { AppPage } from "../components/AppPage";
 import {
   addToLibrary,
-  deleteEpisodeBody,
-  downloadEpisode,
-  downloadNovel,
-  downloadState,
+  contentsUpTo,
   episodeKey,
-  follow,
+  forgetEpisode,
+  knowWork,
   leaveAt,
   leftHalfway,
+  moreContents,
   nav,
   nextPlace,
+  refreshWork,
   removeFromLibrary,
+  saveEpisode,
+  saveWork,
+  savingOf,
   settings,
+  stopSaving,
   titleKey,
-  written,
+  workOf,
   type Place,
 } from "../store";
 
@@ -188,30 +190,26 @@ export function DetailPage(props: {
     const work = { source: props.source, workId: props.workId };
     if (untracked(offline)) return null;
     try {
-      await Shelf.refresh(work.source, work.workId);
+      await refreshWork(work);
       return null;
     } catch (e) {
       return data.toAppError(e, "最新の作品情報を取得できませんでした");
-    } finally {
-      written("library", "history", work);
     }
   });
+  const known = computed(async () => knowWork(props));
 
-  /** The reader covers this page: what is written meanwhile is asked for once, on the way back. */
+  /** The reader covers this page: what changes meanwhile is shown once, on the way back. */
   const covered = computed(() => nav.routes().at(-1)?.name === "reader");
-  let known: data.Work | undefined;
-  const detail = computed(async () => {
-    if (covered() && known) return known;
-    follow(props);
-    known = await Shelf.work(props.source, props.workId);
-    return known;
+  let shown: data.Work | undefined;
+  const detail = computed(() => {
+    if (!covered() || !shown) shown = workOf(props);
+    return shown;
   });
 
   const loadMoreEpisodes = async () => {
     if (untracked(offline)) return;
     try {
-      await Shelf.more(props.source, props.workId);
-      written(props);
+      await moreContents(props);
     } catch (e) {
       await showError(data.toAppError(e, "目次の続きを取得できませんでした"));
     }
@@ -227,9 +225,7 @@ export function DetailPage(props: {
     if (rowOf(episode) < 0) {
       arriving.set(true);
       try {
-        await Shelf.contents(props.source, props.workId, episode);
-        known = await Shelf.work(props.source, props.workId);
-        detail.mutate(known);
+        await contentsUpTo(props, episode);
       } catch (e) {
         await showError(data.toAppError(e, "目次の続きを取得できませんでした"));
       } finally {
@@ -273,7 +269,7 @@ export function DetailPage(props: {
     }
   };
 
-  const downloadAll = async () => {
+  const saveAll = async () => {
     const work = novel();
     if (!work) return;
     if (untracked(offline)) {
@@ -281,15 +277,12 @@ export function DetailPage(props: {
       return;
     }
     try {
-      const failures = await downloadNovel(work);
-      if (failures === null) return;
-      if (failures > 0) {
-        await showError({
-          title: "一部の話を保存できませんでした",
-          message: `${failures}話を保存できませんでした。`,
-        });
-      }
-      if (!(await Shelf.work(props.source, props.workId)).inLibrary) {
+      stopped = false;
+      await saveWork(props);
+      if (stopped) return;
+      const short = savingOf(props)?.error;
+      if (short) await showError({ title: "一部の話を保存できませんでした", message: short });
+      if (!workOf(props)?.inLibrary) {
         const add = await confirmAction({
           title: "ライブラリに追加しますか？",
           description: `「${work.title ?? work.workId}」をライブラリに追加します。`,
@@ -301,24 +294,21 @@ export function DetailPage(props: {
       await showError(data.toAppError(e, "保存できませんでした"));
     }
   };
+  /** The user stopped the saving that goes on. */
+  let stopped = false;
 
   /** The episodes that are being saved one by one. */
   const savingOnes = signal<ReadonlySet<number>>(new Set());
-  const downloadOne = async (episode: number) => {
+  const saveOne = async (episode: number) => {
     if (untracked(offline)) {
       toast("オフラインモード中は保存できません", "error");
       return;
     }
     savingOnes.update((old) => new Set([...old, episode]));
     try {
-      if (!(await downloadEpisode(props, episode))) {
-        await showError({
-          title: "この話を保存できませんでした",
-          message: "時間をおいて再度お試しください。",
-        });
-      }
+      await saveEpisode(props, episode);
     } catch (e) {
-      await showError(data.toAppError(e, "保存できませんでした"));
+      await showError(data.toAppError(e, "この話を保存できませんでした"));
     } finally {
       savingOnes.update((old) => new Set([...old].filter((it) => it !== episode)));
     }
@@ -330,7 +320,7 @@ export function DetailPage(props: {
       return;
     }
     try {
-      await deleteEpisodeBody(props, episode);
+      await forgetEpisode(props, episode);
     } catch (e) {
       await showError(data.toAppError(e, "削除できませんでした"));
     }
@@ -371,12 +361,12 @@ export function DetailPage(props: {
   };
   const isNext = (e: data.EpisodeMeta) => e.index === place()?.episode;
   const scrolled = signal(0);
-  const progress = () => downloadState(props.source, props.workId);
-  const saving = () => progress()?.isDownloading === true;
+  const progress = () => savingOf(props);
+  const saving = () => progress() !== undefined && !progress()?.error;
   const refreshPending = () => refresh() === undefined && refresh.loading();
   const refreshError = () => refresh() ?? null;
   const detailError = () =>
-    detail.error() ? data.toAppError(detail.error(), "作品情報を読み込めませんでした") : null;
+    known.error() ? data.toAppError(known.error(), "作品情報を読み込めませんでした") : null;
 
   const read = (episode: number, place?: Place) =>
     nav.push({
@@ -440,16 +430,6 @@ export function DetailPage(props: {
     );
   };
 
-  /** The episode the button opens is at hand before it is pressed. */
-  const first = computed(() => {
-    if (novel() === null || refreshPending() || refreshError() || offline()) return null;
-    return place()?.episode ?? 1;
-  });
-  effect(() => {
-    const episode = first();
-    if (episode !== null) void Shelf.ahead(props.source, props.workId, episode);
-  });
-
   /** A short story that was read is read again from its start; one left on the way is read on. */
   const again = computed(() => {
     nav.routes();
@@ -494,10 +474,11 @@ export function DetailPage(props: {
             disabled={offline() && !saving()}
             onPress={() => {
               if (saving()) {
-                progress()?.stop();
+                stopped = true;
+                stopSaving(props);
                 toast("保存を停止しました。保存済みの話は残ります");
               } else {
-                void downloadAll();
+                void saveAll();
               }
             }}
           />
@@ -567,7 +548,7 @@ export function DetailPage(props: {
 
   const ready = () => detailError() === null && novel() !== null;
   const initialLoading = () =>
-    detailError() === null && !ready() && (detail.loading() || refreshPending());
+    detailError() === null && !ready() && (known.loading() || refreshPending());
 
   return (
     <AppPage
@@ -593,7 +574,7 @@ export function DetailPage(props: {
           icon="warningCircle"
           title={detailError()?.title ?? "エラーが発生しました"}
           description={detailError()?.message ?? ""}
-          action={<Button label="再試行" variant="outline" onPress={() => detail.refetch()} />}
+          action={<Button label="再試行" variant="outline" onPress={() => known.refetch()} />}
         />
       </If>
       <If when={detailError() === null && !ready() && !initialLoading()}>
@@ -689,7 +670,7 @@ export function DetailPage(props: {
                 saving={savingOnes().has(e().index)}
                 offline={offline()}
                 onDownload={() => {
-                  void downloadOne(e().index);
+                  void saveOne(e().index);
                 }}
                 onRemove={() => {
                   void removeOne(e().index);

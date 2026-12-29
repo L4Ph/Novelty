@@ -51,16 +51,9 @@ Never commit `key.properties` or the keystore.
 
 - `App.tsx`, `src/`: NSH app UI (TSX)
 - `ext/novelty-ui`: the design system: components in Rust, and their types for the screens (`tsx/`)
-- `ext/novelty-native`: Rust nshm wrapper exposing the crates below to TSX
-- `crates/tategaki-core`: Lean-derived vertical typesetting rules (no_std)
-- `crates/novelty-content`: Hybrid JSON and inline content model
-- `crates/novelty-parsers`: narou/kakuyomu body HTML parsers
-- `crates/novelty-sites`: narou/kakuyomu API and page parsers
-- `crates/novelty-shelf`: the works, episodes and lists at hand, from memory, the database or the sites
-- `crates/novelty-tategaki`: vertical/horizontal reader layout engine
-- `crates/novelty-db`: SQLite schema, migrations, queries and backups
-- `crates/novelty-platform`: platform file pick/save glue
-- `crates/novelty-licenses`: writes `assets/licenses.json`, the licenses the app shows (a tool, not part of the app)
+- `ext/novelty-works`: the works: what is at hand, the sites (`src/sites`), the form of a text (`src/content`), and the database with its migrations and backups (`src/db`)
+- `ext/novelty-reader`: an episode set in columns or rows (`src/tategaki`), and drawn
+- `tools/licenses`: writes `assets/licenses.json`, the licenses the app shows
 - `lean/`: specification of the typesetting rules (Lean 4)
 - `packages/nsh-oxlint-config`: Oxlint preset derived from the NSH documentation
 - `docs/`: ADRs, migration ledger, research notes

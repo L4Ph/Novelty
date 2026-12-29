@@ -5,8 +5,8 @@ Novelty is a novel viewer for the websites "小説家になろう" (Let's Become
 The project stack:
 - **Framework:** Native Shell (NSH) mixed app (`nsh.json`, `App.tsx`, `src/` TSX)
 - **Design system:** `ext/novelty-ui`, components in Rust that the TSX screens use through its types
-- **Rust side:** what TSX imports is in `ext/` (one nshm per directory); the logic behind it lives in `crates/novelty-*` and `crates/tategaki-core`
-- **Reader rendering:** NSH `Canvas` drawn from `tategaki-core` placements, with an accessible text view when a screen reader is enabled
+- **Rust side:** `ext/novelty-works` (the works: sites, database, what is at hand) and `ext/novelty-reader` (an episode set and drawn). TSX asks in `src/store/works.ts` alone, once for each thing to do, and gets what is another for it; `nsh/native-round-trip` holds it to that
+- **Reader rendering:** NSH `Canvas` drawn from what `ext/novelty-reader/src/tategaki` places, with an accessible text view when a screen reader is enabled
 - **Spec oracle:** Lean 4 under `lean/`
 - **Database:** SQLite (schema v20)
 - **CI/CD:** GitHub Actions

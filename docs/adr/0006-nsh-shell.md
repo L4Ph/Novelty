@@ -2,7 +2,7 @@
 
 - Status: accepted
 - Date: 2026-12-28
-- Related: ADR-0005, #328, `ext/novelty-native`, `crates/tategaki-core`, `docs/migration/to-nsh.yaml`
+- Related: ADR-0005, #328, `ext/`, `docs/migration/to-nsh.yaml`
 
 ## Background
 
@@ -15,14 +15,15 @@ NSH is v0.11.1 (2026-12-26), Apache-2.0. It covers iOS/Android/macOS/Windows/Lin
 ## Decisions
 
 1. **The shell is NSH.** Rewrite the whole app in NSH (not a gradual migration; build the new app).
-2. **Mixed TSX + Rust.** UI, screens and state live in TSX (`App.tsx` / `src/`); typesetting, parsers and DB live in `ext/novelty-native` as an nshm crate. The root is a TSX project.
-3. **The reader is drawn with NSH `Canvas`.** Return `Placement` values from `crates/tategaki-core` and draw them with `fillText`. The wgpu renderer is not used (kept on `origin/feat/native-rust-wgpu-core`). NSH `TextView` is a horizontal document renderer without vertical writing, ruby, kenten or kinsoku, so it is not used.
+2. **Mixed TSX + Rust.** UI, screens and state live in TSX (`App.tsx` / `src/`); typesetting, the sites and the database live in the nshm crates of `ext/`. The root is a TSX project.
+3. **The reader is drawn with NSH `Canvas`.** What `ext/novelty-reader` places is drawn with `fillText`. The wgpu renderer is not used (kept on `origin/feat/native-rust-wgpu-core`). NSH `TextView` is a horizontal document renderer without vertical writing, ruby, kenten or kinsoku, so it is not used.
 4. **Keep `tategaki-core`.** Lean remains the oracle for inline/ruby/kenten/kinsoku/spacing/page breaks; `ext/novelty-native` depends on it by path.
 5. **Non-reader screens use NSH native views and standard controls.** Japanese IME and accessibility come from the platform. The reader's Canvas lacks text accessibility by default, so it switches to an accessible full-text view when `screenReaderEnabled()` is true.
 6. **SQLite stays in Rust.** Schema v20 is preserved for existing users; SQL is written with Reylo typed queries.
 7. **Pin the NSH version.** v0.11 is young and may change APIs; follow up after the rewrite.
-8. **State and theme placement.** What comes from the sites and the database is kept in Rust (`crates/novelty-shelf`): TSX asks for a work, an episode or a list, and the text of an episode never reaches it. What the screens need beside that lives in `src/store/` as module-level stores with private signals and accessors/mutators (NSH Coding Guides). Transient view state stays in components; persisted data stays in SQLite. The design system is `ext/novelty-ui`: its components are Rust's, styled with typed styles from the tokens of `theme.json` and `src/tokens.rs`, and `tsx/` types them for the screens so that a screen says where one stands and never how it looks. Screens lay their own views out with `style` objects and the same tokens. TSX edits are hot updates; an edit of a component builds and restarts the app. The code is the source of truth for the design system; `nsh-oxlint-config`, `theme.test.ts`, `App.test.tsx` and `lean/App/Shared.lean` hold its rules.
-9. **Split the Rust logic into crates.** `crates/novelty-content`, `novelty-parsers`, `novelty-sites`, `novelty-tategaki`, `novelty-db`, `novelty-shelf` and `novelty-platform`; `ext/novelty-native` is only the nshm wrapper. `crates/tategaki-core` remains the Lean-derived oracle.
+8. **State changes one way.** TSX asks Rust for something, Rust does all of it, and the answer is what is another now, which TSX puts in the one place it has for it. Rust owns the works, the database and what is kept in memory (`ext/novelty-works`); the text of an episode never reaches TSX (`ext/novelty-reader`). `src/store/works.ts` is the only file that asks, once for each thing to do, and nothing is asked for again to see what became of it; the lint rule `nsh/native-round-trip` holds it to that. What only the app knows (navigation, settings, messages) lives beside it in `src/store/`; transient view state stays in components.
+9. **The design system is `ext/novelty-ui`.** Its components are Rust's, styled with typed styles from the tokens of `theme.json` and `src/tokens.rs`, and `tsx/` types them for the screens so that a screen says where one stands and never how it looks. Screens lay their own views out with `style` objects and the same tokens. TSX edits are hot updates; an edit of a component builds and restarts the app. The code is the source of truth; `nsh-oxlint-config`, `theme.test.ts`, `App.test.tsx` and `lean/App/Shared.lean` hold its rules.
+10. **Three crates, all in `ext/`.** `novelty-ui`, `novelty-works` and `novelty-reader`, each imported by TSX under its name. What only Rust uses is a module of the crate that uses it, not a crate.
 
 ## Consequences
 

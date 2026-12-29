@@ -12,7 +12,6 @@ import {
   type Signal,
   type ViewStyle,
 } from "nsh";
-import { Shelf } from "novelty-native";
 import { Button, color, duration, flex1, IconButton, row, screen, space } from "novelty-ui";
 import * as data from "../data";
 import { AppPage } from "../components/AppPage";
@@ -21,12 +20,15 @@ import { EpisodeSheet, settingIn, type Sheet, type SheetControl } from "../compo
 import { PageHeader } from "../components/PageHeader";
 import {
   episodeKey,
+  knowWork,
   leaveAt,
   leftIn,
   nav,
+  openEpisode,
   recordReading,
   settings,
   titleKey,
+  workOf,
   type Place,
 } from "../store";
 
@@ -88,12 +90,8 @@ export function ReaderPage(props: {
     return top;
   });
 
-  /** What is known of the work; asked for again when an episode came with more of its contents. */
-  const work = signal<data.Work | undefined>(undefined);
+  const work = () => workOf(props);
   const known = (index: number) => work()?.episodes.find((e) => e.index === index);
-  const ask = async () => {
-    work.set(await Shelf.work(props.source, props.workId));
-  };
   const novel = () => work()?.novel ?? null;
 
   /** The episodes at hand, the neighbors ahead of the finger: one gone back to is there at once. */
@@ -102,19 +100,9 @@ export function ReaderPage(props: {
     let sheet: Sheet;
     try {
       const size = room();
-      const [opened] = await Promise.all([
-        Shelf.open(
-          props.source,
-          props.workId,
-          index,
-          settings().isOfflineMode,
-          size.width > 0 ? settingIn(size) : null,
-        ),
-        work() ? null : ask(),
-      ]);
-      if (!known(index)) await ask(); // First: what comes after this episode is asked for by it.
-      sheet = opened;
+      sheet = await openEpisode(props, index, size.width > 0 ? settingIn(size) : null);
     } catch (e) {
+      if (!work()) await knowWork(props).catch(() => undefined); // For its name.
       sheet = { error: data.toAppError(e, "本文を読み込めませんでした") };
     }
     sheets.set({ ...sheets(), [index]: sheet });

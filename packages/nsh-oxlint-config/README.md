@@ -31,6 +31,7 @@ The package also ships the `nsh` JS plugin at `nsh-oxlint-config/plugin`.
 | Icon-only pressables/images need an accessible name; decorative images are hidden | `nsh/require-pressable-label` |
 | Stable domain ids for keys, never list indices | `nsh/no-index-key` |
 | Avoid broad allow/disable attributes | `nsh/no-broad-disable` |
+| State changes one way: Rust is asked in the store alone, once for each thing to do, and its answer is used (`modules`: what is Rust's, `store`: where it is asked) | `nsh/native-round-trip`, off until `modules` are named |
 | Type-only imports and clean TypeScript | `typescript/consistent-type-imports`, `typescript/no-explicit-any`, `typescript/switch-exhaustiveness-check` |
 | Prefer controlled, predictable code; no browser alerts/eval/var/nested ternary | `no-alert`, `no-eval`, `no-var`, `prefer-const`, `no-nested-ternary` |
 

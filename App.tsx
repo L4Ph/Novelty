@@ -3,7 +3,6 @@ import { NavStack } from "nsh/base";
 import { Window } from "nsh/desktop";
 import { setLocale } from "nsh/i18n";
 import "./assets/fonts/NotoSansJP.ttf";
-import { Db } from "novelty-native";
 import {
   BlockingDialog,
   center,
@@ -26,7 +25,7 @@ import { LicensePage, LicensesPage } from "./src/pages/LicensesPage";
 import { ReaderPage } from "./src/pages/ReaderPage";
 import { RecoveryPage } from "./src/pages/RecoveryPage";
 import { StoragePage } from "./src/pages/StoragePage";
-import { blockingLabel, bootstrap, nav } from "./src/store";
+import { blockingLabel, nav, start } from "./src/store";
 
 setLocale("ja");
 
@@ -48,12 +47,10 @@ function Splash() {
 function App() {
   const boot = computed(async () => {
     try {
-      await Db.open();
-      await bootstrap();
-      return { error: null as string | null };
+      await start();
+      return { error: null };
     } catch (e) {
-      const report = Db.migrationError() ?? (e instanceof Error ? e.message : String(e));
-      return { error: report };
+      return { error: e instanceof Error ? e.message : String(e) };
     }
   });
 

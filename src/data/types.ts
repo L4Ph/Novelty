@@ -1,12 +1,13 @@
 export type {
   EpisodeMeta,
+  Listed,
   Novel,
+  RankingInput,
   SavedWork,
   SearchInput,
   Source,
   Work,
-  Works,
-} from "novelty-native";
+} from "novelty-works";
 
 export interface Settings {
   themeMode: "system" | "light" | "dark";

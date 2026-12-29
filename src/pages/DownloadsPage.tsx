@@ -1,5 +1,5 @@
 import { computed, List, safeAreaInsets, signal, View, type ViewStyle } from "nsh";
-import { Shelf } from "novelty-native";
+import type { Saving } from "novelty-works";
 import {
   Button,
   divider,
@@ -17,15 +17,7 @@ import {
 import * as data from "../data";
 import { AppPage } from "../components/AppPage";
 import { NovelTile } from "../components/NovelTile";
-import {
-  activeDownloads,
-  downloadKey,
-  failedDownloads,
-  follow,
-  openWork,
-  titleKey,
-  type DownloadState,
-} from "../store";
+import { keyOf, loadSaved, openWork, savedWorks, savingWorks, titleKey } from "../store";
 
 const styles = {
   state: { gap: space.xs } satisfies ViewStyle,
@@ -36,18 +28,15 @@ const styles = {
   } satisfies ViewStyle,
 };
 
-type Row =
-  | { kind: "active"; d: DownloadState }
-  | { kind: "failed"; d: DownloadState }
-  | { kind: "partial"; s: data.SavedWork };
+type Row = { kind: "saving"; it: Saving } | { kind: "saved"; it: data.SavedWork };
 
 function DownloadRow(props: { item: () => Row }) {
   const current = () => props.item();
-  const state = () => (current() as { kind: "active" | "failed"; d: DownloadState }).d;
-  const summary = () => (current() as { kind: "partial"; s: data.SavedWork }).s;
+  const state = () => current().it as Saving;
+  const summary = () => current().it as data.SavedWork;
   return (
     <View>
-      <If when={current().kind === "partial"}>
+      <If when={current().kind === "saved"}>
         <NovelTile
           novel={summary().novel}
           place="downloads"
@@ -63,7 +52,7 @@ function DownloadRow(props: { item: () => Row }) {
           />
         </NovelTile>
       </If>
-      <If when={current().kind !== "partial"}>
+      <If when={current().kind === "saving"}>
         <View style={divider()}>
           <RowButton onPress={() => openWork(state(), "downloads")} label={state().title}>
             <View style={styles.content}>
@@ -104,41 +93,25 @@ export function DownloadsPage() {
   const insets = safeAreaInsets();
   const tab = signal<"some" | "all">("some");
 
-  const partial = computed(async () => {
-    follow("saved");
-    return await Shelf.saved(false);
+  const loaded = computed(async () => {
+    await loadSaved();
+    return true;
   });
-  const completed = computed(async () => {
-    follow("saved");
-    return await Shelf.saved(true);
+  /** Those on their way first, or that stopped short; the others have some episodes. */
+  const rows = computed((): Row[] => {
+    const saving = savingWorks();
+    const keys = new Set(saving.map(keyOf));
+    return [
+      ...saving.map((it): Row => ({ kind: "saving", it })),
+      ...(savedWorks()?.some ?? [])
+        .filter((it) => !keys.has(keyOf(it)))
+        .map((it): Row => ({ kind: "saved", it })),
+    ];
   });
-  const active = computed(() => activeDownloads());
-  const failed = computed(() => failedDownloads());
-
-  const rows = () => {
-    const out: Row[] = [];
-    for (const d of active()) out.push({ kind: "active", d });
-    const activeKeys = new Set(active().map((d) => downloadKey(d.source, d.workId)));
-    const failedKeys = new Set(failed().map((d) => downloadKey(d.source, d.workId)));
-    for (const d of failed()) {
-      if (!activeKeys.has(downloadKey(d.source, d.workId))) out.push({ kind: "failed", d });
-    }
-    for (const s of partial() ?? []) {
-      const key = downloadKey(s.source, s.workId);
-      if (!activeKeys.has(key) && !failedKeys.has(key)) out.push({ kind: "partial", s });
-    }
-    return out;
-  };
-
-  const error = () => {
-    if (partial.error()) {
-      return data.toAppError(partial.error(), "保存した作品を読み込めませんでした");
-    }
-    if (completed.error()) {
-      return data.toAppError(completed.error(), "保存した作品を読み込めませんでした");
-    }
-    return null;
-  };
+  const whole = () => savedWorks()?.all ?? [];
+  const loading = () => savedWorks() === null && loaded.loading();
+  const error = () =>
+    loaded.error() ? data.toAppError(loaded.error(), "保存した作品を読み込めませんでした") : null;
 
   return (
     <AppPage title="保存した作品">
@@ -157,35 +130,22 @@ export function DownloadsPage() {
             icon="warningCircle"
             title={error()?.title ?? "エラーが発生しました"}
             description={error()?.message ?? ""}
-            action={
-              <Button
-                label="再試行"
-                variant="outline"
-                onPress={() => {
-                  partial.refetch();
-                  completed.refetch();
-                }}
-              />
-            }
+            action={<Button label="再試行" variant="outline" onPress={() => loaded.refetch()} />}
           />
         </If>
         <If when={error() === null && tab() === "some"}>
-          <If when={partial() === undefined && partial.loading()}>
+          <If when={loading()}>
             <View style={middle}>
               <Loading />
             </View>
           </If>
-          <If when={partial() !== undefined && rows().length === 0}>
+          <If when={savedWorks() !== null && rows().length === 0}>
             <EmptyState icon="downloadSimple" title="一部だけ保存した作品はありません" />
           </If>
           <If when={rows().length > 0}>
             <List
               each={rows()}
-              keyExtractor={(item: Row) =>
-                item.kind === "partial"
-                  ? downloadKey(item.s.source, item.s.workId)
-                  : downloadKey(item.d.source, item.d.workId)
-              }
+              keyExtractor={(row: Row) => keyOf(row.it)}
               estimatedItemSize={96}
               style={flex1}
               contentStyle={{ paddingBottom: insets().bottom + space.xl }}
@@ -195,17 +155,17 @@ export function DownloadsPage() {
           </If>
         </If>
         <If when={error() === null && tab() === "all"}>
-          <If when={completed() === undefined && completed.loading()}>
+          <If when={loading()}>
             <View style={middle}>
               <Loading />
             </View>
           </If>
-          <If when={completed() !== undefined && (completed()?.length ?? 0) === 0}>
+          <If when={savedWorks() !== null && whole().length === 0}>
             <EmptyState icon="downloadSimple" title="全話を保存した作品はありません" />
           </If>
-          <If when={(completed()?.length ?? 0) > 0}>
+          <If when={whole().length > 0}>
             <List
-              each={completed() ?? []}
+              each={whole()}
               keyExtractor={(s: data.SavedWork) => `${s.source}:${s.workId}`}
               estimatedItemSize={92}
               style={flex1}

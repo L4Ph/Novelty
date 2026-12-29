@@ -1,7 +1,7 @@
 import { computed, List, View, type ViewStyle } from "nsh";
-import { Shelf, type RankingInput } from "novelty-native";
 import { Button, center, EmptyState, flex1, Loading, middle, screen, space, Txt } from "novelty-ui";
 import * as data from "../data";
+import { inLibrary, ranking as askRanking } from "../store";
 import { NovelTile } from "./NovelTile";
 
 const styles = {
@@ -12,15 +12,14 @@ const styles = {
 export function RankingList(props: {
   /** How much of it is asked for. */
   pages: number;
-  input: RankingInput;
+  input: data.RankingInput;
   onLoadMore: () => void;
   /** Of the rankings side by side, the one the user looks at. */
   current: boolean;
-  inLibrary: (novel: data.Novel) => boolean;
 }) {
   // By itself: the number of another ranking must not ask for this one again.
   const pages = computed(() => props.pages);
-  const ranking = computed(async () => Shelf.ranking(props.input, pages()));
+  const ranking = computed(async () => askRanking(props.input, pages()));
   const error = () =>
     ranking.error() ? data.toAppError(ranking.error(), "ランキングを取得できませんでした") : null;
 
@@ -78,7 +77,7 @@ export function RankingList(props: {
             place="explore"
             named={props.current}
             rank={i() + 1}
-            inLibrary={props.inLibrary(n())}
+            inLibrary={inLibrary(n())}
           />
         )}
       </List>
