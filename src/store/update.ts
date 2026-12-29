@@ -38,6 +38,8 @@ export async function lookForUpdate(atStart: boolean): Promise<void> {
     const found = await checkForUpdate(isPreview ? { channel: "preview" } : undefined).catch(
       (e) => {
         if (atStart) return null; // Nobody asked: the next start does again.
+        // The release has no manifest: it is from before the app could look for one.
+        if (String(e).includes("HTTP 404")) return null;
         throw e;
       },
     );
@@ -57,7 +59,7 @@ export async function lookForUpdate(atStart: boolean): Promise<void> {
     await showError(
       (e as { code?: string }).code === PERMISSION
         ? {
-            title: "インストールが許可されていません",
+            title: "インストールの許可が必要です",
             message:
               "Androidの設定でNoveltyに「不明なアプリのインストール」を許可してから、もう一度更新してください。",
           }

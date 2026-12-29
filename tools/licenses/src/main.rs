@@ -22,7 +22,7 @@ const TARGETS: [&str; 3] = [
     "x86_64-linux-android",
 ];
 /// The parts of its runtime `nsh package` compiles for this app; it leaves out what is not used.
-const FEATURES: &str = "js,svg";
+const FEATURES: &str = "js,svg,updater";
 
 /// A line of `cargo tree --format {p}|{l}|{r}`.
 #[derive(Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -100,8 +100,12 @@ fn check_compiled(root: &Path, packages: &BTreeSet<Package>) -> Result<()> {
         };
         for entry in built {
             let name = entry?.file_name().to_string_lossy().into_owned();
-            // NSH names the crate around the app after its extensions: an old one may lie there.
-            if !name.starts_with("nsh-app-") && !names.contains(name.as_str()) {
+            // The app's own have changed their names, and so has the one NSH puts around them: old
+            // ones may lie there.
+            let own = ["nsh-app-", "novelty-"]
+                .iter()
+                .any(|own| name.starts_with(own));
+            if !own && !names.contains(name.as_str()) {
                 return Err(format!("{name} is compiled for {target}: add its feature").into());
             }
         }

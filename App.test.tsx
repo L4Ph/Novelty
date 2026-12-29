@@ -909,10 +909,11 @@ test("a newer version is offered at a start, once, and again when it is asked fo
 
 test("a start tells nothing of a check that failed, and asks nobody while offline", async () => {
   let asked = 0;
+  let why = "HTTP 503";
   const kept: Kept = {
     newer: async () => {
       asked += 1;
-      throw new Error("no manifest");
+      throw new Error(why);
     },
   };
   const app = await start(kept, 1600, null, {});
@@ -921,9 +922,15 @@ test("a start tells nothing of a check that failed, and asks nobody while offlin
   await app.press("text:アプリについて");
   await app.press("text:更新を確認");
   await app.wait(400);
-  expect(app.texts()).toContain("更新できませんでした");
+  expect(app.texts().join()).toContain("HTTP 503");
+  await app.press("role:button[OK]");
+  await app.wait(400);
+  why = "latest.json: HTTP 404"; // The latest release is from before there were manifests.
+  await app.press("text:更新を確認");
+  await app.wait(400);
+  expect(app.texts()).toContain("新しい版はありません");
   await start(kept, 1600, null, { isOfflineMode: true });
-  expect(asked).toBe(2);
+  expect(asked).toBe(3);
 });
 
 test("saving every episode tells how far it is, and of those the site did not give", async () => {

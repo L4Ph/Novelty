@@ -1,6 +1,6 @@
 name: Release
 
-# Leaves a draft release with the signed APKs and AAB of the version in nsh.json.
+# Leaves a draft release with the signed APKs, AAB and update manifest of the version in nsh.json.
 # Publishing the draft is what creates the tag.
 on:
   workflow_dispatch:
@@ -52,20 +52,16 @@ jobs:
 
       - name: Package
         run: |
-          package() {
-            nsh package --target android --keystore "$RUNNER_TEMP/upload.jks" --key-alias "$KEY_ALIAS" -o "$RUNNER_TEMP/out" "$@"
-          }
-          mkdir "$RUNNER_TEMP/release"
-          # The file names of the releases up to v1.18.1, which Obtainium users may filter on.
-          for abi in arm64-v8a armeabi-v7a x86_64; do
-            package --abi "$abi"
-            mv "$RUNNER_TEMP/out/Novelty.apk" "$RUNNER_TEMP/release/app-$abi-release.apk"
-          done
-          package --format aab --abi arm64-v8a,armeabi-v7a,x86_64
-          mv "$RUNNER_TEMP/out/Novelty.aab" "$RUNNER_TEMP/release/app-release.aab"
+          printf 'storePassword=%s\nkeyAlias=%s\nstoreFile=%s\n' \
+            "$KEY_STORE_PASSWORD" "$KEY_ALIAS" "$RUNNER_TEMP/upload.jks" > "$ANDROID_KEY_PROPERTIES"
+          printf '%s' "$UPDATE_KEY" > "$UPDATE_KEY_FILE"
+          scripts/package-release.sh "$RUNNER_TEMP/release"
         env:
+          ANDROID_KEY_PROPERTIES: ${{ runner.temp }}/key.properties
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          NSH_KEYSTORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD }}
+          KEY_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD }}
+          UPDATE_KEY: ${{ secrets.UPDATE_KEY }}
+          UPDATE_KEY_FILE: ${{ runner.temp }}/update.secret
 
       - name: Check the certificate of the APKs
         run: |
