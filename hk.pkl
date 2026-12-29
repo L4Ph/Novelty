@@ -1,39 +1,60 @@
 amends "hk:/Config.pkl"
 
+// `hk install --mise` puts these in place. A commit takes a second or two: it may be half a thought.
+// A push goes to main, and there is no CI behind it: it takes what builds, for what it changes.
+
+local rust = List("ext/**/*.rs", "tools/**/*.rs", "**/Cargo.toml", "**/Cargo.lock")
+local script = List("*.ts", "*.tsx", "*.js", "*.mjs", "*.json")
+
 hooks {
+  // What mends itself, or is told from the text alone.
   ["pre-commit"] {
     fix = true
     stash = "git"
     steps {
       ["rustfmt"] {
-        glob = List("*.rs")
-        fix = "for m in ext/*/Cargo.toml tools/*/Cargo.toml; do cargo fmt --manifest-path \"$m\" --all || exit 1; done"
+        glob = rust
+        fix = "mise run fmt"
         check = "for m in ext/*/Cargo.toml tools/*/Cargo.toml; do cargo fmt --manifest-path \"$m\" --all -- --check || exit 1; done"
       }
       ["oxfmt"] {
-        glob = List("*.ts", "*.tsx", "*.js", "*.mjs", "*.json")
+        glob = script
         fix = "npm run fmt"
         check = "npm run fmt:check"
+      }
+      ["oxlint"] {
+        glob = script
+        check = "npm run lint"
       }
     }
   }
 
+  // What has to be built. A push of documents alone runs none of it.
   ["pre-push"] {
     steps {
-      ["check"] {
-        check = "mise run check"
+      ["clippy"] {
+        glob = rust
+        check = "mise run clippy"
+      }
+      ["lint-rules"] {
+        glob = "packages/nsh-oxlint-config/**"
+        check = "npm run test:lint"
+      }
+      // The tests of the reader and of the screens replay what the spec writes out.
+      ["lean"] {
+        glob = "lean/**"
+        check = "mise run lean"
       }
       ["test"] {
+        glob = rust + List("ext/**/tests/**", "lean/vectors.json")
         check = "mise run test"
-        depends = List("check")
+        depends = "clippy"
       }
       ["app"] {
+        glob = rust + List("*.ts", "*.tsx", "ext/**/*.ts", "nsh.json", "theme.json", "assets/**", "lean/vectors.json")
+        exclude = List("packages/**", "tools/**")
         check = "mise run app"
-        depends = List("check")
-      }
-      ["lean"] {
-        check = "mise run lean"
-        depends = List("check")
+        depends = "clippy"
       }
     }
   }

@@ -44,11 +44,20 @@ description = "Run rustfmt/clippy and oxfmt/oxlint"
 run = """
 for m in ext/*/Cargo.toml tools/*/Cargo.toml; do
   d=$(dirname "$m")
-  (cd "$d" && cargo fmt --all -- --check && cargo clippy --all-targets -- -D warnings) || exit 1
+  (cd "$d" && cargo fmt --all -- --check) || exit 1
 done
+mise run clippy
 npm run fmt:check
 npm run lint
 npm run test:lint
+"""
+
+[tasks.clippy]
+description = "Lint every Rust crate"
+run = """
+for m in ext/*/Cargo.toml tools/*/Cargo.toml; do
+  (cd "$(dirname "$m")" && cargo clippy --all-targets -- -D warnings) || exit 1
+done
 """
 
 [tasks.test]
