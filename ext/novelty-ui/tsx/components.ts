@@ -73,7 +73,6 @@ export const {
   Notice,
   Pill,
   ProgressBar,
-  Questions,
   ReadButton,
   RowButton,
   SectionHeader,

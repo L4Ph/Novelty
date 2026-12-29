@@ -20,7 +20,6 @@ import {
   pageEnd,
   Pill,
   ProgressBar,
-  Questions,
   RadioRows,
   ReadButton,
   row,
@@ -183,7 +182,6 @@ export function GalleryPage() {
             </HoldMenu>
             <ListItem title="外へ" subtitle="説明" external onPress={none} />
             <Stat label="数" value="5" />
-            <Questions items={[{ title: "質問", text: "答え" }]} />
           </ListGroup>
           <Separator />
           <Notice text="お知らせ" onRetry={none} />

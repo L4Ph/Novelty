@@ -5,10 +5,8 @@ use nsh_core::prelude::*;
 
 use crate::button::icon_button;
 use crate::icon::{IconName, IconSize, glyph};
-use crate::row::{row_text, ruled};
 use crate::tokens::{
-    RADIUS, ROW, SPACE, bottom_popup, center, foot, inner_ring, muted, paper, pressed, rounded,
-    row, scrim, target,
+    RADIUS, SPACE, bottom_popup, center, foot, muted, paper, pressed, rounded, row, scrim, target,
 };
 use crate::txt::{Kind, Tone, name, words};
 
@@ -205,65 +203,6 @@ pub fn Disclosure(props: DisclosureProps) -> impl IntoElement {
         .open(props.open)
         .reveal(true)
         .content(props.children.place(|slot| slot))
-}
-
-/// A question and its answer.
-#[derive(Clone, Debug, PartialEq, Eq, JsObject)]
-pub struct Question {
-    pub title: SharedString,
-    pub text: SharedString,
-}
-
-#[derive(Clone, Debug, PartialEq, Props)]
-pub struct QuestionsProps {
-    /// The questions, each with its answer.
-    pub items: Prop<Vec<Question>>,
-}
-
-/// Questions that open under a press, one or several at a time.
-#[component]
-pub fn Questions(props: QuestionsProps) -> impl IntoElement {
-    let open = signal(Vec::<SharedString>::new());
-    nsh_base::accordion()
-        .value(open)
-        .on_change(move |value: &Vec<SharedString>| open.set(value.clone()))
-        .child(each(
-            props.items,
-            |item: &Question| item.title.clone(),
-            move |item, _| {
-                let is_open = move || open.with(|open| open.contains(&item.get().title));
-                nsh_base::accordion_item()
-                    .child(ruled(view()))
-                    .value(move || item.get().title)
-                    .child(
-                        nsh_base::accordion_header().level(3).child(
-                            row(nsh_base::accordion_trigger())
-                                .gap(px(SPACE.sm))
-                                .min_h(px(ROW))
-                                .px(px(SPACE.md))
-                                .py(px(SPACE.sm))
-                                .active(pressed)
-                                .focus_visible(inner_ring)
-                                .child(row_text(move || item.get().title, || None))
-                                .child(
-                                    view()
-                                        .rotate(move || deg(if is_open() { 180.0 } else { 0.0 }))
-                                        .child(glyph(
-                                            || IconName::CaretDown,
-                                            IconSize::Sm,
-                                            || Tone::Muted,
-                                        )),
-                                ),
-                        ),
-                    )
-                    .child(
-                        nsh_base::accordion_panel()
-                            .px(px(SPACE.md))
-                            .pb(px(SPACE.md))
-                            .child(words(move || item.get().text, Kind::Small, Tone::Muted)),
-                    )
-            },
-        ))
 }
 
 /// `name` is for `dialog`, which stands over the page too.

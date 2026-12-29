@@ -60,7 +60,6 @@ fn native(registry: &mut Registry) {
     registry.register::<panel::HoldMenu>();
     registry.register::<panel::MenuItem>();
     registry.register::<panel::Disclosure>();
-    registry.register::<panel::Questions>();
     registry.register::<state::EmptyState>();
     registry.register::<state::Loading>();
     registry.register::<state::ProgressBar>();

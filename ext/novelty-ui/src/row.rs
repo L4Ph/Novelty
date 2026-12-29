@@ -34,12 +34,12 @@ fn rule(left: impl IntoReactive<Length>) -> View {
 }
 
 /// A row of a `ListGroup`.
-pub fn ruled(view: View) -> View {
+fn ruled(view: View) -> View {
     view.child(rule(px(SPACE.md)))
 }
 
 /// What a row of settings says, whatever stands at its right.
-pub fn row_text(
+fn row_text(
     title: impl IntoReactive<SharedString>,
     subtitle: impl Fn() -> Option<SharedString> + 'static,
 ) -> View {
