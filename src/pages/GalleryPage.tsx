@@ -33,7 +33,7 @@ import {
 import { AppPage } from "../components/AppPage";
 import { settings } from "../store";
 
-const KINDS = ["small", "body", "title", "headline", "prose"] as const;
+const KINDS = ["small", "body", "title", "headline"] as const;
 
 const styles = {
   group: { gap: space.md, paddingHorizontal: space.lg } satisfies ViewStyle,

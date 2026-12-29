@@ -9,7 +9,6 @@ import {
 } from "nsh/test";
 import vectors from "./lean/vectors.json";
 import type { Settings } from "./src/data";
-import mincho from "./assets/fonts/GenEiKoburiMin6-R.ttf";
 import licenses from "./assets/licenses.json";
 import theme from "./theme.json";
 
@@ -797,12 +796,6 @@ test("one episode is saved by the button of its row, which goes once it is", asy
   expect(saved).toEqual([3]);
   expect(app.count("第3話を保存")).toBe(0);
   expect(app.count("第1話を保存")).toBe(1);
-});
-
-test("what is read as prose is in the font of the reader, which the theme names", async () => {
-  const app = await start();
-  await app.press(WORK);
-  expect(app.spanStyle("text:あらすじ").fontFamily).toContain(mincho);
 });
 
 test("a menu is under the name of what was held", async () => {

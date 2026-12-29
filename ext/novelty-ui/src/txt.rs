@@ -1,9 +1,10 @@
-//! Text: a step of the scale in one of the tones.
+//! Text: a step of the scale in one of the tones, in the sans. The mincho is for the text of an
+//! episode alone, which `novelty-reader` draws.
 
 use nsh_core::element::StyleRefinement;
 use nsh_core::prelude::*;
 
-use crate::tokens::{BODY, HEADLINE, SMALL, SPACE, TITLE, ink, muted, note, paper, red, serif};
+use crate::tokens::{BODY, HEADLINE, SMALL, SPACE, TITLE, ink, muted, note, paper, red};
 
 /// How large it is.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PropEnum)]
@@ -16,8 +17,6 @@ pub enum Kind {
     Title,
     /// A work on its own page.
     Headline,
-    /// What is read as prose. Titles are names, in the sans.
-    Prose,
 }
 
 /// What it is written in.
@@ -43,16 +42,11 @@ impl Kind {
     pub fn set(self, s: StyleRefinement) -> StyleRefinement {
         let ((size, line), weight) = match self {
             Self::Small => (SMALL, Weight::Regular),
-            Self::Body | Self::Prose => (BODY, Weight::Regular),
+            Self::Body => (BODY, Weight::Regular),
             Self::Title => (TITLE, Weight::Semibold),
             Self::Headline => (HEADLINE, Weight::Semibold),
         };
-        let s = weight.set(s.text_size(px(size)).line_height(px(line)));
-        if self == Self::Prose {
-            s.font_family(serif())
-        } else {
-            s
-        }
+        weight.set(s.text_size(px(size)).line_height(px(line)))
     }
 }
 

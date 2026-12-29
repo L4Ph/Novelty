@@ -521,9 +521,7 @@ export function DetailPage(props: {
           ) : null}
           {n.story ? (
             <View style={styles.group}>
-              <Txt lines={isShort() || storyExpanded() ? undefined : 5} kind="prose">
-                {n.story}
-              </Txt>
+              <Txt lines={isShort() || storyExpanded() ? undefined : 5}>{n.story}</Txt>
               {!isShort() ? (
                 <View style={styles.unfold}>
                   <Button

@@ -138,10 +138,6 @@ pub fn wash() -> AdaptiveColor {
 pub fn red() -> AdaptiveColor {
     theme().destructive
 }
-/// The family of what is read as prose. The app ships it, as it does the sans.
-pub fn serif() -> SharedString {
-    theme().font("font-serif").unwrap_or_default().into()
-}
 /// Lies between the page and what opens over it.
 pub fn scrim(s: StyleRefinement) -> StyleRefinement {
     s.bg(hsla(0.0, 0.0, 0.0, 0.5))

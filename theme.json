@@ -2,7 +2,6 @@
   "cssVars": {
     "theme": {
       "font-sans": "Noto Sans JP, sans-serif",
-      "font-serif": "GenEi Koburi Mincho v6, serif",
       "font-mono": "ui-monospace, monospace"
     },
     "light": {
