@@ -54,6 +54,36 @@ fn lines_break_where_they_may_and_keep_every_character() {
     }
 }
 
+/// Two dots or two dashes are one mark, which may start a line and is not parted; 々 and ゝ stay with
+/// what they repeat.
+#[test]
+fn marks_of_two_are_not_parted_and_nothing_repeats_from_the_line_before() {
+    for (text, lines) in [
+        ("あいうえお……かき", ["あいうえお", "……かき"]),
+        ("あいうえお――かき", ["あいうえお", "――かき"]),
+        ("あいうえお──かき", ["あいうえお", "──かき"]),
+        ("あいうえお人々は", ["あいうえお", "人々は"]),
+        ("あいうえおこゝろ", ["あいうえお", "こゝろ"]),
+        ("あいうえ〖かき〗", ["あいうえ", "〖かき〗"]),
+    ] {
+        let elements = [Element::Text(text.into())];
+        let length = if text.contains('〖') { 45.0 } else { 60.0 };
+        let across = layout_horizontal(&elements, 10.0, 1.5, length, true);
+        assert_eq!(lines_of(&across.pages[0], |op| op.y, 15.0), lines);
+        let drawn = lines.map(|line| {
+            let tokens = parse_text(line).into_iter();
+            tokens
+                .map(|token| match token {
+                    Token::Char(ch) => ch,
+                    token => panic!("{token:?}"),
+                })
+                .collect::<String>()
+        });
+        let down = layout_vertical(&elements, 10.0, 1.5, 400.0, length, true, false);
+        assert_eq!(lines_of(&down.pages[0], |op| op.x, 15.0), drawn);
+    }
+}
+
 /// Where each character of `text` starts along a line of the vertical layout.
 fn tops(elements: &[Element]) -> Vec<(String, f32)> {
     let layout = layout_vertical(elements, 10.0, 1.5, 400.0, 400.0, true, false);

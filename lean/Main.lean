@@ -34,9 +34,11 @@ def inlineCases : List String :=
 def classTable : Json :=
   let name (k : Kind) : String := ((repr k).pretty.splitOn ".").getLast!.capitalize
   let kind (k : Kind) := Json.mkObj
-    [("kind", name k), ("head", isHeadProhibited k), ("tail", isTailProhibited k)]
+    [("kind", name k), ("head", isHeadProhibited k), ("tail", isTailProhibited k),
+     ("chars", k.chars)]
   let pair (a b : Kind) := Json.mkObj
-    [("before", name a), ("after", name b), ("aki", aki a b), ("expand", canExpand a b)]
+    [("before", name a), ("after", name b), ("aki", aki a b), ("expand", canExpand a b),
+     ("part", mayPart a b), ("need", mayPartAtNeed a b)]
   Json.mkObj
     [("kinds", Json.arr (Kind.all.map kind).toArray),
      ("pairs", Json.arr (Kind.all.flatMap fun a => Kind.all.map (pair a)).toArray)]

@@ -1,11 +1,12 @@
 /-
 The rules between two characters of a line, as the reader sets it.
 
-`ext/novelty-reader/src/tategaki/class.rs` tells fourteen kinds of character apart, each one or more
+`ext/novelty-reader/src/tategaki/class.rs` tells sixteen kinds of character apart, each one or more
 of the thirty classes of JLREQ (§3.9, Appendix A). Here is what JLREQ says of them:
 
 * §3.1.7: what must not start a line.
 * §3.1.8: what must not end a line.
+* §3.1.10: what must not be parted.
 * §3.1.2, §3.1.5, §3.1.6: the space between two of them (ベタ / 四分 / 二分), in eighths of an em
   so that the arithmetic is exact.
 * §3.8.3: between which two a line may be stretched.
@@ -43,6 +44,10 @@ inductive Kind where
   | dividing
   /-- cl-10 長音記号 -/
   | prolonged
+  /-- cl-09 繰返し記号: 々 and ゝ -/
+  | repeated
+  /-- cl-08 分離禁止文字: two of … or of ― in a row are one mark -/
+  | inseparable
   /-- The rest, set like a kanji that takes no space. -/
   | others
   deriving Repr, DecidableEq
@@ -51,17 +56,47 @@ open Kind
 
 def Kind.all : List Kind :=
   [opening, closing, comma, period, middleDot, sutegana, kana, kanji, latin, digit, space,
-   dividing, prolonged, others]
+   dividing, prolonged, repeated, inseparable, others]
+
+/-- The characters of a kind, as the tables of Appendix A list them: a character that has a
+full-width form stands for that. Kanji, letters and digits are told by their ranges. -/
+def Kind.chars : Kind → String
+  | opening => "‘“(〔[{〈《「『【⦅〘〖«〝"
+  | closing => "’”)〕]}〉》」』】⦆〙〗»〟"
+  | comma => "、,"
+  | period => "。."
+  | middleDot => "・:;"
+  | sutegana => "ぁぃぅぇぉァィゥェォっゃゅょゎゕゖッャュョヮヵヶㇰㇱㇲㇳㇴㇵㇶㇷㇸㇹㇺㇻㇼㇽㇾㇿ"
+  | dividing => "!?‼⁇⁈⁉"
+  | repeated => "ヽヾゝゞ々〻"
+  | inseparable => "—…‥〳〴〵"
+  | prolonged => "‐〜゠–ー"
+  | kana => "あいうえおかがきぎくぐけげこごさざしじすずせぜそぞただちぢつづてでとどなにぬねのはばぱひびぴふぶぷへべぺほぼぽまみむめもやゆよらりるれろわゐゑをんゔアイウエオカガキギクグケゲコゴサザシジスズセゼソゾタダチヂツヅテデトドナニヌネノハバパヒビピフブプヘベペホボポマミムメモヤユヨラリルレロワヰヱヲンヴヷヸヹヺ"
+  | _ => ""
 
 /-- §3.1.7. -/
 def isHeadProhibited : Kind → Bool
-  | closing | comma | period | middleDot | sutegana | dividing | prolonged => true
+  | closing | comma | period | middleDot | sutegana | dividing | prolonged | repeated => true
   | _ => false
 
 /-- §3.1.8. -/
 def isTailProhibited : Kind → Bool
   | opening => true
   | _ => false
+
+/-- §3.1.10. -/
+def isHeldTogether (before after : Kind) : Bool :=
+  before = inseparable && after = inseparable
+
+/-- Whether a line may end between two characters. -/
+def mayPart (before after : Kind) : Bool :=
+  !isTailProhibited before && !isHeadProhibited after && !isHeldTogether before after
+
+/-- The same where nothing else is left: §3.1.7 lets cl-09, cl-10 and cl-11 start a line. -/
+def mayPartAtNeed (before after : Kind) : Bool :=
+  mayPart before after
+    || (!isTailProhibited before
+      && (after = sutegana || after = prolonged || after = repeated))
 
 /-- What closes something and has the space after it: 」 、 。 -/
 def closes : Kind → Bool
@@ -70,7 +105,7 @@ def closes : Kind → Bool
 
 /-- What takes a quarter em beside Latin letters. -/
 def isJapanese : Kind → Bool
-  | kana | kanji | sutegana | prolonged | space => true
+  | kana | kanji | sutegana | prolonged | repeated | space => true
   | _ => false
 
 /-- The space between two characters, in eighths of an em. -/
@@ -86,7 +121,7 @@ def aki (before after : Kind) : Nat :=
 /-- Whether a line may be stretched between two characters. -/
 def canExpand (before after : Kind) : Bool :=
   !(before = opening || after = closing || (before = latin && after = latin)
-    || (before = digit && after = digit))
+    || (before = digit && after = digit) || isHeldTogether before after)
 
 /-- No kind is missing from what is written out. -/
 theorem all_complete (k : Kind) : k ∈ Kind.all := by

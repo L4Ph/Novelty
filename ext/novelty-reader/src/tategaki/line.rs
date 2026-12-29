@@ -3,7 +3,7 @@
 
 use crate::tategaki::RUBY_SCALE;
 use crate::tategaki::class::{
-    Cls, aki, can_expand, class_of_char, is_head_prohibited, is_tail_prohibited,
+    Cls, aki, can_expand, class_of_char, is_head_prohibited, may_part, may_part_at_need,
 };
 use crate::tategaki::glyph::char_extent;
 use crate::tategaki::parser::Token;
@@ -99,6 +99,11 @@ pub fn class_ends(chars: &[char]) -> (Cls, Cls) {
     (of(chars.first()), of(chars.last()))
 }
 
+/// The space between two items, 空き.
+fn space(previous: &Measured, next: &Measured, em: f32) -> f32 {
+    f32::from(aki(previous.last, next.first)) / 8.0 * em
+}
+
 /// The space between two items that no justification takes away: 0, or room for two rubies.
 fn apart(previous: &Measured, next: &Measured) -> f32 {
     if previous.overhang > 0.0 && next.overhang > 0.0 {
@@ -122,10 +127,10 @@ fn justify(placed: &mut [Placed], is_last: bool, length: f32, em: f32) {
     // Room is made evenly wherever it may be, and taken only from the 空き.
     let shares: Vec<f32> = (1..placed.len())
         .map(|i| {
-            let (previous, next) = (placed[i - 1].measured.last, placed[i].measured.first);
+            let (previous, next) = (&placed[i - 1].measured, &placed[i].measured);
             if remaining < 0.0 {
-                aki(previous, next) * em
-            } else if can_expand(previous, next) {
+                space(previous, next, em)
+            } else if can_expand(previous.last, next.first) {
                 1.0
             } else {
                 0.0
@@ -150,29 +155,24 @@ fn justify(placed: &mut [Placed], is_last: bool, length: f32, em: f32) {
 
 /// How many of the items a line keeps, `next` being the class of what follows them. An item sent
 /// on takes with it whatever may not be parted from it. Where that reaches back too far, as in
-/// ぁぁぁぁ。, small kana and ー start a line after all (JLREQ 3.1.7 lets them); failing that the
-/// line is just filled.
+/// ぁぁぁぁ。, small kana, ー and 々 start a line after all; failing that the line is just filled.
 fn line_break(placed: &[Placed], next: Option<Cls>, length: f32, em: f32) -> usize {
     let mut slack = 0.0_f32;
     let mut full = 1;
     for (i, item) in placed.iter().enumerate().skip(1) {
-        slack = aki(placed[i - 1].measured.last, item.measured.first).mul_add(em, slack);
+        slack += space(&placed[i - 1].measured, &item.measured, em);
         if line_end(&placed[..=i]) - slack <= length + 0.01 {
             full = i + 1;
         }
     }
-    let find = |may_start: fn(Cls) -> bool| {
+    let find = |may_part: fn(Cls, Cls) -> bool| {
         (1..=full).rev().take(4).find(|&n| {
             let after = placed.get(n).map(|p| p.measured.first).or(next);
-            after.is_none_or(|cls| {
-                may_start(cls) && !is_tail_prohibited(placed[n - 1].measured.last)
-            })
+            after.is_none_or(|after| may_part(placed[n - 1].measured.last, after))
         })
     };
-    find(|cls| !is_head_prohibited(cls))
-        .or_else(|| {
-            find(|cls| !is_head_prohibited(cls) || matches!(cls, Cls::Sutegana | Cls::Prolonged))
-        })
+    find(may_part)
+        .or_else(|| find(may_part_at_need))
         .unwrap_or(full)
 }
 
@@ -193,7 +193,8 @@ pub fn break_lines(
         while let Some(measured) = tokens.get(index).and_then(&measure) {
             let inline_offset = match placed.last() {
                 Some(last) => {
-                    aki(last.measured.last, measured.first).mul_add(em, line_end(&placed))
+                    line_end(&placed)
+                        + space(&last.measured, &measured, em)
                         + apart(&last.measured, &measured)
                 }
                 // A bracket stands at the very head of a line, but not of a paragraph.
@@ -231,4 +232,149 @@ pub fn break_lines(
         lines.pop();
     }
     lines
+}
+
+/// What holds of any text at any length, whatever it takes to get there.
+#[cfg(test)]
+mod laws {
+    use super::*;
+    use crate::tategaki::glyph::char_box;
+    use proptest::prelude::*;
+
+    const EM: f32 = 8.0;
+
+    fn measure(token: &Token) -> Option<Measured> {
+        let (kind, advance, overhang, (first, last)) = match token {
+            Token::Char(ch) => {
+                let advance = char_box(*ch, EM, EM).0;
+                (Kind::Char(*ch), advance, 0.0, class_ends(&[*ch]))
+            }
+            Token::Rotated(text) => {
+                let ends = class_ends(&text.chars().collect::<Vec<_>>());
+                let kind = Kind::Run {
+                    text: text.clone(),
+                    scale: 1.0,
+                };
+                (kind, EM / 2.0 * text.len() as f32, 0.0, ends)
+            }
+            Token::Ruby { base, ruby } => {
+                let (advance, _, ruby_at, overhang) = place_ruby(&vec![EM; base.len()], ruby, EM);
+                let ends = class_ends(base);
+                let (base, ruby) = (base.clone(), ruby.clone());
+                let kind = Kind::Ruby {
+                    base,
+                    ruby,
+                    ruby_at,
+                };
+                (kind, advance, overhang, ends)
+            }
+            _ => return None,
+        };
+        Some(Measured {
+            kind,
+            advance,
+            shift: 0.0,
+            base_extent: EM,
+            block_extent: EM,
+            overhang,
+            first,
+            last,
+        })
+    }
+
+    fn token() -> impl Strategy<Value = Token> {
+        let chars = |of: &str| proptest::sample::select(of.chars().collect::<Vec<_>>());
+        let some = |of: &str, n| proptest::collection::vec(chars(of), n);
+        prop_oneof![
+            8 => chars("あ漢々ゝーっ、。「」『』・！…―A1　").prop_map(Token::Char),
+            1 => some("abc", 2..6_usize).prop_map(|w| Token::Rotated(w.into_iter().collect())),
+            1 => (some("漢字", 1..3_usize), some("かなを", 1..6_usize))
+                .prop_map(|(base, ruby)| Token::Ruby { base, ruby }),
+            1 => Just(Token::NewLine),
+        ]
+    }
+
+    /// The items of a line, and those after it up to the end of the paragraph.
+    fn rest_from(line: &[Placed], after: &[Token]) -> Vec<Measured> {
+        let line = line.iter().map(|p| p.measured.clone());
+        line.chain(after.iter().map_while(measure)).collect()
+    }
+
+    fn written(kind: &Kind) -> String {
+        match kind {
+            Kind::Char(ch) => ch.to_string(),
+            Kind::Run { text, .. } | Kind::Tcy(text) => text.clone(),
+            Kind::Ruby { base, ruby, .. } => base.iter().chain(ruby).collect(),
+            Kind::Kenten { .. } => unreachable!(),
+        }
+    }
+
+    proptest! {
+        #![proptest_config(ProptestConfig::with_cases(4096))]
+
+        #[test]
+        fn any_text_keeps_them(
+            tokens in proptest::collection::vec(token(), 0..60),
+            ems in 3_u8..16,
+        ) {
+            let length = f32::from(ems) * EM;
+            let lines = break_lines(&tokens, length, EM, measure);
+
+            // Nothing is lost, doubled or moved.
+            let set: String = lines.iter().flatten().map(|p| written(&p.measured.kind)).collect();
+            let given: String =
+                tokens.iter().filter_map(measure).map(|m| written(&m.kind)).collect();
+            prop_assert_eq!(set, given);
+
+            // Where each line stands in the text, and what comes after it.
+            let mut rest = tokens.as_slice();
+            for line in &lines {
+                let after = &rest[line.len()..];
+                let ends = matches!(after.first(), None | Some(Token::NewLine));
+                rest = after.get(usize::from(ends)..).unwrap_or_default();
+
+                for pair in line.windows(2) {
+                    let end = pair[0].inline_offset + pair[0].measured.advance;
+                    prop_assert!(pair[1].inline_offset > end - 0.01, "{pair:?} lie on each other");
+                }
+                if line.len() > 1 {
+                    prop_assert!(line_end(line) < length + 0.05, "{line:?} is too long");
+                }
+                if ends {
+                    continue;
+                }
+                prop_assert!(!line.is_empty(), "a line with nothing on it goes on");
+                // How many items fit, with the space between them and with all of it taken away.
+                let ahead: Vec<Measured> = rest_from(line, after);
+                let fits = |spaces: f32| {
+                    let ends = ahead.iter().enumerate().scan(0.0, |end, (i, item)| {
+                        let before = i.checked_sub(1).map(|i| &ahead[i]);
+                        *end += item.advance
+                            + before.map_or(0.0, |it| space(it, item, EM) * spaces + apart(it, item));
+                        Some(*end)
+                    });
+                    ends.take_while(|end| *end < length + 0.01).count()
+                };
+                let parts = |n: usize| {
+                    let next = ahead.get(n);
+                    next.is_none_or(|next| may_part(ahead[n - 1].last, next.first))
+                };
+                for longer in line.len() + 1..=fits(1.0) {
+                    prop_assert!(!parts(longer), "{line:?} could have been longer");
+                }
+                if !parts(line.len()) {
+                    for shorter in fits(0.0).saturating_sub(3).max(1)..line.len() {
+                        prop_assert!(!parts(shorter), "{line:?} had a better place to end");
+                    }
+                }
+                // It reaches the end wherever it may be stretched.
+                let gives = line
+                    .windows(2)
+                    .any(|w| can_expand(w[0].measured.last, w[1].measured.first));
+                if gives {
+                    prop_assert!((line_end(line) - length).abs() < 0.05, "{line:?} is short");
+                }
+            }
+        }
+    }
 }
