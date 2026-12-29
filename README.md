@@ -22,6 +22,7 @@ A [Native Shell](https://nsh.dev/) (NSH) app of TSX and Rust, for Android and iO
 ```bash
 mise install
 npm install
+mise exec -- hk install --mise   # the hooks
 mise run run      # run the app (nsh run)
 mise run check    # rustfmt/clippy + oxfmt/oxlint (run `nsh check` separately)
 mise run lint     # oxlint + nsh-oxlint-config tests
