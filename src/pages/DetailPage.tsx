@@ -265,7 +265,11 @@ export function DetailPage(props: {
     }
     const index = rowOf(episode);
     if (index < 0) return;
-    list?.scrollToIndex({ index, viewPosition: 0.3, animated: !reduceMotion() });
+    // The rows of the last stretch alone: more pass by faster than they are drawn.
+    list?.scrollToIndex({ index: Math.max(0, index - FAR), viewPosition: 0.3, animated: false });
+    requestAnimationFrame(() =>
+      list?.scrollToIndex({ index, viewPosition: 0.3, animated: !reduceMotion() }),
+    );
   };
 
   const toggleLibrary = async () => {
