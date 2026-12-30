@@ -62,6 +62,7 @@ type Answer = Promise<unknown>;
  */
 interface Kept {
   library?: () => Answer;
+  searchLibrary?: (word: string) => Answer;
   history?: () => Answer;
   work?: (...work: Id) => Answer;
   refresh?: (...work: Id) => Answer;
@@ -124,6 +125,8 @@ const start = (
     modules: {
       "novelty-works": {
         "Works.start": async () => all(),
+        "Works.searchLibrary": async (...args: unknown[]) =>
+          kept.searchLibrary?.(...(args as [string])) ?? [],
         "Works.stats": async () => ({
           novels: 2,
           library: 2,
@@ -561,12 +564,25 @@ test("deleting is asked for first, and leaving the question deletes nothing", as
   expect(deleted).toEqual([["narou", "n1"]]);
 });
 
-test("a search opens over the tab, its results take the list's place, and back is to the list", async () => {
-  const app = await start({}, 1600, narou([]), {});
+test("a search of the library asks the database alone, even offline", async () => {
+  const asked: string[] = [];
+  const app = await start(
+    {
+      searchLibrary: async (word) => {
+        asked.push(word);
+        return [novel(0)];
+      },
+    },
+    1600,
+    null,
+    { isOfflineMode: true },
+  );
   await app.press("検索 >> nth=0");
   await app.type("検索キーワード >> nth=0", "異世界");
   await app.press("text:検索する");
+  expect(asked).toEqual(["異世界"]);
   expect(app.texts()).toContain("「異世界」の検索結果");
+  expect(app.texts()).toContain("作品1");
   await app.wait(400); // The sheet covers the page until it is gone.
   await app.press("検索条件を変更");
   expect(app.texts()).toContain("検索する");
@@ -575,6 +591,17 @@ test("a search opens over the tab, its results take the list's place, and back i
   await app.back();
   expect(app.texts()).not.toContain("「異世界」の検索結果");
   expect(app.count(WORK)).toBe(1);
+});
+
+test("a search of a site asks the site, and its results take the list's place", async () => {
+  const asked: URLSearchParams[] = [];
+  const app = await start({}, 1600, narou(asked), {});
+  await app.press("role:tab[見つける]");
+  await app.press("検索 >> nth=1");
+  await app.type("検索キーワード >> nth=0", "異世界");
+  await app.press("text:検索する");
+  expect(asked.at(-1)?.get("word")).toBe("異世界");
+  expect(app.texts()).toContain("「異世界」の検索結果");
 });
 
 test("a work opened from a list shows what the list knows, and has the episode to read at hand", async () => {

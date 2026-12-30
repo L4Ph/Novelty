@@ -19,7 +19,7 @@ import {
   Txt,
 } from "novelty-ui";
 import * as data from "../data";
-import { inLibrary, nav, search, settings, type Place } from "../store";
+import { inLibrary, nav, search, searchLibrary, settings, type Place } from "../store";
 import { NovelTile } from "./NovelTile";
 
 const styles = {
@@ -31,8 +31,10 @@ const styles = {
   more: { alignItems: "center", padding: space.md } satisfies ViewStyle,
 };
 
+export type SearchScope = "site" | "library";
+
 /** A search on a tab: its form in a sheet, its results in place of the tab's list. */
-export function createSearch(active: () => boolean) {
+export function createSearch(active: () => boolean, scope: SearchScope = "site") {
   const source = signal<data.Source>("narou");
   const word = signal("");
   const notword = signal("");
@@ -57,37 +59,48 @@ export function createSearch(active: () => boolean) {
   const run = (reset: boolean) => {
     formOpen.set(false);
     shown.set(true);
-    if (settings().isOfflineMode) {
+    if (scope === "site" && settings().isOfflineMode) {
       error.set({
         title: "オフラインモード中は検索できません",
         message: "オフラインモードをオフにすると検索できます。",
       });
       return;
     }
+    if (scope === "library" && !reset) return;
     if (reset) {
       items.set([]);
       allCount.set(0);
     }
     const nextPage = reset ? 1 : page();
-    const query: data.SearchInput = {
-      source: source(),
-      word: word(),
-      notword: notword(),
-      title: title(),
-      ex: ex(),
-      keyword: keyword(),
-      wname: wname(),
-      genreId: genreId() === "" ? null : genreId(),
-      type: novelType() === "" ? null : novelType(),
-      order: order(),
-      serialStatus: serialStatus() === "" ? null : serialStatus(),
-      totalCharacterCountRange: charRange() === "" ? null : charRange(),
-    };
     generation += 1;
     const current = generation;
     loading.set(true);
     error.set(null);
-    search(query, nextPage)
+    const answer: Promise<data.Listed> =
+      scope === "library"
+        ? searchLibrary(word()).then((novels) => ({
+            novels,
+            hasMore: false,
+            allCount: novels.length,
+          }))
+        : search(
+            {
+              source: source(),
+              word: word(),
+              notword: notword(),
+              title: title(),
+              ex: ex(),
+              keyword: keyword(),
+              wname: wname(),
+              genreId: genreId() === "" ? null : genreId(),
+              type: novelType() === "" ? null : novelType(),
+              order: order(),
+              serialStatus: serialStatus() === "" ? null : serialStatus(),
+              totalCharacterCountRange: charRange() === "" ? null : charRange(),
+            },
+            nextPage,
+          );
+    answer
       .then((res) => {
         if (generation !== current) return;
         items.set(reset ? res.novels : [...items(), ...res.novels]);
@@ -96,7 +109,14 @@ export function createSearch(active: () => boolean) {
         if (reset) announce(`${res.allCount}件の作品が見つかりました`);
       })
       .catch((e) => {
-        if (generation === current) error.set(data.toAppError(e, "検索できませんでした"));
+        if (generation === current) {
+          error.set(
+            data.toAppError(
+              e,
+              scope === "library" ? "ライブラリを検索できませんでした" : "検索できませんでした",
+            ),
+          );
+        }
       })
       .finally(() => {
         if (generation === current) loading.set(false);
@@ -133,6 +153,7 @@ export function createSearch(active: () => boolean) {
   });
 
   return {
+    scope,
     source,
     switchSource,
     word,
@@ -154,9 +175,9 @@ export function createSearch(active: () => boolean) {
     error,
     run,
     close,
-    /** Asks what to look for on `site`. */
-    ask: (site: data.Source) => {
-      switchSource(site);
+    /** Asks what to look for on `site`, when a site is searched. */
+    ask: (site?: data.Source) => {
+      if (site) switchSource(site);
       formOpen.set(true);
     },
   };
@@ -166,6 +187,7 @@ type Search = ReturnType<typeof createSearch>;
 
 export function SearchForm(props: { search: Search }) {
   const {
+    scope,
     source,
     switchSource,
     word,
@@ -211,20 +233,22 @@ export function SearchForm(props: { search: Search }) {
 
   return (
     <Sheet
-      title="検索"
+      title={scope === "library" ? "ライブラリを検索" : "検索"}
       open={formOpen()}
       onClose={() => formOpen.set(false)}
       footer={<Button label="検索する" icon="magnifyingGlass" onPress={() => run(true)} />}
     >
-      <Tabs
-        label="検索するサイト"
-        value={source()}
-        onChange={({ value }) => switchSource(value)}
-        options={[
-          { value: "narou", label: "なろう" },
-          { value: "kakuyomu", label: "カクヨム" },
-        ]}
-      />
+      {scope === "site" ? (
+        <Tabs
+          label="検索するサイト"
+          value={source()}
+          onChange={({ value }) => switchSource(value)}
+          options={[
+            { value: "narou", label: "なろう" },
+            { value: "kakuyomu", label: "カクヨム" },
+          ]}
+        />
+      ) : null}
       <Scroll style={styles.form} contentStyle={styles.fields}>
         <>
           <>
@@ -232,11 +256,13 @@ export function SearchForm(props: { search: Search }) {
               label="検索キーワード"
               value={word()}
               onChange={({ value }) => word.set(value)}
-              placeholder="タイトル、作者名など"
+              placeholder={
+                scope === "library" ? "タイトル、作者名、あらすじ" : "タイトル、作者名など"
+              }
               search
               onSubmit={() => run(true)}
             />
-            {source() === "narou" ? (
+            {scope === "site" && source() === "narou" ? (
               <View style={styles.targets}>
                 <Txt kind="small" weight="semibold">
                   検索対象
@@ -265,49 +291,53 @@ export function SearchForm(props: { search: Search }) {
                 </View>
               </View>
             ) : null}
-            <SelectField
-              label="ジャンル"
-              value={genreId()}
-              onChange={({ value }) => genreId.set(value)}
-              items={genreItems()}
-            />
-            {source() === "narou" ? (
+            {scope === "site" ? (
               <>
                 <SelectField
-                  label="作品の種類"
-                  value={novelType()}
-                  onChange={({ value }) => novelType.set(value)}
-                  items={typeItems()}
+                  label="ジャンル"
+                  value={genreId()}
+                  onChange={({ value }) => genreId.set(value)}
+                  items={genreItems()}
                 />
-                <SelectField
-                  label="並び順"
-                  value={order()}
-                  onChange={({ value }) => order.set(value)}
-                  items={orderItems()}
-                />
-                <Field
-                  label="除外キーワード"
-                  value={notword()}
-                  onChange={({ value }) => notword.set(value)}
-                  placeholder="スペース区切りで入力"
-                />
+                {source() === "narou" ? (
+                  <>
+                    <SelectField
+                      label="作品の種類"
+                      value={novelType()}
+                      onChange={({ value }) => novelType.set(value)}
+                      items={typeItems()}
+                    />
+                    <SelectField
+                      label="並び順"
+                      value={order()}
+                      onChange={({ value }) => order.set(value)}
+                      items={orderItems()}
+                    />
+                    <Field
+                      label="除外キーワード"
+                      value={notword()}
+                      onChange={({ value }) => notword.set(value)}
+                      placeholder="スペース区切りで入力"
+                    />
+                  </>
+                ) : (
+                  <>
+                    <SelectField
+                      label="連載状況"
+                      value={serialStatus()}
+                      onChange={({ value }) => serialStatus.set(value)}
+                      items={serialItems}
+                    />
+                    <SelectField
+                      label="文字数"
+                      value={charRange()}
+                      onChange={({ value }) => charRange.set(value)}
+                      items={charItems}
+                    />
+                  </>
+                )}
               </>
-            ) : (
-              <>
-                <SelectField
-                  label="連載状況"
-                  value={serialStatus()}
-                  onChange={({ value }) => serialStatus.set(value)}
-                  items={serialItems}
-                />
-                <SelectField
-                  label="文字数"
-                  value={charRange()}
-                  onChange={({ value }) => charRange.set(value)}
-                  items={charItems}
-                />
-              </>
-            )}
+            ) : null}
           </>
         </>
       </Scroll>

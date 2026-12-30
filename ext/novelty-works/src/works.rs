@@ -284,6 +284,13 @@ impl Works {
         at_hand().search(&query, page).await
     }
 
+    /// The library works whose title, writer or story contains `word`, newest first.
+    /// # Errors
+    /// When the database cannot be read.
+    pub async fn search_library(word: String) -> Result<Vec<Novel>, String> {
+        at_hand().search_library(&word).await
+    }
+
     /// The works of a writer on Narou.
     /// # Errors
     /// When the site does not answer.

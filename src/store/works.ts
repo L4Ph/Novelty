@@ -135,6 +135,7 @@ export const ranking = (input: RankingInput, pages: number): Promise<Listed> =>
   Works.ranking(input, pages);
 export const search = (query: SearchInput, page: number): Promise<Listed> =>
   Works.search(query, page);
+export const searchLibrary = (word: string): Promise<Novel[]> => Works.searchLibrary(word);
 export const worksBy = (userId: number): Promise<Novel[]> => Works.author(userId);
 export const stats = (): Promise<Stats> => Works.stats();
 

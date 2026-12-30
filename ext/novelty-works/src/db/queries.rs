@@ -37,6 +37,28 @@ select n.source as source, n.work_id as work_id, n.title as title, n.writer as w
   n.monthly_point as monthly_point, n.quarter_point as quarter_point, n.yearly_point as yearly_point,
   n.general_all_no as general_all_no, n.novel_updated_at as novel_updated_at,
   n.cached_at as cached_at, n.is_private as is_private,
+  l.added_at as added_at, h.last_episode_id as last_episode_id, h.viewed_at as viewed_at
+from library_entries l
+join novels n on n.source = l.source and n.work_id = l.work_id
+left join reading_history h on h.source = l.source and h.work_id = l.work_id
+where n.title like :pattern::text escape '\\'
+   or n.writer like :pattern::text escape '\\'
+   or n.story like :pattern::text escape '\\'
+order by l.added_at desc
+")]
+pub mod library_search_rows {}
+
+#[reylo::sql("
+select n.source as source, n.work_id as work_id, n.title as title, n.writer as writer,
+  n.user_id as user_id, n.story as story, n.novel_type as novel_type, n.\"end\" as \"end\",
+  n.genre_id as genre_id, n.isr15 as isr15, n.isbl as isbl, n.isgl as isgl,
+  n.iszankoku as iszankoku, n.istensei as istensei, n.istenni as istenni,
+  n.keyword as keyword, n.global_point as global_point, n.fav as fav,
+  n.review_count as review_count, n.rate_count as rate_count, n.all_point as all_point,
+  n.point_count as point_count, n.daily_point as daily_point, n.weekly_point as weekly_point,
+  n.monthly_point as monthly_point, n.quarter_point as quarter_point, n.yearly_point as yearly_point,
+  n.general_all_no as general_all_no, n.novel_updated_at as novel_updated_at,
+  n.cached_at as cached_at, n.is_private as is_private,
   h.last_episode_id as last_episode_id, h.viewed_at as viewed_at, h.updated_at as updated_at
 from reading_history h
 join novels n on n.source = h.source and n.work_id = h.work_id
@@ -248,6 +270,39 @@ fn err(e: impl std::fmt::Display) -> String {
 pub async fn library() -> Result<String, String> {
     let pool = get_pool()?;
     let rows = library_rows::Query.run(&pool).await.map_err(err)?;
+    let out: Vec<Value> = rows.iter().map(row_to_value).collect();
+    Ok(Value::Array(out).to_string())
+}
+
+/// A library search pattern: the word anywhere, with LIKE's own characters matched as written.
+fn like_pattern(word: &str) -> String {
+    let mut pattern = String::with_capacity(word.len() + 2);
+    pattern.push('%');
+    for ch in word.chars() {
+        if matches!(ch, '\\' | '%' | '_') {
+            pattern.push('\\');
+        }
+        pattern.push(ch);
+    }
+    pattern.push('%');
+    pattern
+}
+
+/// The library works whose title, writer or story contains `word`, newest first.
+///
+/// # Errors
+/// Returns an error message when the operation fails.
+pub async fn search_library(word: &str) -> Result<String, String> {
+    let word = word.trim();
+    if word.is_empty() {
+        return Ok("[]".to_owned());
+    }
+    let pattern = like_pattern(word);
+    let pool = get_pool()?;
+    let rows = library_search_rows::Query { pattern: &pattern }
+        .run(&pool)
+        .await
+        .map_err(err)?;
     let out: Vec<Value> = rows.iter().map(row_to_value).collect();
     Ok(Value::Array(out).to_string())
 }

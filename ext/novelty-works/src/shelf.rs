@@ -637,6 +637,14 @@ impl Shelf {
         parsed(&queries::library().await?)
     }
 
+    /// The library works whose title, writer or story contains `word`, newest first.
+    ///
+    /// # Errors
+    /// When the database cannot be read.
+    pub async fn search_library(&self, word: &str) -> Result<Vec<Novel>, String> {
+        parsed(&queries::search_library(word).await?)
+    }
+
     /// # Errors
     /// When the database cannot be written.
     pub async fn add(&self, key: &Key) -> Result<(), String> {

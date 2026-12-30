@@ -78,7 +78,7 @@ export function LibraryPage(props: { active: boolean; onOpenExplore?: () => void
   const onlyOngoing = signal(false);
   const genreId = signal("");
   const filterOpen = signal(false);
-  const search = createSearch(() => props.active);
+  const search = createSearch(() => props.active, "library");
 
   const shown = computed(() => {
     const [source, genre] = [sourceFilter(), genreId()];
@@ -115,11 +115,7 @@ export function LibraryPage(props: { active: boolean; onOpenExplore?: () => void
               { value: "kakuyomu", label: "カクヨム" },
             ]}
           >
-            <IconButton
-              icon="magnifyingGlass"
-              label="検索"
-              onPress={() => search.ask(sourceFilter() === "kakuyomu" ? "kakuyomu" : "narou")}
-            />
+            <IconButton icon="magnifyingGlass" label="検索" onPress={() => search.ask()} />
             <IconButton
               icon="slidersHorizontal"
               label="絞り込み"
