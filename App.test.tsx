@@ -458,14 +458,14 @@ test("a ranking asks the site for its filters, and none stands in for one that f
   const asked: URLSearchParams[] = [];
   const app = await start({}, 1600, narou(asked), {});
   await app.press("role:tab[見つける]");
-  await app.press("絞り込み >> nth=1"); // The library has the first.
+  await app.press("絞り込み >> nth=0");
   await app.press("label:/^ジャンル、/");
   await app.press("text:推理〔文芸〕");
   await app.wait(400); // The list of genres covers the page until it is gone.
   expect(asked.at(-1)?.get("genre")).toBe("304");
   expect(app.texts()).toContain("dailypoint 304");
   expect(app.texts()).toContain("推理〔文芸〕");
-  await app.press("カクヨム >> nth=1"); // Not in the network of this test.
+  await app.press("カクヨム >> nth=0"); // Not in the network of this test.
   expect(app.texts()).toContain("再試行");
   expect(app.texts()).not.toContain("dailypoint 304");
 });
@@ -527,9 +527,9 @@ test("a ranking is swiped to, fetched when it comes into view, and left where it
   await app.press("role:tab[累計]");
   await app.wait(400);
   expect(asked).toEqual(["dailypoint", "weeklypoint", "hyoka"]); // Not what passed by.
-  await app.press("カクヨム >> nth=1");
+  await app.press("カクヨム >> nth=0");
   expect(app.accessibility("role:tab[日間]")?.selected).toBe(true);
-  await app.press("なろう >> nth=1");
+  await app.press("なろう >> nth=0");
   expect(app.accessibility("role:tab[日間]")?.selected).toBe(true);
   await app.press("role:tab[週間]");
   await app.wait(400);
@@ -541,6 +541,8 @@ test("the names on the ink of the rankings lie on those of the tabs", async () =
   await app.press("role:tab[見つける]");
   await app.wait(400);
   for (const name of ["日間", "四半期", "累計"]) {
+    await app.press(`role:tab[${name}]`); // The ink shows the name it lies on alone.
+    await app.wait(1000);
     const [inked, below] = ["id:tabs:ink", `role:tab[${name}]`].map((around) =>
       app.layout(`${around} >> text:${name}`),
     );
@@ -603,7 +605,7 @@ test("a search of a site asks the site, and its results take the list's place", 
   const asked: URLSearchParams[] = [];
   const app = await start({}, 1600, narou(asked), {});
   await app.press("role:tab[見つける]");
-  await app.press("検索 >> nth=1");
+  await app.press("検索 >> nth=0");
   await app.type("検索キーワード >> nth=0", "異世界");
   await app.press("text:検索する");
   expect(asked.at(-1)?.get("word")).toBe("異世界");
@@ -785,7 +787,9 @@ test("a finger that rests on the way makes a stack of the episodes, which stays 
   await app.wait(1500);
   await stack();
   expect(app.count("role:button[/、読書中$/]")).toBe(1);
-  expect(loaded).toEqual([2, 3, 1, 4]); // All in view, each once.
+  expect(loaded).toEqual([2, 3, 1, 4]); // All in view or next to it, each once.
+  await app.drag("id:reading", { x: -80 }); // Its card is past the edge.
+  await app.wait(1500);
   await app.press("role:button[第4話]");
   await app.wait(1500);
   isRead(4);

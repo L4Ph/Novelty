@@ -3,7 +3,7 @@ android-cli = "latest"
 "github:sourcefrog/cargo-mutants" = "27.1.0"
 hk = "latest"
 java = "temurin-21"
-nsh = "0.11.1"
+nsh = "0.12.0"
 pinact = "latest"
 rust = "1.101.0"
 

@@ -1,5 +1,5 @@
 {
-  "nsh": ">=0.11, <0.12",
+  "nsh": ">=0.12, <0.13",
   "exports": {
     "novelty-ui": "tsx/index.ts"
   }

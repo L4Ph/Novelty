@@ -3,7 +3,7 @@
   "id": "moe.l4ph.novelty",
   "version": "2.6.0",
   "build": 5008,
-  "nsh": ">=0.11, <0.12",
+  "nsh": ">=0.12, <0.13",
   "icon": {
     "ios": "assets/app_icon/icon.png",
     "android": {
