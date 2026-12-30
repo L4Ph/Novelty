@@ -146,7 +146,7 @@ pub fn muted() -> AdaptiveColor {
 pub fn line() -> AdaptiveColor {
     theme().border
 }
-/// Under what belongs together, and what is to be pressed or written in.
+/// Under what is to be pressed or written in.
 pub fn plate() -> AdaptiveColor {
     theme().card
 }
@@ -192,7 +192,8 @@ pub fn center<S: Styled>(s: S) -> S {
 pub fn rounded<S: Styled>(s: S, radius: f32) -> S {
     s.rounded(px(radius)).border_curve(BorderCurve::Continuous)
 }
-/// Its content is `SPACE.md` from its edge: a page's margin and that add up to `SPACE.xl`.
+/// What is pressed or written in, and what tells something first. Its content is `SPACE.md` from its
+/// edge: a page's margin and that add up to `SPACE.xl`.
 pub fn surface<S: Styled>(s: S) -> S {
     rounded(s, RADIUS.control).bg(plate)
 }

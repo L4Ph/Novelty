@@ -1,12 +1,20 @@
-import { computed, List, safeAreaInsets, View } from "nsh";
-import { Button, EmptyState, flex1, Loading, middle, Separator, space, Txt } from "novelty-ui";
+import { computed } from "nsh";
+import {
+  Button,
+  EmptyState,
+  Entries,
+  flex1,
+  Loading,
+  middle,
+  SectionHeader,
+  View,
+} from "novelty-ui";
 import * as data from "../data";
 import { AppPage } from "../components/AppPage";
 import { NovelTile } from "../components/NovelTile";
-import { inLibrary, settings, worksBy } from "../store";
+import { settings, worksBy } from "../store";
 
 export function AuthorPage(props: { userId: number }) {
-  const insets = safeAreaInsets();
   const result = computed(async () => {
     if (settings().isOfflineMode) throw new Error("オフライン");
     return await worksBy(props.userId);
@@ -41,27 +49,15 @@ export function AuthorPage(props: { userId: number }) {
           <EmptyState icon="magnifyingGlass" title="作品が見つかりませんでした" />
         </If>
         <If when={(result()?.length ?? 0) > 0}>
-          <List
+          <Entries
+            above="edge"
             each={result() ?? []}
-            keyExtractor={(n: data.Novel) => `${n.source}:${n.workId}`}
-            estimatedItemSize={92}
-            separator={() => <Separator />}
-            style={flex1}
-            contentStyle={{ paddingBottom: insets().bottom + space.xl }}
-            header={
-              <Txt
-                kind="small"
-                tone="muted"
-                style={{ marginHorizontal: space.lg, marginTop: space.md }}
-              >
-                {`${result()?.length ?? 0}作品`}
-              </Txt>
-            }
+            keyOf={(n) => `${n.source}:${n.workId}`}
+            header={<SectionHeader title={`${result()?.length ?? 0}作品`} />}
           >
-            {(n: () => data.Novel) => (
-              <NovelTile novel={n()} place="author" inLibrary={inLibrary(n())} />
-            )}
-          </List>
+            {/* They are all by the one the page is named after. */}
+            {(n) => <NovelTile novel={n()} place="author" about="" />}
+          </Entries>
         </If>
       </View>
     </AppPage>

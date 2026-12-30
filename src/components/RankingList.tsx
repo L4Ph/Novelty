@@ -1,25 +1,23 @@
-import { computed, List, View, type ViewStyle } from "nsh";
+import { computed } from "nsh";
 import {
   Button,
   center,
   EmptyState,
-  flex1,
+  Entries,
+  Inset,
+  type Layout,
   Loading,
   middle,
   screen,
-  Separator,
   space,
   Txt,
+  View,
 } from "novelty-ui";
 import * as data from "../data";
-import { inLibrary, ranking as askRanking } from "../store";
+import { ranking as askRanking } from "../store";
 import { NovelTile } from "./NovelTile";
 
-const styles = {
-  /** Under the titles, past the ranks. */
-  line: { marginLeft: space.lg + space.xl + space.md },
-  failed: { ...center, gap: space.sm, padding: space.md } satisfies ViewStyle,
-};
+const failed = { ...center, gap: space.sm } satisfies Layout;
 
 /** One ranking, with its own place and its own end. */
 export function RankingList(props: {
@@ -58,13 +56,10 @@ export function RankingList(props: {
           description="絞り込みの条件を変えてみてください。"
         />
       </If>
-      <List
+      <Entries
+        above="tabs"
         each={ranking()?.novels ?? []}
-        keyExtractor={(n: data.Novel) => `${n.source}:${n.workId}`}
-        estimatedItemSize={92}
-        separator={() => <Separator style={styles.line} />}
-        style={flex1}
-        contentStyle={{ paddingBottom: space.xl }}
+        keyOf={(n) => `${n.source}:${n.workId}`}
         onLoadMore={() => {
           if (ranking()?.hasMore && !ranking.loading()) props.onLoadMore();
         }}
@@ -75,26 +70,20 @@ export function RankingList(props: {
               <Loading />
             </If>
             <If when={ranking() !== undefined && error() !== null}>
-              <View style={styles.failed}>
-                <Txt role="alert" kind="small" tone="muted">
-                  続きを読み込めませんでした
-                </Txt>
-                <Button label="再試行" variant="secondary" onPress={() => ranking.refetch()} />
-              </View>
+              <Inset>
+                <View style={failed}>
+                  <Txt role="alert" kind="small" tone="muted">
+                    続きを読み込めませんでした
+                  </Txt>
+                  <Button label="再試行" variant="secondary" onPress={() => ranking.refetch()} />
+                </View>
+              </Inset>
             </If>
           </View>
         }
       >
-        {(n: () => data.Novel, i: () => number) => (
-          <NovelTile
-            novel={n()}
-            place="explore"
-            named={props.current}
-            rank={i() + 1}
-            inLibrary={inLibrary(n())}
-          />
-        )}
-      </List>
+        {(n) => <NovelTile novel={n()} place="explore" named={props.current} />}
+      </Entries>
     </View>
   );
 }

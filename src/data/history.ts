@@ -26,10 +26,3 @@ export function historyDateLabel(viewedAt: number, now: Date): string {
       return `${viewedDay.getFullYear()}年${viewedDay.getMonth() + 1}月${viewedDay.getDate()}日`;
   }
 }
-
-export function formatTimeHm(timestamp: number): string {
-  const d = new Date(timestamp);
-  const h = String(d.getHours()).padStart(2, "0");
-  const m = String(d.getMinutes()).padStart(2, "0");
-  return `${h}:${m}`;
-}

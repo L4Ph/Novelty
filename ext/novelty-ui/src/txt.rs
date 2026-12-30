@@ -31,10 +31,9 @@ pub enum Tone {
     Destructive,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PropEnum)]
-pub enum Weight {
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Weight {
     Regular,
-    Medium,
     Semibold,
 }
 
@@ -65,7 +64,6 @@ impl Weight {
     fn set(self, s: StyleRefinement) -> StyleRefinement {
         s.font_weight(match self {
             Self::Regular => FontWeight::NORMAL,
-            Self::Medium => FontWeight::MEDIUM,
             Self::Semibold => FontWeight::SEMIBOLD,
         })
     }
@@ -94,8 +92,9 @@ pub struct TxtProps {
     /// What it is written in.
     #[prop(default)]
     pub tone: Prop<Tone>,
-    /// That of its `kind` when left out.
-    pub weight: Prop<Option<Weight>>,
+    /// It stands out from what is beside it. What an entry is of is an `EntryTitle`.
+    #[prop(default)]
+    pub strong: Prop<bool>,
     /// The most lines it takes.
     pub lines: Prop<Option<u32>>,
     /// Its lines are centered.
@@ -114,9 +113,10 @@ pub fn Txt(props: TxtProps) -> impl IntoElement {
         .number_of_lines(move || props.lines.get().unwrap_or(0))
         .style_with(move |s| {
             let s = props.kind.get().set(s);
-            let s = match props.weight.get() {
-                Some(weight) => weight.set(s),
-                None => s,
+            let s = if props.strong.get() {
+                Weight::Semibold.set(s)
+            } else {
+                s
             };
             let s = if props.center.get() {
                 s.text_center()

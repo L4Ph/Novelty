@@ -1,18 +1,21 @@
-import { computed, mount, untracked, View, type ViewStyle } from "nsh";
+import { computed, mount, untracked } from "nsh";
 import { NavStack } from "nsh/base";
 import { Window } from "nsh/desktop";
 import { setLocale } from "nsh/i18n";
-import "./assets/fonts/NotoSansJP.ttf";
+import "./assets/fonts/IBMPlexSansJP-Medium.ttf";
+import "./assets/fonts/IBMPlexSansJP-Regular.ttf";
+import "./assets/fonts/IBMPlexSansJP-SemiBold.ttf";
 import {
   BlockingDialog,
   center,
   DialogHost,
   flex1,
+  Inset,
   Loading,
   screen,
-  space,
   ToastViewport,
   Txt,
+  View,
 } from "novelty-ui";
 import { AboutPage } from "./src/pages/AboutPage";
 import { AppearanceSettingsPage, ReaderSettingsPage } from "./src/pages/SettingsPages";
@@ -29,17 +32,15 @@ import { blockingLabel, lookForUpdate, nav, start } from "./src/store";
 
 setLocale("ja");
 
-const styles = {
-  splash: (): ViewStyle => ({ ...screen(), ...center, padding: space.xl }),
-};
-
 function Splash() {
   return (
-    <View style={styles.splash()}>
+    <View style={[screen(), center]}>
       <Loading label="データを準備しています…" />
-      <Txt kind="small" tone="muted" center>
-        時間がかかることがあります。アプリを閉じずにお待ちください。
-      </Txt>
+      <Inset>
+        <Txt kind="small" tone="muted" center>
+          時間がかかることがあります。アプリを閉じずにお待ちください。
+        </Txt>
+      </Inset>
     </View>
   );
 }

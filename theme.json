@@ -1,7 +1,7 @@
 {
   "cssVars": {
     "theme": {
-      "font-sans": "Noto Sans JP, sans-serif",
+      "font-sans": "IBM Plex Sans JP, sans-serif",
       "font-mono": "ui-monospace, monospace"
     },
     "light": {

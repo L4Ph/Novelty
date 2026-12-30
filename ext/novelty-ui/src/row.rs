@@ -1,4 +1,7 @@
-//! Rows: what tells, opens or sets one thing, across the page.
+//! Rows: what tells, opens or sets one thing, across the page. There is one way to draw a row, on
+//! any page: `bar`, from margin to margin on the paper. The room in them parts one from the next, and
+//! there is no line. What is on a surface (`tokens::surface`) is no row: it is pressed, written in, or
+//! tells something first.
 
 use nsh_base::{SliderValue, checkbox, radio, radio_group, slider, switch};
 use nsh_core::geometry::Axis;
@@ -6,6 +9,7 @@ use nsh_core::prelude::*;
 
 use crate::button::{Variant, button};
 use crate::icon::{IconName, IconSize, glyph};
+use crate::panel::{held, menu_item};
 use crate::press::tapped;
 use crate::tokens::{
     DURATION, EDGE, ICON_MD, RADIUS, ROW, SPACE, center, ink, inner_ring, line, muted, paper,
@@ -13,29 +17,134 @@ use crate::tokens::{
 };
 use crate::txt::{Kind, Tone, name, words};
 
-fn bar(view: View) -> View {
-    row(view)
+fn bar<S: Styled>(s: S) -> S {
+    row(s)
         .gap(px(SPACE.md))
         .min_h(px(ROW))
-        .px(px(SPACE.md))
-        .py(px(SPACE.sm))
+        .px(px(SPACE.lg))
+        .py(px(SPACE.md))
 }
 
-/// The line from the row above, under the text of both. It is over the row: that of the first of a
-/// `ListGroup` is cut off.
-fn rule(left: impl IntoReactive<Length>) -> View {
-    view()
-        .absolute()
-        .top(px(0.0))
-        .left(left)
-        .right(px(SPACE.md))
-        .h(px(1.0))
-        .bg(line)
+/// What a row is of.
+fn titled(title: impl IntoReactive<SharedString>, tone: Tone) -> Text {
+    words(title, Kind::Body, tone).style_with(|s| s.font_weight(FontWeight::MEDIUM))
 }
 
-/// A row of a `ListGroup`.
-fn ruled(view: View) -> View {
-    view.child(rule(px(SPACE.md)))
+#[derive(Clone, Debug, PartialEq, Props)]
+pub struct EntryTitleProps {
+    /// The words.
+    pub children: Prop<SharedString>,
+    /// The most lines it takes.
+    pub lines: Prop<Option<u32>>,
+    /// It is behind the user already.
+    #[prop(default)]
+    pub past: Prop<bool>,
+}
+
+/// What an `Entry` is of.
+#[component]
+pub fn EntryTitle(props: EntryTitleProps) -> impl IntoElement {
+    titled(props.children, Tone::Default)
+        .text_color(move || {
+            if props.past.get() {
+                Tone::Muted.color()
+            } else {
+                Tone::Default.color()
+            }
+        })
+        .number_of_lines(move || props.lines.get().unwrap_or(0))
+}
+
+/// Something else to do with an `Entry`.
+#[derive(Clone, Debug, PartialEq, Eq, JsObject)]
+pub struct EntryChoice {
+    /// What it stands for.
+    pub value: SharedString,
+    pub label: SharedString,
+    /// It deletes.
+    #[prop(default)]
+    pub destructive: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Props)]
+pub struct EntryProps {
+    /// What it is called, over its menu.
+    pub title: Prop<SharedString>,
+    /// What a screen reader says of all that is in it.
+    pub label: Prop<SharedString>,
+    /// At its right: what is to be known of it at a glance.
+    pub note: Prop<Option<SharedString>>,
+    /// What else can be done with it: a held finger opens these, and a screen reader offers them, so
+    /// that nothing is for those alone who can hold a finger on it.
+    #[prop(default)]
+    pub menu: Prop<Vec<EntryChoice>>,
+    /// The one thing that is done often enough to be seen, at the right end.
+    pub action: Prop<Option<Slot>>,
+    /// Its `EntryTitle`, and what there is to say below.
+    pub children: Prop<Children>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Event)]
+pub enum EntryEvent {
+    /// It was pressed.
+    Press,
+    /// Something of its menu was chosen.
+    #[args(value)]
+    Choose(SharedString),
+}
+
+/// One of the things of a list, to open. A swipe along it is no press.
+#[component]
+pub fn Entry(props: EntryProps, cx: Scope<EntryEvent>) -> impl IntoElement {
+    let EntryProps {
+        title,
+        label,
+        note,
+        menu,
+        action,
+        children,
+    } = props;
+    let pressable = bar(tapped(view(), move || cx.emit(EntryEvent::Press)))
+        .items_baseline()
+        .flex_1()
+        .role(AccessibilityRole::Button)
+        .label(label)
+        .accessibility_actions(move || {
+            menu.get()
+                .into_iter()
+                .map(|choice| nsh_core::AccessibilityActionDef {
+                    name: choice.value.as_ref().into(),
+                    label: Some(choice.label.as_ref().into()),
+                })
+                .collect::<Vec<_>>()
+        })
+        .on_accessibility_action(move |value: &str| {
+            cx.emit(EntryEvent::Choose(value.to_owned().into()));
+        })
+        .active(pressed)
+        .focus_visible(inner_ring)
+        .child(view().flex_1().gap(px(SPACE.xs)).child(children))
+        .child(dynamic(move || {
+            note.get().map(|note| words(note, Kind::Small, Tone::Muted))
+        }));
+    held(
+        title,
+        move || menu.with(Vec::is_empty),
+        row(view())
+            .child(pressable)
+            // Its icon stands where the text of other rows ends.
+            .child(action.place(|slot| slot.pr(px(SPACE.sm)))),
+    )
+    .child(each(
+        menu,
+        |choice: &EntryChoice| choice.value.clone(),
+        move |choice, _| {
+            let of = choice.get_untracked();
+            menu_item(of.label, of.destructive, move || {
+                cx.emit(EntryEvent::Choose(of.value.clone()));
+            })
+        },
+    ))
 }
 
 /// What a row of settings says, whatever stands at its right.
@@ -45,7 +154,8 @@ fn row_text(
 ) -> View {
     view()
         .flex_1()
-        .child(words(title, Kind::Body, Tone::Default))
+        .gap(px(SPACE.xs))
+        .child(titled(title, Tone::Default))
         .child(dynamic(move || {
             subtitle().map(|subtitle| words(subtitle, Kind::Small, Tone::Muted))
         }))
@@ -57,9 +167,7 @@ pub struct ListItemProps {
     pub title: Prop<SharedString>,
     /// More of it, under the title.
     pub subtitle: Prop<Option<SharedString>>,
-    /// Before the title.
-    pub icon: Prop<Option<IconName>>,
-    /// Leaves the app.
+    /// Leaves the app, and shows that it does.
     #[prop(default)]
     pub external: Prop<bool>,
 }
@@ -76,45 +184,21 @@ pub fn ListItem(props: ListItemProps, cx: Scope<ListItemEvent>) -> impl IntoElem
     let ListItemProps {
         title,
         subtitle,
-        icon: before,
         external,
     } = props;
-    view()
-        .child(
-            bar(tapped(view(), move || cx.emit(ListItemEvent::Press)))
-                .role(move || {
-                    if external.get() {
-                        AccessibilityRole::Link
-                    } else {
-                        AccessibilityRole::Button
-                    }
-                })
-                .active(pressed)
-                .focus_visible(inner_ring)
-                .child(dynamic(move || {
-                    before
-                        .get()
-                        .map(|before| glyph(move || before, IconSize::Md, || Tone::Muted))
-                }))
-                .child(row_text(title, move || subtitle.get()))
-                .child(glyph(
-                    move || {
-                        if external.get() {
-                            IconName::ArrowSquareOut
-                        } else {
-                            IconName::CaretRight
-                        }
-                    },
-                    IconSize::Sm,
-                    || Tone::Muted,
-                )),
-        )
-        .child(rule(move || {
-            Length::from(px(if before.with(Option::is_some) {
-                SPACE.md + ICON_MD + SPACE.md
+    bar(tapped(view(), move || cx.emit(ListItemEvent::Press)))
+        .role(move || {
+            if external.get() {
+                AccessibilityRole::Link
             } else {
-                SPACE.md
-            }))
+                AccessibilityRole::Button
+            }
+        })
+        .active(pressed)
+        .focus_visible(inner_ring)
+        .child(row_text(title, move || subtitle.get()))
+        .child(when(external, || {
+            glyph(|| IconName::ArrowSquareOut, IconSize::Sm, || Tone::Muted)
         }))
 }
 
@@ -129,7 +213,7 @@ pub struct StatProps {
 /// A row that only tells.
 #[component]
 pub fn Stat(props: StatProps) -> impl IntoElement {
-    ruled(bar(view()))
+    bar(view())
         .child(row_text(props.label, || None))
         .child(words(props.value, Kind::Body, Tone::Muted))
 }
@@ -145,21 +229,24 @@ fn heading(title: impl IntoReactive<SharedString>) -> Text {
 pub struct SectionHeaderProps {
     /// What they are.
     pub title: Prop<SharedString>,
+    /// What is to be known of them all, or done, at the right.
+    pub children: Prop<Children>,
 }
 
-/// The title of the rows below it, on the paper. The space under those above is its own.
+/// The title of the rows below it. With the room in the row above, it is `SPACE.xl` from its text.
 #[component]
 pub fn SectionHeader(props: SectionHeaderProps) -> impl IntoElement {
-    view()
-        .px(px(SPACE.lg))
-        .pt(px(SPACE.lg))
-        .child(heading(props.title))
+    headed(heading(props.title).flex_1()).child(props.children)
 }
 
-/// Between the rows of a list, under their text.
-#[component]
-pub fn Separator() -> impl IntoElement {
-    view().h(px(1.0)).mx(px(SPACE.lg)).bg(line)
+fn headed(heading: Text) -> View {
+    view()
+        .flex_row()
+        .items_baseline()
+        .gap(px(SPACE.md))
+        .px(px(SPACE.lg))
+        .pt(px(SPACE.lg))
+        .child(heading)
 }
 
 #[derive(Clone, Debug, PartialEq, Props)]
@@ -172,7 +259,7 @@ pub struct ListGroupProps {
     pub children: Prop<Children>,
 }
 
-/// Rows of settings that belong together: on one surface, under their title.
+/// Rows of settings that belong together, under their title.
 #[component]
 pub fn ListGroup(props: ListGroupProps) -> impl IntoElement {
     let ListGroupProps {
@@ -180,24 +267,16 @@ pub fn ListGroup(props: ListGroupProps) -> impl IntoElement {
         note,
         children,
     } = props;
-    // What is above and below adds up to `SPACE.xl` between two of them.
     view()
-        .px(px(SPACE.lg))
-        .pt(px(SPACE.md))
-        .pb(px(SPACE.lg))
         .child(dynamic(move || {
-            title.get().map(|title| heading(title).px(px(SPACE.md)))
+            title.get().map(|title| headed(heading(title)))
         }))
-        .child(
-            surface(view())
-                .overflow_hidden()
-                .child(view().mt(px(-1.0)).child(children)),
-        )
+        .child(children)
         .child(dynamic(move || {
             note.get().map(|note| {
                 words(note, Kind::Small, Tone::Muted)
-                    .px(px(SPACE.md))
-                    .pt(px(SPACE.sm))
+                    .px(px(SPACE.lg))
+                    .pb(px(SPACE.md))
             })
         }))
 }
@@ -217,7 +296,11 @@ pub enum NoticeEvent {
 /// Something the page has to tell first, and what can be done about it.
 #[component]
 pub fn Notice(props: NoticeProps, cx: Scope<NoticeEvent>) -> impl IntoElement {
-    surface(bar(view()))
+    surface(row(view()))
+        .gap(px(SPACE.md))
+        .min_h(px(ROW))
+        .px(px(SPACE.md))
+        .py(px(SPACE.sm))
         .mx(px(SPACE.lg))
         .mb(px(SPACE.md))
         .child(glyph(
@@ -309,7 +392,7 @@ pub fn SwitchRow(props: SwitchRowProps, cx: Scope<CheckEvent>) -> impl IntoEleme
         subtitle,
         checked,
     } = props;
-    ruled(bar(view()))
+    bar(view())
         .child(row_text(title, move || subtitle.get()))
         .child(
             switch()
@@ -387,12 +470,12 @@ pub fn SliderRow(props: SliderRowProps, cx: Scope<SliderRowEvent>) -> impl IntoE
         step,
         digits,
     } = props;
-    ruled(view())
-        .px(px(SPACE.md))
+    view()
+        .px(px(SPACE.lg))
         .pt(px(SPACE.md))
         .child(
             row(view())
-                .child(words(label, Kind::Body, Tone::Default).flex_1())
+                .child(titled(label, Tone::Default).flex_1())
                 .child(name(
                     move || -> SharedString {
                         format!("{:.*}", digits.get() as usize, value.get()).into()
@@ -442,20 +525,15 @@ pub fn choices(
         .child(each(
             options,
             |option: &Choice| option.value.clone(),
-            move |option, i| {
+            move |option, _| {
                 let chosen = move || option.with(|option| option.value == value.get());
                 let on_choose = on_choose.clone();
-                row(radio())
+                bar(radio())
                     .checked(chosen)
                     .on_change(move |_: &bool| on_choose(option.get_untracked().value))
                     .accessibility_label(move || Some(option.get().title))
-                    .gap(px(SPACE.md))
-                    .min_h(px(ROW))
-                    .px(px(SPACE.md))
-                    .py(px(SPACE.sm))
                     .active(pressed)
                     .focus_visible(inner_ring)
-                    .child(when(move || i.get() > 0, || rule(px(SPACE.md))))
                     .child(row_text(
                         move || option.get().title,
                         move || option.get().description,

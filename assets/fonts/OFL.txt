@@ -1,5 +1,5 @@
-Noto Sans JP:
-Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'
+IBM Plex Sans JP:
+Copyright © 2017 IBM Corp. with Reserved Font Name "Plex"
 
 GenEi Koburi Mincho v6.1a:
 Copyright (c) 2017-2019, o_tamon, with Reserved Font Name 'GenEi'.

@@ -1,25 +1,19 @@
 //! The components, typed for the screens: a screen says where one stands, never how it looks, and a
 //! choice is one of those offered.
 
-import type { ComponentHostProps, JSX, ViewStyle } from "nsh";
+import type { ComponentHostProps, JSX } from "nsh";
 import * as native from "novelty-ui/native";
+import type { Only } from "./host";
 
 export type { IconName, TabFrame, ToastTone } from "novelty-ui/native";
 export { confirmAction, iconNames, showAlert, showError, toast } from "novelty-ui/native";
 
-/** Where a component stands. */
-export type Place = Pick<
-  ViewStyle,
+/** Where a component stands. The room around it is its own, or that of the `Inset` it is in. */
+export type Place = Only<
   | "alignSelf"
   | "flex"
   | "flexGrow"
   | "flexShrink"
-  | "margin"
-  | "marginHorizontal"
-  | "marginLeft"
-  | "marginRight"
-  | "marginTop"
-  | "marginVertical"
   | "minWidth"
 >;
 
@@ -57,26 +51,26 @@ export const {
   BlockingDialog,
   Button,
   CardHead,
+  CheckGroup,
   CheckRow,
   DialogHost,
   Disclosure,
   EmptyState,
+  EntryTitle,
   Field,
   Frame,
-  HoldMenu,
   Icon,
   IconButton,
+  Inset,
   ListGroup,
   ListItem,
   Loading,
-  MenuItem,
   Notice,
   Pill,
   ProgressBar,
   ReadButton,
   RowButton,
   SectionHeader,
-  Separator,
   Sheet,
   SliderRow,
   Stat,
@@ -88,7 +82,7 @@ export const {
 } = native as unknown as Parts;
 
 /** What is the app's to move: `style` is how far along it is. */
-type Moved<P> = (props: Own<P> & Known & { style: Pick<ViewStyle, "translate"> }) => JSX.Element;
+type Moved<P> = (props: Own<P> & Known & { style: Only<"translate"> }) => JSX.Element;
 export const TabEdge = native.TabEdge as unknown as Moved<native.TabEdgeProps>;
 export const TabInk = native.TabInk as unknown as Moved<native.TabInkProps>;
 

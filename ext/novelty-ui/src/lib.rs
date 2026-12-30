@@ -10,6 +10,7 @@ mod dialog;
 mod field;
 mod icon;
 mod motion;
+mod page;
 mod panel;
 mod press;
 mod row;
@@ -39,7 +40,9 @@ fn native(registry: &mut Registry) {
     registry.register::<row::Stat>();
     registry.register::<row::SectionHeader>();
     registry.register::<row::ListGroup>();
-    registry.register::<row::Separator>();
+    registry.register::<row::Entry>();
+    registry.register::<row::EntryTitle>();
+    registry.register::<page::Inset>();
     registry.register::<row::Notice>();
     registry.register::<row::CheckRow>();
     registry.register::<row::SwitchRow>();
@@ -47,6 +50,7 @@ fn native(registry: &mut Registry) {
     registry.register::<row::RadioRows>();
     registry.register::<field::Field>();
     registry.register::<field::SelectField>();
+    registry.register::<field::CheckGroup>();
     registry.register::<field::Frame>();
     registry.register::<tabs::Tabs>();
     registry.register::<tabs::TabInk>();
@@ -57,8 +61,6 @@ fn native(registry: &mut Registry) {
     registry.register::<tabs::TabHeader>();
     registry.register::<card::CardHead>();
     registry.register::<panel::Sheet>();
-    registry.register::<panel::HoldMenu>();
-    registry.register::<panel::MenuItem>();
     registry.register::<panel::Disclosure>();
     registry.register::<state::EmptyState>();
     registry.register::<state::Loading>();

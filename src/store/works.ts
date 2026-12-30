@@ -4,7 +4,7 @@
 //! another now, which goes in its place here; the screens show what is here. So what was asked for
 //! is never asked for again, and only this file asks (`nsh/native-round-trip` holds it to that).
 
-import { batch, computed, signal, untracked } from "nsh";
+import { batch, signal, untracked } from "nsh";
 import { Reader, type Extent, type Opened, type TextSetting } from "novelty-reader";
 import { Works, type Changes, type Saved, type Saving, type Stats } from "novelty-works";
 import type { Listed, Novel, RankingInput, SearchInput, Work } from "../data";
@@ -34,9 +34,6 @@ export const savingOf = (work: WorkId): Saving | undefined =>
   saving().find((it) => keyOf(it) === keyOf(work));
 /** What is known of a work, once `knowWork` or another told of it. */
 export const workOf = (work: WorkId): Work | undefined => works()[keyOf(work)];
-
-const inLibraryKeys = computed(() => new Set(library().map(keyOf)));
-export const inLibrary = (work: WorkId): boolean => inLibraryKeys().has(keyOf(work));
 
 /** Puts what is another now in its place. */
 function apply(changes: Partial<Changes>): void {

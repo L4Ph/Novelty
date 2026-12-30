@@ -1,5 +1,5 @@
-import { View, type AnimatedValue, type JSX, type ViewStyle } from "nsh";
-import { card, CardHead, color, flex1, RowButton } from "novelty-ui";
+import type { AnimatedValue, JSX } from "nsh";
+import { card, CardHead, flex1, type Layout, type Look, paper, RowButton, View } from "novelty-ui";
 
 const fill = { position: "absolute", top: 0, right: 0, bottom: 0, left: 0 } as const;
 
@@ -19,9 +19,9 @@ export function EpisodeCard(props: {
   /** How much of its width no other card lies over. */
   seen: number;
   /** Where it is, and how large. */
-  place: ViewStyle;
+  place: Layout;
   /** Its edge to the one before it. */
-  edge: ViewStyle;
+  edge: Look;
   onOpen: () => void;
   children: JSX.Element;
 }) {
@@ -31,8 +31,8 @@ export function EpisodeCard(props: {
       // Longer by as much, so that the paper is as large as it was: its text is not set anew.
       style={[
         fill,
-        { backgroundColor: color.bg() },
-        props.isCard ? { ...card(), bottom: -props.down } : {},
+        props.isCard ? card() : paper(),
+        { bottom: props.isCard ? -props.down : 0 },
         props.place,
       ]}
       accessibilityElementsHidden={!props.isCard && !props.reading}

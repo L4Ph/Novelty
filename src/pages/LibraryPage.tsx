@@ -1,22 +1,19 @@
-import { computed, List, signal, View } from "nsh";
+import { computed, signal } from "nsh";
 import {
   Button,
   confirmAction,
   EmptyState,
-  flex1,
-  HoldMenu,
+  Entries,
   IconButton,
-  MenuItem,
   screen,
-  Separator,
   showError,
   SiteTabs,
-  space,
   toast,
+  View,
 } from "novelty-ui";
 import * as data from "../data";
 import { FilterPanel } from "../components/FilterPanel";
-import { NovelTile, type Count } from "../components/NovelTile";
+import { NovelTile } from "../components/NovelTile";
 import { createSearch, SearchForm, SearchResults } from "../components/Search";
 import { libraryWorks, removeFromLibrary } from "../store";
 
@@ -39,37 +36,29 @@ async function confirmRemove(novel: data.Novel, deleteDownloads: boolean) {
   }
 }
 
-function LibraryRow(props: { novel: data.Novel }) {
-  const count = (): Count => {
-    const value = data.unreadCount(props.novel);
-    return value > 0 ? { before: "未読", value, after: "話" } : { after: "既読" };
-  };
+function LibraryEntry(props: { novel: data.Novel }) {
+  const unread = () => data.unreadCount(props.novel);
   return (
-    <HoldMenu
-      title={props.novel.title ?? props.novel.workId}
-      trigger={
-        <NovelTile
-          novel={props.novel}
-          place="library"
-          note={props.novel.writer ?? ""}
-          count={count()}
-        />
-      }
-    >
-      <MenuItem
-        label="ライブラリから削除"
-        onSelect={() => {
-          void confirmRemove(props.novel, false);
-        }}
-      />
-      <MenuItem
-        label="保存済みの本文も削除"
-        destructive
-        onSelect={() => {
-          void confirmRemove(props.novel, true);
-        }}
-      />
-    </HoldMenu>
+    <NovelTile
+      novel={props.novel}
+      place="library"
+      note={unread() > 0 ? `未読${unread()}` : undefined}
+      menu={[
+        {
+          label: "ライブラリから削除",
+          onSelect: () => {
+            void confirmRemove(props.novel, false);
+          },
+        },
+        {
+          label: "保存済みの本文も削除",
+          destructive: true,
+          onSelect: () => {
+            void confirmRemove(props.novel, true);
+          },
+        },
+      ]}
+    />
   );
 }
 
@@ -125,13 +114,10 @@ export function LibraryPage(props: { active: boolean; onOpenExplore?: () => void
               onPress={() => filterOpen.set(!filterOpen())}
             />
           </SiteTabs>
-          <List
+          <Entries
+            above="tabs"
             each={shown()}
-            keyExtractor={(n: data.Novel) => `${n.source}:${n.workId}`}
-            estimatedItemSize={92}
-            separator={() => <Separator />}
-            style={flex1}
-            contentStyle={{ paddingBottom: space.xl }}
+            keyOf={(n) => `${n.source}:${n.workId}`}
             header={
               <View>
                 <FilterPanel
@@ -172,8 +158,8 @@ export function LibraryPage(props: { active: boolean; onOpenExplore?: () => void
               </View>
             }
           >
-            {(n: () => data.Novel) => <LibraryRow novel={n()} />}
-          </List>
+            {(n) => <LibraryEntry novel={n()} />}
+          </Entries>
         </View>
       </If>
     </View>

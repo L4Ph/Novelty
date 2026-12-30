@@ -3,13 +3,10 @@ import {
   reduceMotion,
   safeAreaInsets,
   screenReaderEnabled,
-  Scroll,
   untracked,
-  View,
   type JSX,
   type ScrollRef,
   type Signal,
-  type ViewStyle,
 } from "nsh";
 import { EpisodeText, type TextSetting } from "novelty-reader";
 import {
@@ -17,34 +14,28 @@ import {
   color,
   EmptyState,
   flex1,
+  Inset,
+  type Layout,
   Loading,
   middle,
   Pill,
   row,
+  Scroll,
+  sheet as page,
   space,
   Txt,
-  screen as page,
+  View,
 } from "novelty-ui";
 import GenEiKoburi from "../../assets/fonts/GenEiKoburiMin6-R.ttf";
 import type { AppError } from "../data";
 import { extentOf, nav, settings, spokenOf, type WorkId } from "../store";
 
-const styles = {
-  paper: (top: number): ViewStyle => ({
-    ...page(),
-    paddingLeft: "env(safe-area-inset-left)",
-    paddingRight: "env(safe-area-inset-right)",
-    paddingTop: top,
-    paddingBottom: "env(safe-area-inset-bottom)",
-  }),
-  pair: { ...row, gap: space.sm } satisfies ViewStyle,
-  spoken: { gap: space.md, padding: space.lg } satisfies ViewStyle,
-  onPaper: {
-    pointerEvents: "none",
-    position: "absolute",
-    alignItems: "center",
-  } satisfies ViewStyle,
-};
+const pair = { ...row, gap: space.sm } satisfies Layout;
+const onPaper = {
+  pointerEvents: "none",
+  position: "absolute",
+  alignItems: "center",
+} satisfies Layout;
 
 export interface Size {
   width: number;
@@ -199,7 +190,7 @@ export function EpisodeSheet(props: {
           title={error()?.title ?? "本文を読み込めませんでした"}
           description={error()?.message}
           action={
-            <View style={styles.pair}>
+            <View style={pair}>
               <Button label="再試行" variant="secondary" onPress={() => props.onRetry()} />
               <Button label="戻る" variant="secondary" onPress={() => nav.pop()} />
             </View>
@@ -214,15 +205,15 @@ export function EpisodeSheet(props: {
         />
       </If>
       <If when={written()}>
-        <View style={styles.paper(props.top)}>
+        <View style={page(props.top)}>
           <If when={sr()}>
             <Scroll style={flex1}>
-              <View style={styles.spoken}>
+              <Inset>
                 <Txt role="header" accessibilityLevel={1} kind="title">
                   {props.title}
                 </Txt>
                 <Txt>{spokenOf(props.work, props.episode)}</Txt>
-              </View>
+              </Inset>
             </Scroll>
             {props.footer()}
           </If>
@@ -263,9 +254,8 @@ export function EpisodeSheet(props: {
           <If when={opened()?.outdated === true}>
             <View
               style={{
-                ...styles.onPaper,
-                top: 0,
-                paddingTop: `calc(env(safe-area-inset-top) + ${space.sm}px)`,
+                ...onPaper,
+                top: insets().top + space.sm,
                 left: insets().left + space.sm,
                 right: insets().right + space.sm,
               }}
@@ -278,7 +268,7 @@ export function EpisodeSheet(props: {
           <If when={!sr() && props.numbered && paged()}>
             <View
               style={{
-                ...styles.onPaper,
+                ...onPaper,
                 bottom: insets().bottom + space.md,
                 left: 0,
                 right: 0,

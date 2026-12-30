@@ -1,35 +1,32 @@
-import { announce, computed, List, Scroll, signal, View, type ViewStyle } from "nsh";
+import { announce, computed, signal } from "nsh";
 import { BackHandler } from "nsh/mobile";
 import {
   Button,
+  CheckGroup,
   CheckRow,
   EmptyState,
+  Entries,
   Field,
   flex1,
   IconButton,
+  Inset,
+  type Layout,
   Loading,
   middle,
-  row,
+  Scroll,
+  SectionHeader,
   SelectField,
-  Separator,
   Sheet,
-  space,
   Tabs,
   TitleBar,
-  Txt,
+  View,
 } from "novelty-ui";
 import * as data from "../data";
-import { inLibrary, nav, search, searchLibrary, settings, type Place } from "../store";
+import { nav, search, searchLibrary, settings, type Place } from "../store";
 import { NovelTile } from "./NovelTile";
 
-const styles = {
-  form: { flexShrink: 1 } satisfies ViewStyle,
-  fields: { gap: space.md, padding: space.lg } satisfies ViewStyle,
-  targets: { gap: space.xs } satisfies ViewStyle,
-  checks: { ...row, flexWrap: "wrap", columnGap: space.md } satisfies ViewStyle,
-  found: { marginHorizontal: space.lg, marginTop: space.md },
-  more: { alignItems: "center", padding: space.md } satisfies ViewStyle,
-};
+const shrink = { flexShrink: 1 } satisfies Layout;
+const centered = { alignItems: "center" } satisfies Layout;
 
 export type SearchScope = "site" | "library";
 
@@ -249,97 +246,90 @@ export function SearchForm(props: { search: Search }) {
           ]}
         />
       ) : null}
-      <Scroll style={styles.form} contentStyle={styles.fields}>
-        <>
-          <>
-            <Field
-              label="検索キーワード"
-              value={word()}
-              onChange={({ value }) => word.set(value)}
-              placeholder={
-                scope === "library" ? "タイトル、作者名、あらすじ" : "タイトル、作者名など"
-              }
-              search
-              onSubmit={() => run(true)}
-            />
-            {scope === "site" && source() === "narou" ? (
-              <View style={styles.targets}>
-                <Txt kind="small" weight="semibold">
-                  検索対象
-                </Txt>
-                <View style={styles.checks}>
-                  <CheckRow
-                    label="タイトル"
-                    checked={title()}
-                    onChange={({ checked }) => title.set(checked)}
+      <Scroll style={shrink}>
+        <Inset>
+          <Field
+            label="検索キーワード"
+            value={word()}
+            onChange={({ value }) => word.set(value)}
+            placeholder={
+              scope === "library" ? "タイトル、作者名、あらすじ" : "タイトル、作者名など"
+            }
+            search
+            onSubmit={() => run(true)}
+          />
+          {scope === "site" && source() === "narou" ? (
+            <CheckGroup label="検索対象">
+              <CheckRow
+                label="タイトル"
+                checked={title()}
+                onChange={({ checked }) => title.set(checked)}
+              />
+              <CheckRow
+                label="あらすじ"
+                checked={ex()}
+                onChange={({ checked }) => ex.set(checked)}
+              />
+              <CheckRow
+                label="キーワード"
+                checked={keyword()}
+                onChange={({ checked }) => keyword.set(checked)}
+              />
+              <CheckRow
+                label="作者名"
+                checked={wname()}
+                onChange={({ checked }) => wname.set(checked)}
+              />
+            </CheckGroup>
+          ) : null}
+          {scope === "site" ? (
+            <>
+              <SelectField
+                label="ジャンル"
+                value={genreId()}
+                onChange={({ value }) => genreId.set(value)}
+                items={genreItems()}
+              />
+              {source() === "narou" ? (
+                <>
+                  <SelectField
+                    label="作品の種類"
+                    value={novelType()}
+                    onChange={({ value }) => novelType.set(value)}
+                    items={typeItems()}
                   />
-                  <CheckRow
-                    label="あらすじ"
-                    checked={ex()}
-                    onChange={({ checked }) => ex.set(checked)}
+                  <SelectField
+                    label="並び順"
+                    value={order()}
+                    onChange={({ value }) => order.set(value)}
+                    items={orderItems()}
                   />
-                  <CheckRow
-                    label="キーワード"
-                    checked={keyword()}
-                    onChange={({ checked }) => keyword.set(checked)}
+                  <Field
+                    label="除外キーワード"
+                    value={notword()}
+                    onChange={({ value }) => notword.set(value)}
+                    placeholder="スペース区切りで入力"
                   />
-                  <CheckRow
-                    label="作者名"
-                    checked={wname()}
-                    onChange={({ checked }) => wname.set(checked)}
+                </>
+              ) : (
+                <>
+                  <SelectField
+                    label="連載状況"
+                    value={serialStatus()}
+                    onChange={({ value }) => serialStatus.set(value)}
+                    items={serialItems}
                   />
-                </View>
-              </View>
-            ) : null}
-            {scope === "site" ? (
-              <>
-                <SelectField
-                  label="ジャンル"
-                  value={genreId()}
-                  onChange={({ value }) => genreId.set(value)}
-                  items={genreItems()}
-                />
-                {source() === "narou" ? (
-                  <>
-                    <SelectField
-                      label="作品の種類"
-                      value={novelType()}
-                      onChange={({ value }) => novelType.set(value)}
-                      items={typeItems()}
-                    />
-                    <SelectField
-                      label="並び順"
-                      value={order()}
-                      onChange={({ value }) => order.set(value)}
-                      items={orderItems()}
-                    />
-                    <Field
-                      label="除外キーワード"
-                      value={notword()}
-                      onChange={({ value }) => notword.set(value)}
-                      placeholder="スペース区切りで入力"
-                    />
-                  </>
-                ) : (
-                  <>
-                    <SelectField
-                      label="連載状況"
-                      value={serialStatus()}
-                      onChange={({ value }) => serialStatus.set(value)}
-                      items={serialItems}
-                    />
-                    <SelectField
-                      label="文字数"
-                      value={charRange()}
-                      onChange={({ value }) => charRange.set(value)}
-                      items={charItems}
-                    />
-                  </>
-                )}
-              </>
-            ) : null}
-          </>
-        </>
+                  <SelectField
+                    label="文字数"
+                    value={charRange()}
+                    onChange={({ value }) => charRange.set(value)}
+                    items={charItems}
+                  />
+                </>
+              )}
+            </>
+          ) : null}
+        </Inset>
       </Scroll>
     </Sheet>
   );
@@ -379,35 +369,28 @@ export function SearchResults(props: { search: Search; place: Place }) {
         />
       </If>
       <If when={error() === null && items().length > 0}>
-        <List
+        <Entries
+          above="tabs"
           each={works()}
-          keyExtractor={(n: data.Novel) => `${n.source}:${n.workId}`}
-          estimatedItemSize={92}
-          separator={() => <Separator />}
-          style={flex1}
-          contentStyle={{ paddingBottom: space.xl }}
-          header={
-            <Txt kind="small" tone="muted" style={styles.found}>
-              {`${allCount()}件`}
-            </Txt>
-          }
+          keyOf={(n) => `${n.source}:${n.workId}`}
+          header={<SectionHeader title={`${allCount()}件`} />}
           footer={
             items().length < allCount() ? (
-              <View style={styles.more}>
-                <Button
-                  label={loading() ? "読み込み中…" : "もっと見る"}
-                  variant="secondary"
-                  onPress={() => run(false)}
-                  disabled={loading()}
-                />
-              </View>
+              <Inset>
+                <View style={centered}>
+                  <Button
+                    label={loading() ? "読み込み中…" : "もっと見る"}
+                    variant="secondary"
+                    onPress={() => run(false)}
+                    disabled={loading()}
+                  />
+                </View>
+              </Inset>
             ) : null
           }
         >
-          {(n: () => data.Novel) => (
-            <NovelTile novel={n()} place={props.place} inLibrary={inLibrary(n())} />
-          )}
-        </List>
+          {(n) => <NovelTile novel={n()} place={props.place} />}
+        </Entries>
       </If>
     </View>
   );

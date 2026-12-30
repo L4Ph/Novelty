@@ -76,6 +76,25 @@ pub fn Field(props: FieldProps, cx: Scope<FieldEvent>) -> impl IntoElement {
 }
 
 #[derive(Clone, Debug, PartialEq, Props)]
+pub struct CheckGroupProps {
+    /// What they are about, over them.
+    pub label: Prop<SharedString>,
+    /// The `CheckRow`s.
+    pub children: Prop<Children>,
+}
+
+/// Several that may each be on, under a name as a `Field` has it.
+#[component]
+pub fn CheckGroup(props: CheckGroupProps) -> impl IntoElement {
+    named(props.label).child(
+        row(view())
+            .flex_wrap()
+            .gap_x(px(SPACE.md))
+            .child(props.children),
+    )
+}
+
+#[derive(Clone, Debug, PartialEq, Props)]
 pub struct SelectFieldProps {
     /// Its name, over it.
     pub label: Prop<SharedString>,
@@ -128,15 +147,14 @@ pub fn SelectField(props: SelectFieldProps, cx: Scope<ChoiceEvent>) -> impl Into
             .child(dynamic(move || {
                 scroll()
                     .flex_shrink(1.0)
-                    .child(view().px(px(SPACE.sm)).pb(foot).child(choices(
-                        label,
-                        items,
-                        value,
-                        move |value| {
-                            open.set(false);
-                            cx.emit(ChoiceEvent::Change(value));
-                        },
-                    )))
+                    .child(
+                        view()
+                            .pb(foot)
+                            .child(choices(label, items, value, move |value| {
+                                open.set(false);
+                                cx.emit(ChoiceEvent::Change(value));
+                            })),
+                    )
             })),
         )
 }

@@ -2,41 +2,38 @@ import {
   Clipboard,
   computed,
   createMotion,
-  List,
   reduceMotion,
-  safeAreaInsets,
   signal,
   untracked,
-  View,
   type ListRef,
-  type ViewStyle,
 } from "nsh";
 import {
   BarAction,
   Button,
-  color,
   confirmAction,
   duration,
   EmptyState,
-  flex1,
-  HoldMenu,
+  Entries,
+  Entry,
+  EntryTitle,
   IconButton,
+  Inset,
+  type Layout,
   Loading,
-  MenuItem,
   Notice,
-  ProgressBar,
+  paper,
   ReadButton,
   row,
-  RowButton,
   SectionHeader,
-  Separator,
   showError,
   space,
   toast,
   Txt,
+  View,
 } from "novelty-ui";
 import * as data from "../data";
 import { AppPage } from "../components/AppPage";
+import { SavingState } from "../components/SavingState";
 import {
   addToLibrary,
   contentsUpTo,
@@ -64,46 +61,15 @@ import {
 const FAR = 10;
 
 const styles = {
-  episodeRow: (): ViewStyle => ({ ...row, backgroundColor: color.bg() }),
-  episode: {
-    ...row,
-    alignItems: "baseline",
-    gap: space.md,
-    paddingHorizontal: space.lg,
-    paddingVertical: space.md,
-  } satisfies ViewStyle,
-  /** Its icon stands where the text of other rows ends. */
-  save: { paddingRight: space.sm } satisfies ViewStyle,
-  read: { marginHorizontal: space.lg },
-  actions: {
-    ...row,
-    gap: space.sm,
-    paddingHorizontal: space.lg,
-    paddingTop: space.sm,
-  } satisfies ViewStyle,
-  /** The name starts where the title does; the room to press reaches past it. */
-  writer: { alignItems: "flex-start", marginLeft: -space.sm } satisfies ViewStyle,
-  unfold: { alignItems: "flex-end", marginRight: -space.sm } satisfies ViewStyle,
-  group: { gap: space.xs } satisfies ViewStyle,
-  about: { gap: space.lg, padding: space.lg, paddingBottom: space.md } satisfies ViewStyle,
-  head: {
-    gap: space.xs,
-    paddingHorizontal: space.lg,
-    paddingTop: space.sm,
-    paddingBottom: space.lg,
-  } satisfies ViewStyle,
-  contents: {
-    ...row,
-    alignItems: "baseline",
-    gap: space.md,
-    paddingRight: space.lg,
-  } satisfies ViewStyle,
-  /** Its text ends where the rows do, and the room to press makes the line no taller. */
-  toPlace: { marginVertical: -space.md, marginRight: -space.sm } satisfies ViewStyle,
-  more: { alignItems: "center", padding: space.md } satisfies ViewStyle,
+  actions: { ...row, gap: space.sm } satisfies Layout,
+  start: { alignItems: "flex-start" } satisfies Layout,
+  end: { alignItems: "flex-end" } satisfies Layout,
+  middle: { alignItems: "center" } satisfies Layout,
+  group: { gap: space.xs } satisfies Layout,
+  read: { gap: space.sm } satisfies Layout,
 };
 
-function EpisodeRow(props: {
+function EpisodeEntry(props: {
   episode: data.EpisodeMeta;
   sharedKey: string;
   /** Before the one to read on from. */
@@ -120,58 +86,35 @@ function EpisodeRow(props: {
   const saved = () => props.episode.isDownloaded === true;
   const title = () => data.episodeTitle(props.episode.index, props.episode.subtitle);
   return (
-    <HoldMenu
-      title={title()}
-      trigger={
-        <View testID={props.sharedKey} sharedBounds={props.sharedKey} style={styles.episodeRow()}>
-          <RowButton
-            onPress={props.onRead}
-            label={`${title()}${props.next ? "、続きから" : ""}${saved() ? "、保存済み" : ""}`}
-            style={flex1}
-          >
-            <View style={styles.episode}>
-              <Txt
-                weight="medium"
-                lines={2}
-                tone={props.passed ? "muted" : "default"}
-                style={flex1}
-              >
-                {title()}
-              </Txt>
-              {props.next ? (
-                <Txt kind="small" weight="semibold">
-                  続きから
-                </Txt>
-              ) : null}
-              {saved() ? (
-                <Txt kind="small" tone="muted">
-                  保存済み
-                </Txt>
-              ) : null}
-            </View>
-          </RowButton>
-          {saved() ? null : (
-            <View style={styles.save}>
-              <IconButton
-                icon="downloadSimple"
-                label={`${title()}を保存`}
-                quiet
-                disabled={props.saving || props.offline}
-                onPress={props.onDownload}
-              />
-            </View>
-          )}
-        </View>
-      }
-    >
-      <If when={saved()}>
-        <MenuItem label="保存済みの本文を削除" icon="trash" destructive onSelect={props.onRemove} />
-      </If>
-      <If when={!saved()}>
-        <MenuItem label="保存" icon="downloadSimple" onSelect={props.onDownload} />
-      </If>
-      <MenuItem label="読む" icon="bookOpen" onSelect={props.onRead} />
-    </HoldMenu>
+    <View testID={props.sharedKey} sharedBounds={props.sharedKey} style={paper()}>
+      <Entry
+        title={title()}
+        label={`${title()}${props.next ? "、続きから" : ""}${saved() ? "、保存済み" : ""}`}
+        note={props.next ? "続きから" : undefined}
+        menu={[
+          saved()
+            ? { label: "保存済みの本文を削除", destructive: true, onSelect: props.onRemove }
+            : { label: "保存", onSelect: props.onDownload },
+          { label: "読む", onSelect: props.onRead },
+        ]}
+        action={
+          saved() ? undefined : (
+            <IconButton
+              icon="downloadSimple"
+              label={`${title()}を保存`}
+              quiet
+              disabled={props.saving || props.offline}
+              onPress={props.onDownload}
+            />
+          )
+        }
+        onPress={props.onRead}
+      >
+        <EntryTitle lines={2} past={props.passed}>
+          {title()}
+        </EntryTitle>
+      </Entry>
+    </View>
   );
 }
 
@@ -181,7 +124,6 @@ export function DetailPage(props: {
   title: string;
   place: Place;
 }) {
-  const insets = safeAreaInsets();
   const storyExpanded = signal(false);
   const offline = () => settings().isOfflineMode;
   /** The title comes in alone, while the page below is still seen: nothing shows through the rest. */
@@ -408,10 +350,11 @@ export function DetailPage(props: {
     return (
       <View style={styles.group}>
         {n.userId !== null && n.userId !== undefined ? (
-          <View style={styles.writer}>
+          <View style={styles.start}>
             <Button
               label={n.writer ?? "作者"}
               variant="text"
+              flush="start"
               onPress={() => nav.push({ name: "author", userId: n.userId as number })}
             />
           </View>
@@ -423,10 +366,11 @@ export function DetailPage(props: {
             n.source === "narou" ? "なろう" : "カクヨム",
             data.statusLabel(n),
             isShort() ? "" : `全${totalEpisodes()}話`,
+            data.genreName(n.source, n.genreId),
             data.metaText(n),
             refreshPending() ? "更新中…" : "",
           ]
-            .filter((part) => part)
+            .filter((part) => part && part !== "不明")
             .join("　")}
         </Txt>
       </View>
@@ -456,91 +400,67 @@ export function DetailPage(props: {
     const n = novel();
     if (!n) return null;
     return (
-      <View>
-        <ReadButton
-          label={readLabel()}
-          episode={isShort() ? undefined : nextTitle()}
-          style={styles.read}
-          onPress={readOn}
-        />
-        <View style={styles.actions}>
-          {/* The one of more use is at the right, as in a dialog. */}
-          <BarAction
-            label={saving() ? "保存を停止" : "すべて保存"}
-            icon={saving() ? "x" : "downloadSimple"}
-            disabled={offline() && !saving()}
-            onPress={() => {
-              if (saving()) {
-                stopSaving(props);
-                toast("保存を停止しました。保存済みの話は残ります。");
-              } else {
-                void saveAll();
-              }
-            }}
+      <Inset gap="lg">
+        <View style={styles.read}>
+          <ReadButton
+            label={readLabel()}
+            episode={isShort() ? undefined : nextTitle()}
+            onPress={readOn}
           />
-          <BarAction
-            label={d?.inLibrary === true ? "追加済み" : "ライブラリに追加"}
-            icon={d?.inLibrary === true ? "heartFill" : "heart"}
-            onPress={() => {
-              void toggleLibrary();
-            }}
-          />
-        </View>
-        <View style={styles.about}>
-          {offline() ? (
-            <Txt kind="small" tone="muted">
-              オフラインモード中は保存できません
-            </Txt>
-          ) : null}
-          {progress() ? (
-            <View style={styles.group}>
-              <ProgressBar
-                value={
-                  (progress()?.total ?? 0) > 0
-                    ? ((progress()?.current ?? 0) / (progress()?.total ?? 1)) * 100
-                    : 0
+          <View style={styles.actions}>
+            {/* The one of more use is at the right, as in a dialog. */}
+            <BarAction
+              label={saving() ? "保存を停止" : "すべて保存"}
+              icon={saving() ? "x" : "downloadSimple"}
+              disabled={offline() && !saving()}
+              onPress={() => {
+                if (saving()) {
+                  stopSaving(props);
+                  toast("保存を停止しました。保存済みの話は残ります。");
+                } else {
+                  void saveAll();
                 }
-                label="保存の進行状況"
-              />
-              <Txt kind="small" tone="muted">
-                {`${progress()?.total ?? 0}話中${progress()?.current ?? 0}話`}
-              </Txt>
-              {progress()?.error ? (
-                <Txt
-                  role="alert"
-                  accessibilityLiveRegion="assertive"
-                  kind="small"
-                  tone="destructive"
-                >
-                  {progress()?.error ?? ""}
-                </Txt>
-              ) : null}
-            </View>
-          ) : null}
-          {n.story ? (
-            <View style={styles.group}>
-              <Txt lines={isShort() || storyExpanded() ? undefined : 5}>{n.story}</Txt>
-              {!isShort() ? (
-                <View style={styles.unfold}>
-                  <Button
-                    label={storyExpanded() ? "閉じる" : "すべて表示"}
-                    variant="text"
-                    onPress={() => storyExpanded.set(!storyExpanded())}
-                  />
-                </View>
-              ) : null}
-            </View>
-          ) : null}
-          {n.keyword ? (
-            <Txt kind="small" tone="muted">
-              {n.keyword
-                .split(" ")
-                .filter((k) => k.length > 0)
-                .join("　")}
-            </Txt>
-          ) : null}
+              }}
+            />
+            <BarAction
+              label={d?.inLibrary === true ? "追加済み" : "ライブラリに追加"}
+              icon={d?.inLibrary === true ? "heartFill" : "heart"}
+              onPress={() => {
+                void toggleLibrary();
+              }}
+            />
+          </View>
         </View>
-      </View>
+        {offline() ? (
+          <Txt kind="small" tone="muted">
+            オフラインモード中は保存できません
+          </Txt>
+        ) : null}
+        {progress() ? <SavingState of={progress()} /> : null}
+        {n.story ? (
+          <View style={styles.group}>
+            <Txt lines={isShort() || storyExpanded() ? undefined : 5}>{n.story}</Txt>
+            {!isShort() ? (
+              <View style={styles.end}>
+                <Button
+                  label={storyExpanded() ? "閉じる" : "すべて表示"}
+                  variant="text"
+                  flush="end"
+                  onPress={() => storyExpanded.set(!storyExpanded())}
+                />
+              </View>
+            ) : null}
+          </View>
+        ) : null}
+        {n.keyword ? (
+          <Txt kind="small" tone="muted">
+            {n.keyword
+              .split(" ")
+              .filter((k) => k.length > 0)
+              .join("　")}
+          </Txt>
+        ) : null}
+      </Inset>
     );
   };
 
@@ -595,82 +515,76 @@ export function DetailPage(props: {
         />
       </If>
       <If when={ready() || initialLoading()}>
-        <List
+        <Entries
+          above="edge"
           each={isShort() ? [] : episodes()}
-          keyExtractor={(e: data.EpisodeMeta) => `${e.index}`}
-          estimatedItemSize={64}
-          separator={() => (
-            <View style={{ opacity: rest.opacity }}>
-              <Separator />
-            </View>
-          )}
+          keyOf={(e) => `${e.index}`}
           ref={(it: ListRef) => {
             list = it;
           }}
-          style={flex1}
-          contentStyle={{ paddingBottom: insets().bottom + space.xl }}
           onScroll={(e) => scrolled.set(e.offset.y)}
           header={
             <View>
-              <View style={styles.head}>
-                <View style={styles.group}>
-                  {/* There from the first frame, before the page has loaded: the title lands here. */}
-                  <View
-                    testID={titleKey(props, props.place)}
-                    sharedBounds={titleKey(props, props.place)}
-                  >
-                    <Txt kind="headline" lines={5}>
-                      {title()}
-                    </Txt>
-                  </View>
-                  <View style={{ opacity: rest.opacity }}>{byline()}</View>
+              <Inset gap="xs">
+                {/* There from the first frame, before the page has loaded: the title lands here. */}
+                <View
+                  testID={titleKey(props, props.place)}
+                  sharedBounds={titleKey(props, props.place)}
+                >
+                  <Txt kind="headline" lines={5}>
+                    {title()}
+                  </Txt>
                 </View>
-              </View>
+                <View style={{ opacity: rest.opacity }}>{byline()}</View>
+              </Inset>
               <View style={{ opacity: rest.opacity }}>
                 {notices()}
                 {body()}
               </View>
               {initialLoading() ? <Loading /> : null}
               {ready() && !isShort() ? (
-                <View style={[styles.contents, { opacity: rest.opacity }]}>
-                  <SectionHeader title="目次" style={flex1} />
-                  {unread() > 0 ? (
-                    <Txt kind="small" tone="muted">
-                      {`未読${unread()}話`}
-                    </Txt>
-                  ) : null}
-                  {placeIsFar() ? (
-                    <Button
-                      label={arriving() ? "読み込み中…" : "続きの話へ"}
-                      variant="text"
-                      disabled={arriving()}
-                      style={styles.toPlace}
-                      onPress={() => {
-                        void goToPlace();
-                      }}
-                    />
-                  ) : null}
+                <View style={{ opacity: rest.opacity }}>
+                  <SectionHeader title="目次">
+                    {unread() > 0 ? (
+                      <Txt kind="small" tone="muted">
+                        {`未読${unread()}`}
+                      </Txt>
+                    ) : null}
+                    {placeIsFar() ? (
+                      <Button
+                        label={arriving() ? "読み込み中…" : "続きの話へ"}
+                        variant="text"
+                        flush="end"
+                        disabled={arriving()}
+                        onPress={() => {
+                          void goToPlace();
+                        }}
+                      />
+                    ) : null}
+                  </SectionHeader>
                 </View>
               ) : null}
             </View>
           }
           footer={
             missing() ? (
-              <View style={styles.more}>
-                <Button
-                  label={`第${missing()}話以降を表示`}
-                  variant="secondary"
-                  onPress={() => {
-                    void loadMoreEpisodes();
-                  }}
-                />
-              </View>
+              <Inset>
+                <View style={styles.middle}>
+                  <Button
+                    label={`第${missing()}話以降を表示`}
+                    variant="secondary"
+                    onPress={() => {
+                      void loadMoreEpisodes();
+                    }}
+                  />
+                </View>
+              </Inset>
             ) : null
           }
         >
-          {(e: () => data.EpisodeMeta) => (
+          {(e) => (
             <View style={{ opacity: rest.opacity }}>
-              <EpisodeRow
+              <EpisodeEntry
                 episode={e()}
                 sharedKey={episodeKey(props, e().index)}
                 passed={e().index < (place()?.episode ?? 1)}
@@ -687,7 +601,7 @@ export function DetailPage(props: {
               />
             </View>
           )}
-        </List>
+        </Entries>
       </If>
     </AppPage>
   );

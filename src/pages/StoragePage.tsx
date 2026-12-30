@@ -1,12 +1,11 @@
-import { announce, computed, Scroll, View } from "nsh";
+import { announce, computed } from "nsh";
 import {
   confirmAction,
   ListGroup,
   ListItem,
   Loading,
   Notice,
-  pageEnd,
-  screen,
+  PageScroll,
   showAlert,
   showError,
   Stat,
@@ -72,46 +71,42 @@ export function StoragePage() {
 
   return (
     <AppPage title="データとストレージ">
-      <Scroll style={screen()}>
-        <View style={pageEnd}>
-          <ListGroup
-            title="バックアップ"
-            note="ライブラリ、履歴、保存した話をバックアップします。設定は含まれません。"
-          >
-            <ListItem
-              title="バックアップを作成"
-              subtitle="ファイルに保存します"
-              icon="downloadSimple"
-              onPress={() => {
-                void exportDatabase();
-              }}
-            />
-            <ListItem
-              title="バックアップから復元"
-              subtitle="現在のデータはすべて置き換わります"
-              icon="arrowsClockwise"
-              onPress={() => {
-                void importDatabase();
-              }}
-            />
+      <PageScroll above="edge">
+        <ListGroup
+          title="バックアップ"
+          note="ライブラリ、履歴、保存した話をバックアップします。設定は含まれません。"
+        >
+          <ListItem
+            title="バックアップを作成"
+            subtitle="ファイルに保存します"
+            onPress={() => {
+              void exportDatabase();
+            }}
+          />
+          <ListItem
+            title="バックアップから復元"
+            subtitle="現在のデータはすべて置き換わります"
+            onPress={() => {
+              void importDatabase();
+            }}
+          />
+        </ListGroup>
+        <If when={info() === undefined && info.loading()}>
+          <Loading />
+        </If>
+        <If when={error() !== null}>
+          <Notice text={error()?.title ?? ""} onRetry={() => info.refetch()} />
+        </If>
+        <If when={info() !== undefined && !error()}>
+          <ListGroup title="使用状況">
+            <Stat label="作品" value={`${info()?.novels ?? 0}件`} />
+            <Stat label="ライブラリ" value={`${info()?.library ?? 0}件`} />
+            <Stat label="履歴" value={`${info()?.history ?? 0}件`} />
+            <Stat label="保存済みの本文" value={`${info()?.contents ?? 0}話`} />
+            <Stat label="本文の容量" value={sizeLabel(info()?.contentBytes ?? 0)} />
           </ListGroup>
-          <If when={info() === undefined && info.loading()}>
-            <Loading />
-          </If>
-          <If when={error() !== null}>
-            <Notice text={error()?.title ?? ""} />
-          </If>
-          <If when={info() !== undefined && !error()}>
-            <ListGroup title="使用状況">
-              <Stat label="作品" value={`${info()?.novels ?? 0}件`} />
-              <Stat label="ライブラリ" value={`${info()?.library ?? 0}件`} />
-              <Stat label="履歴" value={`${info()?.history ?? 0}件`} />
-              <Stat label="保存済みの本文" value={`${info()?.contents ?? 0}話`} />
-              <Stat label="本文の容量" value={sizeLabel(info()?.contentBytes ?? 0)} />
-            </ListGroup>
-          </If>
-        </View>
-      </Scroll>
+        </If>
+      </PageScroll>
     </AppPage>
   );
 }

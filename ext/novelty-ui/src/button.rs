@@ -10,6 +10,13 @@ use crate::tokens::{
 };
 use crate::txt::{Kind, Tone, name, words};
 
+/// Which edge the words of a quiet button stand at.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PropEnum)]
+pub enum Flush {
+    Start,
+    End,
+}
+
 /// What a button is for.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PropEnum)]
 pub enum Variant {
@@ -47,6 +54,8 @@ pub struct ButtonProps {
     pub variant: Prop<Variant>,
     /// Before the label.
     pub icon: Prop<Option<IconName>>,
+    /// Its words start or end where the text around does: the room to press reaches past them.
+    pub flush: Prop<Option<Flush>>,
     /// It cannot be done now.
     #[prop(default)]
     pub disabled: Prop<bool>,
@@ -65,6 +74,7 @@ pub fn Button(props: ButtonProps, cx: Scope<ButtonEvent>) -> impl IntoElement {
         label,
         variant,
         icon: before,
+        flush,
         disabled,
     } = props;
     rounded(row(nsh_base::button()), RADIUS.control)
@@ -75,6 +85,11 @@ pub fn Button(props: ButtonProps, cx: Scope<ButtonEvent>) -> impl IntoElement {
         .gap(px(SPACE.sm))
         .min_h(px(target()))
         .min_w(px(target()))
+        .style_with(move |s| match flush.get() {
+            Some(Flush::Start) => s.ml(px(-SPACE.sm)),
+            Some(Flush::End) => s.mr(px(-SPACE.sm)),
+            None => s,
+        })
         .style_with(move |s| {
             let s = s.px(px(if variant.get() == Variant::Text {
                 SPACE.sm

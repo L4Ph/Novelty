@@ -313,7 +313,7 @@ const SCREENS: Record<string, string[]> = {
   history: tab("履歴"),
   more: tab("もっと"),
   detail: [WORK],
-  "detail menu": [WORK, `hold:id:episode:${WORKS[0]}:1`],
+  "detail menu": [WORK, "hold:role:button[/^第1話/]"],
   reader: [WORK, "text:/から読む$/", TEXT],
   search: ["検索 >> nth=0"],
   downloads: tab("もっと", "text:保存した作品"),
@@ -548,18 +548,24 @@ test("the names on the ink of the rankings lie on those of the tabs", async () =
   }
 });
 
+/** The work of the history, by all that is said of it. */
+const READ_WORK = "role:button[作品1。第2話]";
+
 test("deleting is asked for first, and leaving the question deletes nothing", async () => {
   const deleted: unknown[] = [];
   const app = await start({ unread: async (...work) => void deleted.push(work) });
   await app.press("role:tab[履歴]");
-  await app.press("履歴から削除 >> nth=0");
+  await app.longPress(READ_WORK);
+  await app.press("text:履歴から削除");
   await app.press("role:button[キャンセル]");
   await app.wait(400);
-  await app.press("履歴から削除 >> nth=0");
+  await app.longPress(READ_WORK);
+  await app.press("text:履歴から削除");
   await app.back();
   await app.wait(400);
   expect(deleted).toEqual([]);
-  await app.press("履歴から削除 >> nth=0");
+  await app.longPress(READ_WORK);
+  await app.press("text:履歴から削除");
   await app.press("role:button[削除]");
   expect(deleted).toEqual([["narou", "n1"]]);
 });
@@ -913,7 +919,7 @@ test("what was done of something that failed is shown, and what was saved behind
   await app.press(TEXT);
   saved = true;
   await app.back();
-  expect(app.count("text:保存済み")).toBe(3);
+  expect(app.count("role:button[/、保存済み$/]")).toBe(3);
 });
 
 test("a newer version is offered at a start, once, and again when it is asked for", async () => {

@@ -6,6 +6,28 @@ export default defineConfig({
   ignorePatterns: [...(nsh.ignorePatterns ?? []), "packages/nsh-oxlint-config/test/**"],
   rules: {
     ...nsh.rules,
+    // Those of novelty-ui have no look to give: a screen that takes NSH's own could draw a part anew.
+    "no-restricted-imports": [
+      "error",
+      {
+        paths: [
+          {
+            name: "nsh",
+            importNames: [
+              "Image",
+              "Input",
+              "List",
+              "Scroll",
+              "Text",
+              "TextStyle",
+              "View",
+              "ViewStyle",
+            ],
+            message: "Take it from novelty-ui, which decides how it looks.",
+          },
+        ],
+      },
+    ],
     "nsh/native-round-trip": ["error", { modules: ["novelty-reader", "novelty-works"] }],
     "nsh/no-nsh-base-import": [
       "error",

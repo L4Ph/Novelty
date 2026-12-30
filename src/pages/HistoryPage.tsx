@@ -1,24 +1,20 @@
-import { computed, List, View, type ViewStyle } from "nsh";
+import { computed } from "nsh";
 import {
   confirmAction,
   EmptyState,
-  flex1,
-  IconButton,
+  Entries,
   screen,
   SectionHeader,
-  Separator,
   showError,
-  space,
   TabHeader,
+  View,
 } from "novelty-ui";
 import * as data from "../data";
 import { NovelTile } from "../components/NovelTile";
 import { historyWorks, removeFromHistory, resumeWork } from "../store";
 
-type ItemRow = { kind: "item"; novel: data.Novel; first: boolean };
-type Row = { kind: "header"; label: string } | ItemRow;
-
-const styles = { action: { paddingRight: space.sm } satisfies ViewStyle };
+type Read = { kind: "read"; novel: data.Novel };
+type Item = { kind: "day"; label: string } | Read;
 
 async function confirmDelete(novel: data.Novel) {
   const ok = await confirmAction({
@@ -35,33 +31,32 @@ async function confirmDelete(novel: data.Novel) {
   }
 }
 
-function HistoryRow(props: { item: () => Row }) {
-  const current = () => props.item();
-  const read = () => current() as ItemRow;
+function HistoryEntry(props: { item: () => Item }) {
+  const day = () => {
+    const item = props.item();
+    return item.kind === "day" ? item.label : null;
+  };
+  const novel = () => (props.item() as Read).novel;
   return (
     <View>
-      <If when={current().kind === "header"}>
-        <SectionHeader title={(current() as { kind: "header"; label: string }).label} />
+      <If when={day() !== null}>
+        <SectionHeader title={day() ?? ""} />
       </If>
-      <If when={current().kind === "item"}>
-        {read().first ? null : <Separator />}
+      <If when={day() === null}>
         <NovelTile
-          novel={read().novel}
+          novel={novel()}
           place="history"
-          note={`第${read().novel.lastEpisodeId ?? 1}話・${data.formatTimeHm(read().novel.viewedAt ?? 0)}`}
-          onPress={() => resumeWork(read().novel, "history")}
-          action={
-            <View style={styles.action}>
-              <IconButton
-                icon="trash"
-                label="履歴から削除"
-                quiet
-                onPress={() => {
-                  void confirmDelete(read().novel);
-                }}
-              />
-            </View>
-          }
+          about={`第${novel().lastEpisodeId ?? 1}話`}
+          onPress={() => resumeWork(novel(), "history")}
+          menu={[
+            {
+              label: "履歴から削除",
+              destructive: true,
+              onSelect: () => {
+                void confirmDelete(novel());
+              },
+            },
+          ]}
         />
       </If>
     </View>
@@ -69,7 +64,7 @@ function HistoryRow(props: { item: () => Row }) {
 }
 
 export function HistoryPage() {
-  const rows = computed(() => {
+  const items = computed(() => {
     const now = new Date();
     const map = new Map<string, { label: string; items: data.Novel[]; newest: number }>();
     for (const item of historyWorks()) {
@@ -82,36 +77,32 @@ export function HistoryPage() {
     const groups = Array.from(map.values());
     for (const g of groups) g.items.sort((a, b) => (b.viewedAt ?? 0) - (a.viewedAt ?? 0));
     groups.sort((a, b) => b.newest - a.newest);
-    return groups.flatMap((g): Row[] => [
-      { kind: "header", label: g.label },
-      ...g.items.map((novel, i): Row => ({ kind: "item", novel, first: i === 0 })),
+    return groups.flatMap((g): Item[] => [
+      { kind: "day", label: g.label },
+      ...g.items.map((novel): Item => ({ kind: "read", novel })),
     ]);
   });
 
   return (
     <View style={screen()}>
       <TabHeader title="履歴" />
-      <If when={rows().length === 0}>
+      <If when={items().length === 0}>
         <EmptyState
           icon="clockCounterClockwise"
           title="履歴はまだありません"
           description="読んだ作品がここに表示されます。"
         />
       </If>
-      <If when={rows().length > 0}>
-        <List
-          each={rows()}
-          keyExtractor={(item: Row) =>
-            item.kind === "header"
-              ? `header:${item.label}`
-              : `${item.novel.source}:${item.novel.workId}`
+      <If when={items().length > 0}>
+        <Entries
+          above="tabs"
+          each={items()}
+          keyOf={(item) =>
+            item.kind === "day" ? `day:${item.label}` : `${item.novel.source}:${item.novel.workId}`
           }
-          estimatedItemSize={92}
-          style={flex1}
-          contentStyle={{ paddingBottom: space.md }}
         >
-          {(item: () => Row) => <HistoryRow item={item} />}
-        </List>
+          {(item) => <HistoryEntry item={item} />}
+        </Entries>
       </If>
     </View>
   );

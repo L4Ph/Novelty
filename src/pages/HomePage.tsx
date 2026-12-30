@@ -1,13 +1,5 @@
-import {
-  createAnimatedValue,
-  reduceMotion,
-  safeAreaInsets,
-  signal,
-  View,
-  windowSize,
-  type ViewStyle,
-} from "nsh";
-import { flex1, type IconName, PRESSED, TabBar } from "novelty-ui";
+import { createAnimatedValue, reduceMotion, safeAreaInsets, signal, windowSize } from "nsh";
+import { flex1, type IconName, type Layout, PRESSED, TabBar, View } from "novelty-ui";
 import { AppPage } from "../components/AppPage";
 import { nav } from "../store";
 import { ExplorePage } from "./ExplorePage";
@@ -67,7 +59,7 @@ export function HomePage() {
       if (finished) leaving.set(null);
     });
   };
-  const tabStyle = (id: TabId): ViewStyle => ({
+  const tabStyle = (id: TabId): Layout => ({
     position: "absolute",
     top: 0,
     left: 0,
@@ -81,7 +73,8 @@ export function HomePage() {
 
   return (
     <AppPage title={title()} headerVisible={false}>
-      <View style={{ ...flex1, marginTop: edges().top }}>
+      <View style={{ height: edges().top }} />
+      <View style={flex1}>
         <View
           testID="tab:library"
           accessibilityElementsHidden={active() !== "library"}

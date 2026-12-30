@@ -5,16 +5,15 @@ import {
   reduceMotion,
   signal,
   untracked,
-  View,
   windowSize,
   type PanEvent,
-  type ViewStyle,
 } from "nsh";
 import {
   Button,
   EmptyState,
   flex1,
   IconButton,
+  type Layout,
   PRESSED,
   screen,
   SiteTabs,
@@ -24,6 +23,7 @@ import {
   Tabs,
   THROWN,
   turnedTo,
+  View,
   yielding,
 } from "novelty-ui";
 import * as data from "../data";
@@ -33,9 +33,9 @@ import { createSearch, SearchForm, SearchResults } from "../components/Search";
 import { settings } from "../store";
 
 const styles = {
-  window: { ...flex1, overflow: "hidden" } satisfies ViewStyle,
+  window: { ...flex1, overflow: "hidden" } satisfies Layout,
   /** They lie on one another, each moved to its place. */
-  page: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0 } satisfies ViewStyle,
+  page: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0 } satisfies Layout,
 };
 
 export function ExplorePage(props: { active: boolean; onOpenLibrary: () => void }) {

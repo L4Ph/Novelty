@@ -7,25 +7,26 @@ import {
   reduceMotion,
   signal,
   untracked,
-  View,
   type GestureResponderEvent,
   type JSX,
   type PanEvent,
-  type ViewStyle,
 } from "nsh";
 import { BackHandler, Haptics } from "nsh/mobile";
 import {
   CARD,
-  color,
+  edge,
   flex1,
+  type Layout,
   PRESSED,
   projected,
   restAfter,
   ROW,
   RowButton,
   space,
+  stage,
   THROWN,
   turnedTo,
+  View,
   yielding,
 } from "novelty-ui";
 import { EpisodeCard } from "./EpisodeCard";
@@ -66,22 +67,6 @@ const FAR = 8;
 const PAST = [0.1, 0.25, 0.5, 1];
 
 const fill = { position: "absolute", top: 0, right: 0, bottom: 0, left: 0 } as const;
-
-const styles = {
-  stage: (small: boolean): ViewStyle => ({
-    flex: 1,
-    overflow: "hidden",
-    backgroundColor: small ? color.pressed() : color.bg(),
-  }),
-  /** Where one episode's paper ends and the next one's starts. */
-  edge: (axis: "x" | "y"): ViewStyle => ({
-    position: "absolute",
-    top: axis === "y" ? -1 : 0,
-    left: axis === "x" ? -1 : 0,
-    ...(axis === "y" ? { right: 0, height: 1 } : { bottom: 0, width: 1 }),
-    backgroundColor: color.border(),
-  }),
-};
 
 /**
  * The episodes of a work side by side, one filling the screen. A drag moves to the next, from
@@ -167,7 +152,7 @@ export function EpisodeRow(props: {
   /** A paper leaves room at its top, which is the head's in the stack, and a margin over its text. */
   const down = () => CARD.head - space.sm - props.top;
   const laid = computed(() => stackOn(props.axis, size(), down()));
-  const place = (episode: number): ViewStyle => {
+  const place = (episode: number): Layout => {
     const away = kept().mul(-1).add(episode);
     const inStack = (outputRange: number[]) => away.interpolate({ inputRange: AWAY, outputRange });
     // A little more than the screen: the edge between two is out of sight while nothing moves.
@@ -344,7 +329,7 @@ export function EpisodeRow(props: {
   const pans = () => !props.still && !returning() && last() > 1;
   return (
     <View
-      style={styles.stage(stacked())}
+      style={stage(stacked())}
       onLayout={(e) => size.set({ x: e.bounds.size.width, y: e.bounds.size.height })}
       pan={pans() ? { [props.axis]: moved } : undefined}
       onPanStart={pans() ? begin : undefined}
@@ -372,7 +357,7 @@ export function EpisodeRow(props: {
             down={down()}
             seen={props.axis === "x" && episode() < last() ? APART.x / CARD.scale : 1}
             place={place(episode())}
-            edge={styles.edge(props.axis)}
+            edge={edge(props.axis)}
             onOpen={() => void open(episode())}
           >
             {props.children(episode())}

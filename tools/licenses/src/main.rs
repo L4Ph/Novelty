@@ -256,7 +256,7 @@ fn main() -> Result<()> {
 
     let mut page = Page::default();
     page.add(
-        "Noto Sans JP・源暎こぶり明朝",
+        "IBM Plex Sans JP・源暎こぶり明朝",
         "OFL-1.1",
         read(root.join("assets/fonts/OFL.txt"))?,
     );

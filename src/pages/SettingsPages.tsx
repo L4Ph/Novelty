@@ -1,5 +1,4 @@
-import { Scroll, View } from "nsh";
-import { ListGroup, pageEnd, RadioRows, screen, SliderRow, SwitchRow } from "novelty-ui";
+import { ListGroup, PageScroll, RadioRows, SliderRow, SwitchRow } from "novelty-ui";
 import * as data from "../data";
 import { AppPage } from "../components/AppPage";
 import { commitSettings, previewSetting, settings, updateSetting } from "../store";
@@ -11,63 +10,61 @@ export function ReaderSettingsPage() {
 
   return (
     <AppPage title="本文の表示">
-      <Scroll style={screen()}>
-        <View style={pageEnd}>
-          <ListGroup title="文字と行間">
-            <SliderRow
-              label="文字サイズ"
-              value={s().fontSize}
-              min={10}
-              max={30}
-              step={0.5}
-              digits={1}
-              onChange={({ value }) => previewSetting("fontSize", value)}
-              onChangeEnd={() => {
-                void commitSettings();
-              }}
-            />
-            <SliderRow
-              label="行間"
-              value={s().lineHeight}
-              min={minLineHeight()}
-              max={3}
-              step={0.1}
-              digits={1}
-              onChange={({ value }) => previewSetting("lineHeight", value)}
-              onChangeEnd={() => {
-                void commitSettings();
-              }}
-            />
-          </ListGroup>
-          <ListGroup title="レイアウト">
+      <PageScroll above="edge">
+        <ListGroup title="文字と行間">
+          <SliderRow
+            label="文字サイズ"
+            value={s().fontSize}
+            min={10}
+            max={30}
+            step={0.5}
+            digits={1}
+            onChange={({ value }) => previewSetting("fontSize", value)}
+            onChangeEnd={() => {
+              void commitSettings();
+            }}
+          />
+          <SliderRow
+            label="行間"
+            value={s().lineHeight}
+            min={minLineHeight()}
+            max={3}
+            step={0.1}
+            digits={1}
+            onChange={({ value }) => previewSetting("lineHeight", value)}
+            onChangeEnd={() => {
+              void commitSettings();
+            }}
+          />
+        </ListGroup>
+        <ListGroup title="レイアウト">
+          <SwitchRow
+            title="縦書き"
+            checked={s().isVertical}
+            onChange={({ checked }) => {
+              void updateSetting("isVertical", checked);
+            }}
+          />
+          {s().isVertical ? (
             <SwitchRow
-              title="縦書き"
-              checked={s().isVertical}
+              title="ページ送り"
+              subtitle="オフにすると横スクロールになります"
+              checked={s().isPageFlip}
               onChange={({ checked }) => {
-                void updateSetting("isVertical", checked);
+                void updateSetting("isPageFlip", checked);
               }}
             />
-            {s().isVertical ? (
-              <SwitchRow
-                title="ページ送り"
-                subtitle="オフにすると横スクロールになります"
-                checked={s().isPageFlip}
-                onChange={({ checked }) => {
-                  void updateSetting("isPageFlip", checked);
-                }}
-              />
-            ) : null}
-            <SwitchRow
-              title="ルビを表示"
-              subtitle="オフにすると行間をさらに狭くできます"
-              checked={s().isRubyEnabled}
-              onChange={({ checked }) => {
-                void updateSetting("isRubyEnabled", checked);
-              }}
-            />
-          </ListGroup>
-        </View>
-      </Scroll>
+          ) : null}
+          <SwitchRow
+            title="ルビを表示"
+            subtitle="オフにすると行間をさらに狭くできます"
+            checked={s().isRubyEnabled}
+            onChange={({ checked }) => {
+              void updateSetting("isRubyEnabled", checked);
+            }}
+          />
+        </ListGroup>
+      </PageScroll>
     </AppPage>
   );
 }
@@ -84,7 +81,7 @@ export function AppearanceSettingsPage() {
   ] as const;
   return (
     <AppPage title="外観">
-      <View style={screen()}>
+      <PageScroll above="edge">
         <ListGroup title="テーマ">
           <RadioRows
             label="テーマ"
@@ -95,7 +92,7 @@ export function AppearanceSettingsPage() {
             }}
           />
         </ListGroup>
-      </View>
+      </PageScroll>
     </AppPage>
   );
 }

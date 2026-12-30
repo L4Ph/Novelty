@@ -4,7 +4,7 @@ use nsh_base::{SheetElement as BaseSheet, SheetEvent};
 use nsh_core::prelude::*;
 
 use crate::button::icon_button;
-use crate::icon::{IconName, IconSize, glyph};
+use crate::icon::IconName;
 use crate::tokens::{
     RADIUS, SPACE, bottom_popup, center, foot, muted, paper, pressed, rounded, row, scrim, target,
 };
@@ -111,81 +111,50 @@ pub fn Sheet(props: SheetProps, cx: Scope<CloseEvent>) -> impl IntoElement {
     .child(props.children)
 }
 
-#[derive(Clone, Debug, PartialEq, Props)]
-pub struct HoldMenuProps {
-    /// The name of what is held.
-    pub title: Prop<SharedString>,
-    /// What is held.
-    pub trigger: Prop<Option<Slot>>,
-    /// The `MenuItem`s.
-    #[prop(lazy)]
-    pub children: Prop<Children>,
-}
-
-/// A row whose menu a held finger opens, under the name of what was held.
-#[component]
-pub fn HoldMenu(props: HoldMenuProps) -> impl IntoElement {
+/// `trigger`, whose menu a held finger opens, under the name of what was held. The `menu_item`s are its
+/// children.
+pub fn held(
+    title: Prop<SharedString>,
+    nothing: impl Fn() -> bool + 'static,
+    trigger: View,
+) -> nsh_base::ContextMenuElement {
     nsh_base::context_menu()
+        .disabled(nothing)
         .popup_style(|s| {
             bottom_popup(s, RADIUS.menu)
                 .p(px(SPACE.sm))
                 .mb(move || safe_area().bottom.max(px(SPACE.sm)))
         })
         .backdrop_style(scrim)
-        .trigger(props.trigger.place(|slot| slot))
+        .trigger(trigger)
         // On the line of the items' own text.
         .child(
-            words(props.title, Kind::Small, Tone::Muted)
+            words(title, Kind::Small, Tone::Muted)
                 .number_of_lines(2)
                 .p(px(SPACE.md)),
         )
-        .child(props.children)
-}
-
-#[derive(Clone, Debug, PartialEq, Props)]
-pub struct MenuItemProps {
-    /// What it does.
-    pub label: Prop<SharedString>,
-    /// Before its name.
-    pub icon: Prop<Option<IconName>>,
-    /// It deletes.
-    #[prop(default)]
-    pub destructive: Prop<bool>,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Event)]
-pub enum MenuItemEvent {
-    /// It was pressed.
-    Select,
 }
 
 /// One of the things to do with what is held.
-#[component]
-pub fn MenuItem(props: MenuItemProps, cx: Scope<MenuItemEvent>) -> impl IntoElement {
-    let destructive = props.destructive;
-    let tone = move || {
-        if destructive.get() {
-            Tone::Destructive
-        } else {
-            Tone::Default
-        }
+pub fn menu_item(
+    label: SharedString,
+    destructive: bool,
+    on_select: impl Fn() + 'static,
+) -> impl IntoElement {
+    let tone = if destructive {
+        Tone::Destructive
+    } else {
+        Tone::Default
     };
     rounded(row(nsh_base::menu_item()), RADIUS.control)
-        .on_select(move || cx.emit(MenuItemEvent::Select))
+        .on_select(on_select)
         .destructive(destructive)
-        .accessibility_label(move || Some(props.label.get()))
-        .gap(px(SPACE.md))
+        .accessibility_label(Some(label.clone()))
         .min_h(px(target()))
         .px(px(SPACE.md))
         .focus(pressed)
         .active(pressed)
-        .child(dynamic(move || {
-            props
-                .icon
-                .get()
-                .map(|before| glyph(move || before, IconSize::Md, tone))
-        }))
-        .child(words(props.label, Kind::Body, Tone::Default).text_color(move || tone().color()))
+        .child(words(label, Kind::Body, tone))
 }
 
 #[derive(Clone, Debug, PartialEq, Props)]

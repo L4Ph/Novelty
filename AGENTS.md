@@ -12,7 +12,7 @@ The project stack:
 - **Checks:** the hooks of `hk.pkl`: a commit is formatted and linted, a push is built and tested for what it changes; there is no CI. `release.yml` drafts a release by hand
 - **Tasks:** mise
 
-See `docs/adr/0005-rust-wgpu-core.md` and `docs/adr/0006-nsh-shell.md` for the migration decisions, and `docs/migration/to-nsh.yaml` for the ledger. The design system is code: colors and fonts in `theme.json`, sizes in `ext/novelty-ui/src/tokens.rs`, components in `ext/novelty-ui/src/`, what a screen may set on them in `ext/novelty-ui/tsx/`, and the rules in `packages/nsh-oxlint-config`, `theme.test.ts`, `App.test.tsx` and `lean/App/Shared.lean`.
+See `docs/adr/0005-rust-wgpu-core.md` and `docs/adr/0006-nsh-shell.md` for the migration decisions, and `docs/migration/to-nsh.yaml` for the ledger. The design system is code: colors and fonts in `theme.json`, sizes in `ext/novelty-ui/src/tokens.rs`, components in `ext/novelty-ui/src/`, what a screen may set on them in `ext/novelty-ui/tsx/` (its `View` takes no look: when types refuse a style, the part belongs in `ext/novelty-ui`), and the rules in `packages/nsh-oxlint-config`, `theme.test.ts`, `App.test.tsx` and `lean/App/Shared.lean`.
 
 ## Building and Running
 

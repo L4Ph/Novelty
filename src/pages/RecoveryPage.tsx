@@ -1,27 +1,20 @@
-import { announce, Clipboard, Scroll, View, type ViewStyle } from "nsh";
+import { announce, Clipboard } from "nsh";
 import {
   Button,
   flex1,
   Frame,
-  screen,
+  Inset,
+  Scroll,
+  sheet,
   showAlert,
   showError,
-  space,
   TabHeader,
   toast,
   Txt,
+  View,
 } from "novelty-ui";
 import * as data from "../data";
 import { backUp, reportPath, setBlocking } from "../store";
-
-const styles = {
-  page: (): ViewStyle => ({
-    ...screen(),
-    paddingTop: "env(safe-area-inset-top)",
-    paddingBottom: "env(safe-area-inset-bottom)",
-  }),
-  body: { ...flex1, gap: space.md, padding: space.lg } satisfies ViewStyle,
-};
 
 export function RecoveryPage(props: { report: string; onRetry: () => void }) {
   const exportDirect = async () => {
@@ -55,10 +48,10 @@ export function RecoveryPage(props: { report: string; onRetry: () => void }) {
   };
 
   return (
-    <View style={styles.page()}>
+    <View style={sheet()}>
       <TabHeader title="データを更新できませんでした" />
-      <View style={styles.body}>
-        <Txt weight="semibold" center>
+      <Inset style={flex1}>
+        <Txt strong center>
           「再試行」で直らないときは、エラーレポートを開発者に送ってください。
         </Txt>
         <Txt kind="small" tone="muted" center>
@@ -84,7 +77,7 @@ export function RecoveryPage(props: { report: string; onRetry: () => void }) {
           variant="secondary"
           onPress={copyReportPath}
         />
-      </View>
+      </Inset>
     </View>
   );
 }

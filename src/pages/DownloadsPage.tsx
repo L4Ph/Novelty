@@ -1,94 +1,55 @@
-import { computed, List, safeAreaInsets, signal, View, type ViewStyle } from "nsh";
+import { computed, signal } from "nsh";
 import type { Saving } from "novelty-works";
 import {
   Button,
   EmptyState,
-  flex1,
+  Entries,
+  Entry,
+  EntryTitle,
   Loading,
   middle,
-  ProgressBar,
-  RowButton,
   screen,
-  Separator,
-  space,
   Tabs,
-  Txt,
+  View,
 } from "novelty-ui";
 import * as data from "../data";
 import { AppPage } from "../components/AppPage";
 import { NovelTile } from "../components/NovelTile";
+import { SavingState } from "../components/SavingState";
 import { keyOf, loadSaved, openWork, savedWorks, savingWorks, titleKey } from "../store";
 
-const styles = {
-  state: { gap: space.xs } satisfies ViewStyle,
-  content: {
-    gap: space.xs,
-    paddingHorizontal: space.lg,
-    paddingVertical: space.md,
-  } satisfies ViewStyle,
-};
+type Item = { kind: "saving"; it: Saving } | { kind: "saved"; it: data.SavedWork };
 
-type Row = { kind: "saving"; it: Saving } | { kind: "saved"; it: data.SavedWork };
-
-function DownloadRow(props: { item: () => Row }) {
-  const current = () => props.item();
-  const state = () => current().it as Saving;
-  const summary = () => current().it as data.SavedWork;
+function DownloadEntry(props: { item: () => Item }) {
+  const saving = () => props.item().it as Saving;
+  const saved = () => props.item().it as data.SavedWork;
+  const name = () => titleKey(saving(), "downloads");
   return (
     <View>
-      <If when={current().kind === "saved"}>
-        <NovelTile
-          novel={summary().novel}
-          place="downloads"
-          note={`${summary().totalEpisodes}話中${summary().successCount}話を保存済み`}
-        >
-          <ProgressBar
-            value={
-              summary().totalEpisodes > 0
-                ? (summary().successCount / summary().totalEpisodes) * 100
-                : 0
-            }
-            label="保存の進行状況"
+      <If when={props.item().kind === "saved"}>
+        <NovelTile novel={saved().novel} place="downloads" about="">
+          <SavingState
+            of={{ total: saved().totalEpisodes, current: saved().successCount, error: undefined }}
           />
         </NovelTile>
       </If>
-      <If when={current().kind === "saving"}>
-        <RowButton onPress={() => openWork(state(), "downloads")} label={state().title}>
-          <View style={styles.content}>
-            <View
-              testID={titleKey(state(), "downloads")}
-              sharedBounds={titleKey(state(), "downloads")}
-            >
-              <Txt weight="medium">{state().title}</Txt>
-            </View>
-            <View style={styles.state}>
-              <Txt kind="small" tone="muted">
-                {`${state().total}話中${state().current}話`}
-              </Txt>
-              <ProgressBar
-                value={state().total > 0 ? (state().current / state().total) * 100 : 0}
-                label="保存の進行状況"
-              />
-              {state().error ? (
-                <Txt
-                  role="alert"
-                  accessibilityLiveRegion="assertive"
-                  kind="small"
-                  tone="destructive"
-                >
-                  {state().error ?? ""}
-                </Txt>
-              ) : null}
-            </View>
+      <If when={props.item().kind === "saving"}>
+        <Entry
+          title={saving().title}
+          label={saving().title}
+          onPress={() => openWork(saving(), "downloads")}
+        >
+          <View testID={name()} sharedBounds={name()}>
+            <EntryTitle lines={3}>{saving().title}</EntryTitle>
           </View>
-        </RowButton>
+          <SavingState of={saving()} />
+        </Entry>
       </If>
     </View>
   );
 }
 
 export function DownloadsPage() {
-  const insets = safeAreaInsets();
   const tab = signal<"some" | "all">("some");
 
   const loaded = computed(async () => {
@@ -96,14 +57,14 @@ export function DownloadsPage() {
     return true;
   });
   /** Those on their way first, or that stopped short; the others have some episodes. */
-  const rows = computed((): Row[] => {
+  const rows = computed((): Item[] => {
     const saving = savingWorks();
     const keys = new Set(saving.map(keyOf));
     return [
-      ...saving.map((it): Row => ({ kind: "saving", it })),
+      ...saving.map((it): Item => ({ kind: "saving", it })),
       ...(savedWorks()?.some ?? [])
         .filter((it) => !keys.has(keyOf(it)))
-        .map((it): Row => ({ kind: "saved", it })),
+        .map((it): Item => ({ kind: "saved", it })),
     ];
   });
   const whole = () => savedWorks()?.all ?? [];
@@ -141,16 +102,9 @@ export function DownloadsPage() {
             <EmptyState icon="downloadSimple" title="一部だけ保存した作品はありません" />
           </If>
           <If when={rows().length > 0}>
-            <List
-              each={rows()}
-              keyExtractor={(row: Row) => keyOf(row.it)}
-              estimatedItemSize={96}
-              separator={() => <Separator />}
-              style={flex1}
-              contentStyle={{ paddingBottom: insets().bottom + space.xl }}
-            >
-              {(item: () => Row) => <DownloadRow item={item} />}
-            </List>
+            <Entries above="edge" each={rows()} keyOf={(item) => keyOf(item.it)}>
+              {(item) => <DownloadEntry item={item} />}
+            </Entries>
           </If>
         </If>
         <If when={error() === null && tab() === "all"}>
@@ -163,16 +117,9 @@ export function DownloadsPage() {
             <EmptyState icon="downloadSimple" title="全話を保存した作品はありません" />
           </If>
           <If when={whole().length > 0}>
-            <List
-              each={whole()}
-              keyExtractor={(s: data.SavedWork) => `${s.source}:${s.workId}`}
-              estimatedItemSize={92}
-              separator={() => <Separator />}
-              style={flex1}
-              contentStyle={{ paddingBottom: insets().bottom + space.xl }}
-            >
-              {(s: () => data.SavedWork) => <NovelTile novel={s().novel} place="downloads" />}
-            </List>
+            <Entries above="edge" each={whole()} keyOf={(s) => `${s.source}:${s.workId}`}>
+              {(s) => <NovelTile novel={s().novel} place="downloads" />}
+            </Entries>
           </If>
         </If>
       </View>

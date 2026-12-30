@@ -7,21 +7,21 @@ import {
   screenReaderEnabled,
   signal,
   untracked,
-  View,
   windowSize,
   type Signal,
-  type ViewStyle,
 } from "nsh";
 import {
   Button,
-  color,
-  divider,
   duration,
   flex1,
   IconButton,
+  Inset,
+  type Layout,
+  over,
   row,
   screen,
   space,
+  View,
 } from "novelty-ui";
 import * as data from "../data";
 import { AppPage } from "../components/AppPage";
@@ -42,26 +42,15 @@ import {
   type Place,
 } from "../store";
 
-const styles = {
-  buttons: { ...row, gap: space.sm, padding: space.md } satisfies ViewStyle,
-  /** Over the paper, and above the screen while it is not asked for. */
-  bar: (shown: boolean, top: number): ViewStyle => ({
-    ...divider(),
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    paddingTop: top,
-    paddingLeft: "env(safe-area-inset-left)",
-    paddingRight: "env(safe-area-inset-right)",
-    backgroundColor: color.bg(),
-    pointerEvents: shown ? "auto" : "none",
-    translate: [0, shown ? "0%" : "-100%"],
-    transitionProperty: "transform",
-    transitionDuration: reduceMotion() ? 0 : duration.fast,
-    transitionTimingFunction: "ease-out",
-  }),
-};
+const buttons = { ...row, gap: space.sm } satisfies Layout;
+/** Above the screen while it is not asked for. */
+const slid = (shown: boolean): Layout => ({
+  pointerEvents: shown ? "auto" : "none",
+  translate: [0, shown ? "0%" : "-100%"],
+  transitionProperty: "transform",
+  transitionDuration: reduceMotion() ? 0 : duration.fast,
+  transitionTimingFunction: "ease-out",
+});
 
 /** The room for text on the papers, as it was last: an episode is set for it before one is there. */
 const room = signal({ width: 0, height: 0 });
@@ -211,30 +200,32 @@ export function ReaderPage(props: {
   const paperKey = () =>
     props.place === undefined ? episodeKey(props, episode()) : titleKey(props, props.place);
 
-  const buttons = () => (
-    <View style={styles.buttons}>
-      <Button
-        label="前の話"
-        variant="secondary"
-        disabled={!canPrev()}
-        onPress={() => move(-1)}
-        style={flex1}
-      />
-      <Button
-        label="次の話"
-        variant="secondary"
-        disabled={!canNext()}
-        onPress={() => move(1)}
-        style={flex1}
-      />
-      <Button
-        label="設定"
-        variant="secondary"
-        onPress={() => nav.push({ name: "reader-settings" })}
-        style={flex1}
-      />
-      <Button label="閉じる" variant="secondary" onPress={() => nav.pop()} style={flex1} />
-    </View>
+  const footer = () => (
+    <Inset>
+      <View style={buttons}>
+        <Button
+          label="前の話"
+          variant="secondary"
+          disabled={!canPrev()}
+          onPress={() => move(-1)}
+          style={flex1}
+        />
+        <Button
+          label="次の話"
+          variant="secondary"
+          disabled={!canNext()}
+          onPress={() => move(1)}
+          style={flex1}
+        />
+        <Button
+          label="設定"
+          variant="secondary"
+          onPress={() => nav.push({ name: "reader-settings" })}
+          style={flex1}
+        />
+        <Button label="閉じる" variant="secondary" onPress={() => nav.pop()} style={flex1} />
+      </View>
+    </Inset>
   );
 
   return (
@@ -285,13 +276,13 @@ export function ReaderPage(props: {
               onAction={(name) => ACTIONS[name]?.()}
               onTap={tap}
               control={(control) => controls.set(index, control)}
-              footer={buttons}
+              footer={footer}
             />
           )}
         </EpisodeRow>
         <If when={!sr()}>
           <View
-            style={styles.bar(bar(), tops().most)}
+            style={[over(tops().most), slid(bar())]}
             accessibilityElementsHidden={!bar()}
             importantForAccessibility={bar() ? "auto" : "no-hide-descendants"}
           >
