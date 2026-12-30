@@ -7,7 +7,7 @@ export function MorePage() {
   return (
     <Scroll style={screen()}>
       <View style={pageEnd}>
-        <TabHeader title="その他" />
+        <TabHeader title="もっと" />
         <ListGroup title="読書">
           <SwitchRow
             title="オフラインモード"

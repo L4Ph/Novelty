@@ -228,7 +228,7 @@ const take = async (app: App, step: Step) => {
       return app.wait(700); // The app does it by itself, once the reader has come in.
     case "downloads":
     case "settings":
-      await app.press("role:tab[その他]");
+      await app.press("role:tab[もっと]");
       return app.press(step.do === "downloads" ? "text:保存した作品" : "text:本文の表示");
     case "back":
       return app.back();
@@ -311,19 +311,19 @@ const SCREENS: Record<string, string[]> = {
   "library menu": [`hold:${WORK}`],
   explore: tab("見つける"),
   history: tab("履歴"),
-  more: tab("その他"),
+  more: tab("もっと"),
   detail: [WORK],
   "detail menu": [WORK, `hold:id:episode:${WORKS[0]}:1`],
   reader: [WORK, "text:/から読む$/", TEXT],
   search: ["検索 >> nth=0"],
-  downloads: tab("その他", "text:保存した作品"),
-  "reading settings": tab("その他", "text:本文の表示"),
-  "display settings": tab("その他", "text:外観"),
-  storage: tab("その他", "text:データとストレージ"),
-  about: tab("その他", "text:アプリについて"),
-  licenses: tab("その他", "text:アプリについて", "text:オープンソースライセンス"),
-  license: tab("その他", "text:アプリについて", "text:オープンソースライセンス", "text:Rust"),
-  gallery: tab("その他", "text:コンポーネントギャラリー"),
+  downloads: tab("もっと", "text:保存した作品"),
+  "reading settings": tab("もっと", "text:本文の表示"),
+  "display settings": tab("もっと", "text:外観"),
+  storage: tab("もっと", "text:データとストレージ"),
+  about: tab("もっと", "text:アプリについて"),
+  licenses: tab("もっと", "text:アプリについて", "text:オープンソースライセンス"),
+  license: tab("もっと", "text:アプリについて", "text:オープンソースライセンス", "text:Rust"),
+  gallery: tab("もっと", "text:コンポーネントギャラリー"),
 };
 
 const go = (app: App, step: string) =>
@@ -356,7 +356,7 @@ const SLOPPED = new Set([36, 42]);
  * the one people use, not that of a developer (取得, 組版) or of a dictionary (版 for バージョン).
  */
 const RETIRED =
-  /残り|読了|最新まで|ダウンロード|エクスポート|インポート|エピソード|閲覧|失敗しました|取得|組版|いまの|^もっと$|(?<!ベータ|リリース)版/;
+  /残り|読了|最新まで|ダウンロード|エクスポート|インポート|エピソード|閲覧|失敗しました|取得|組版|いまの|(?<!ベータ|リリース)版/;
 /** All that is small and yet stands at the left: whose works are shown, a name to press, and the way back. */
 const AT_LEFT = new Set(["すべて", "なろう", "カクヨム", "作者", "戻る"]);
 
@@ -478,7 +478,7 @@ test("a tab pushes the one shown aside, and no other passes by", async () => {
       (tab) => app.viewStyle(`id:tab:${tab}`)?.opacity === 1,
     );
   await app.clock?.pause();
-  await app.press("role:tab[その他]");
+  await app.press("role:tab[もっと]");
   await app.clock?.runFor(64);
   expect(seen()).toEqual(["library", "more"]);
   await app.press("role:tab[ライブラリ]"); // Changed their mind halfway.
@@ -881,7 +881,7 @@ test("a message stands over the tabs, and where there are none at the bottom", a
 
 test("a setting is kept in the app's storage, not in the database", async () => {
   const app = await start({}, 1600, null, {});
-  await app.press("role:tab[その他]");
+  await app.press("role:tab[もっと]");
   await app.press("text:本文の表示");
   await app.press("role:switch[縦書き]");
   expect(JSON.parse(app.storage().settings)).toMatchObject({ isVertical: true, fontSize: 16 });
@@ -936,7 +936,7 @@ test("a newer version is offered at a start, once, and again when it is asked fo
 
   const again = await start(kept, 1600, null, { ...settings, isPreview: true });
   expect(again.texts()).not.toContain("バージョン9.0.0に更新しますか？");
-  await again.press("role:tab[その他]");
+  await again.press("role:tab[もっと]");
   await again.press("text:アプリについて");
   await again.press("text:更新を確認");
   await again.press("role:button[更新]");
@@ -956,7 +956,7 @@ test("a start tells nothing of a check that failed, and asks nobody while offlin
   };
   const app = await start(kept, 1600, null, {});
   expect(app.texts()).not.toContain("更新できませんでした");
-  await app.press("role:tab[その他]");
+  await app.press("role:tab[もっと]");
   await app.press("text:アプリについて");
   await app.press("text:更新を確認");
   await app.wait(400);
