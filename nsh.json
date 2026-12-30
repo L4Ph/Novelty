@@ -8,7 +8,7 @@
     "ios": "assets/app_icon/icon.png",
     "android": {
       "foreground": "assets/app_icon/foreground.png",
-      "background": "#1B262C",
+      "background": "#FAF8F2",
       "monochrome": "assets/app_icon/foreground.png"
     }
   },
