@@ -6,8 +6,8 @@ const fill = { position: "absolute", top: 0, right: 0, bottom: 0, left: 0 } as c
 /** An episode: the paper that fills the screen, or a card among others, to be pressed. */
 export function EpisodeCard(props: {
   title: string;
-  /** What is to be known of it among the others. */
-  note?: string;
+  /** It is the one the user was at. */
+  marked: boolean;
   /** It is the one being read. */
   reading: boolean;
   /** It is a card, or on its way there or back. */
@@ -60,10 +60,15 @@ export function EpisodeCard(props: {
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
         >
-          <CardHead title={props.title} note={props.note} />
+          <CardHead title={props.title} marked={props.marked} />
         </View>
         <View style={fill}>
-          <RowButton quiet label={props.title} onPress={() => props.onOpen()} style={flex1} />
+          <RowButton
+            quiet
+            label={props.marked ? `${props.title}、読書中` : props.title}
+            onPress={() => props.onOpen()}
+            style={flex1}
+          />
         </View>
       </If>
     </View>

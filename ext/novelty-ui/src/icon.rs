@@ -36,6 +36,7 @@ icons! {
     ArrowSquareOut,
     ArrowsClockwise,
     BookOpen,
+    BookmarkSimpleFill,
     Books,
     BooksFill,
     CaretDown,

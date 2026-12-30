@@ -105,7 +105,7 @@ export function GalleryPage() {
         <TitleBar title="ページの題" onBack={none}>
           <IconButton icon="copy" label="コピー" onPress={none} />
         </TitleBar>
-        <CardHead title="札の題" note="続き" />
+        <CardHead title="カードの題" marked />
         <SiteTabs
           label="見出しになる切り替え"
           value={choice()}

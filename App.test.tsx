@@ -769,7 +769,7 @@ test("a finger that rests on the way makes a stack of the episodes, which stays 
   const isRead = (episode: number) => {
     // It fills the screen again.
     expect(app.layout("id:reading")).toMatchObject({ x: 0, y: 0, width: 390, height: 800 });
-    expect(app.count("読書中")).toBe(0);
+    expect(app.count("role:button[/、読書中$/]")).toBe(0);
     expect(app.count(`id:reading >> label:/^第${episode}話。本文/`)).toBe(1);
   };
   await readOn(app);
@@ -784,7 +784,7 @@ test("a finger that rests on the way makes a stack of the episodes, which stays 
   await app.back();
   await app.wait(1500);
   await stack();
-  expect(app.count("読書中")).toBe(1);
+  expect(app.count("role:button[/、読書中$/]")).toBe(1);
   expect(loaded).toEqual([2, 3, 1, 4]); // All in view, each once.
   await app.press("role:button[第4話]");
   await app.wait(1500);

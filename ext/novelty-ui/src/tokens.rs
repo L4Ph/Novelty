@@ -296,8 +296,8 @@ mod tests {
             whole([seen(CARD.head), seen(CARD.edge), seen(CARD.edge)]),
             whole([ROW, RADIUS.menu, SPACE.lg])
         );
-        // Its name is a `Title` that looks like `Body`, and a note a `Body` that looks like `Small`.
-        assert_eq!(whole([seen(TITLE.0), seen(BODY.0)]), [17, 13]);
+        // Its name is a `Title` that looks like `Body`.
+        assert_eq!(whole([seen(TITLE.0)]), [17]);
     }
 
     #[test]
