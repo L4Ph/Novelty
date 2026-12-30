@@ -1,24 +1,24 @@
 {
   "id": "moe.l4ph.novelty",
-  "version": "2.6.0",
+  "version": "2.6.1",
   "platforms": {
     "android": {
       "url": "https://play.google.com/store/apps/details?id=moe.l4ph.novelty"
     },
     "android-aarch64": {
-      "url": "https://github.com/L4Ph/Novelty/releases/download/v2.6.0/Novelty-2.6.0-android-aarch64.apk",
-      "sha256": "dc2f0fb291f402523e612184f2788afa15fd33bf39c832a475127db3898d92f2",
-      "size": 24475857
+      "url": "https://github.com/L4Ph/Novelty/releases/download/v2.6.1/Novelty-2.6.1-android-aarch64.apk",
+      "sha256": "7f0cdac7a5be16fe341fcb8bffa3d257cf7cbd70bbeb4aee16c5491d1281a85a",
+      "size": 25094819
     },
     "android-arm": {
-      "url": "https://github.com/L4Ph/Novelty/releases/download/v2.6.0/Novelty-2.6.0-android-arm.apk",
-      "sha256": "ad522d16f6a0ea26efcbc935f238700816f52c4f7eda7868a0f0a4272dcc3216",
-      "size": 23558355
+      "url": "https://github.com/L4Ph/Novelty/releases/download/v2.6.1/Novelty-2.6.1-android-arm.apk",
+      "sha256": "e807334571ae3ad638a9019f94928ae5a16cddfec3f51b11b282255415ae196c",
+      "size": 24124069
     },
     "android-x86_64": {
-      "url": "https://github.com/L4Ph/Novelty/releases/download/v2.6.0/Novelty-2.6.0-android-x86_64.apk",
-      "sha256": "29bf313e7b0c506a4d2d0443916ae0dbe75b2f06397a3cc6650e54d8bd4b005d",
-      "size": 25508046
+      "url": "https://github.com/L4Ph/Novelty/releases/download/v2.6.1/Novelty-2.6.1-android-x86_64.apk",
+      "sha256": "6bbe71e0e12567af01125252cde63b011c459cb8a8fb780a3048467c3eb9b130",
+      "size": 26196640
     }
   }
 }
