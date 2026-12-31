@@ -36,10 +36,6 @@ hooks {
         glob = rust
         check = "mise run clippy"
       }
-      ["lint-rules"] {
-        glob = "packages/nsh-oxlint-config/**"
-        check = "npm run test:lint"
-      }
       // The tests of the reader and of the screens replay what the spec writes out.
       ["lean"] {
         glob = "lean/**"
@@ -52,7 +48,7 @@ hooks {
       }
       ["app"] {
         glob = rust + List("*.ts", "*.tsx", "ext/**/*.ts", "nsh.json", "theme.json", "assets/**", "lean/vectors.json")
-        exclude = List("packages/**", "tools/**")
+        exclude = List("tools/**")
         check = "mise run app"
         depends = "clippy"
       }

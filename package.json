@@ -5,12 +5,10 @@
   "scripts": {
     "lint": "oxlint .",
     "fmt": "oxfmt",
-    "fmt:check": "oxfmt --check",
-    "test:lint": "node --test packages/nsh-oxlint-config/test/rules.test.mjs",
-    "test": "npm run test:lint"
+    "fmt:check": "oxfmt --check"
   },
   "devDependencies": {
-    "nsh-oxlint-config": "file:packages/nsh-oxlint-config",
+    "nsh-oxlint-config": "github:L4Ph/oxlint-config-nsh#035efcc8d3ad50c148efea651ec4efe29444ad08",
     "oxfmt": "^0.84.0",
     "oxlint": "^1.99.0"
   }

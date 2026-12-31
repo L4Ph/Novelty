@@ -24,8 +24,8 @@ description = "Run the app"
 run = "nsh run"
 
 [tasks.lint]
-description = "Lint TSX/JS with oxlint (including the NSH preset tests)"
-run = "npm run lint && npm run test:lint"
+description = "Lint TSX/JS with oxlint (including the NSH preset)"
+run = "npm run lint"
 
 [tasks.fmt-ts]
 description = "Format TSX/JS/JSON with oxfmt"
@@ -49,7 +49,6 @@ done
 mise run clippy
 npm run fmt:check
 npm run lint
-npm run test:lint
 """
 
 [tasks.clippy]

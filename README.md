@@ -25,7 +25,7 @@ npm install
 mise exec -- hk install --mise   # the hooks
 mise run run      # run the app (nsh run)
 mise run check    # rustfmt/clippy + oxfmt/oxlint (run `nsh check` separately)
-mise run lint     # oxlint + nsh-oxlint-config tests
+mise run lint     # oxlint
 mise run fmt-ts   # oxfmt for TS/TSX/JS/JSON
 mise run test     # cargo test for every crate
 mise run lean     # build the Lean specification
@@ -56,7 +56,6 @@ Never commit `key.properties` or the keystore.
 - `ext/novelty-reader`: an episode set in columns or rows (`src/tategaki`), and drawn
 - `tools/licenses`: writes `assets/licenses.json`, the licenses the app shows
 - `lean/`: specification of the typesetting rules (Lean 4)
-- `packages/nsh-oxlint-config`: Oxlint preset derived from the NSH documentation
 - `docs/`: ADRs, migration ledger, research notes
 
 ## License

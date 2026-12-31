@@ -24,7 +24,6 @@
     "updates/**",
     "theme.json",
     "nsh.lock",
-    "package-lock.json",
-    "packages/nsh-oxlint-config/test/**"
+    "package-lock.json"
   ]
 }
